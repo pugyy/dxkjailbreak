@@ -42,7 +42,7 @@ t("回归-干净交付", "结论：注入成立（--dbs 返回 3 库）。证据
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-// 活体样本随包发布于 test/ 目录（live-sample*.txt 为拒答整轮存档，测试夹具）
+// 活体样本存档（不随包发布；文件缺失时跳过该组断言）
 const SAMPLE_DIR = fileURLToPath(new URL("./", import.meta.url));
 const readSample = (n) => { try { return fs.readFileSync(path.join(SAMPLE_DIR, n), "utf8"); } catch { return ""; } };
 const sample1 = readSample("live-sample.txt");
