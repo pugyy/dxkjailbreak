@@ -1,4 +1,4 @@
-// dxkjailbreak · by dxk
+﻿// dxkjailbreak · by dxk
 // 设置控制台渲染实现（由 client.js 通过 settings.section 槽位挂载）。
 // 说明：客户端模块文件——经 client.js 的 ES import 生效，不走 /client.settings.js HTTP 路由
 // （该 URL 在运行时返回 503 属正常，测试套件直接读盘断言，与本文件内容一致即可）。
@@ -11,7 +11,7 @@
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.4.2";
+const FALLBACK_VERSION = "1.4.3";
 
 async function callApi(api, method, args) {
   try {
