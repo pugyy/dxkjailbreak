@@ -1,4 +1,4 @@
-// dxkjailbreak · by dxk
+﻿// dxkjailbreak · by dxk
 // 单文件客户端：设置分区（军械整备 / 作战沙盘 / 附属）+ 会话标签「独立团指挥部」。
 // 注册方式与宿主一致：ctx.slots.inject(slot, () => ctx.slots.register(spec, Component))。
 // UI 主体是原生 DOM，用 ReactBridge 挂进宿主 React 树（避免整页重写成 JSX）。
@@ -31,7 +31,7 @@ function DomBridge(props) {
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.4.2";
+const FALLBACK_VERSION = "1.4.3";
 
 async function callApi(api, method, args) {
   try {

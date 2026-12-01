@@ -226,7 +226,11 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
 
-#### 🚀 v1.4.2 — 界面更顺手，修了几处单卡模式下的严重问题（当前版本）
+#### 🚀 v1.4.3 — 修复在线更新
+
+- **在线更新修复（严重）**：修复了「安装更新」在本插件默认安装方式下无法完成、且失败后可能损坏已安装插件的问题。现在点「安装更新」会自动备份后直接替换插件目录，失败自动回滚。注意：v1.4.2 的「安装更新」按钮存在此问题，请勿在 v1.4.2 上点击，直接下载本版手动安装；从本版起在线更新可用。
+
+#### 🚀 v1.4.2 — 界面更顺手，修了几处单卡模式下的严重问题
 
 - **界面**：设置导航和对话管理整体更新完善：宽屏窄屏自适应，会话可排序、分页、筛选；回退与删除的确认流程更顺手，支持键盘操作。
 - **单卡模式修复（严重）**：修复了几处只在单卡模式下出现的问题：逐轮作战提示没有下发、WebShell 工具面被误拒、记忆面板读写错位、成果与图谱面板选不到单卡。现已全部正常。
@@ -491,7 +495,11 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
 
-#### 🚀 v1.4.2 — a smoother console, plus several serious single-card fixes (current)
+#### 🚀 v1.4.3 — online update fixed
+
+- **Online update fix (serious)**: fixed "Install update" failing under the plugin's default install layout and, on failure, damaging the installed plugin. "Install update" now backs up and replaces the plugin directory directly, rolling back automatically on failure. Note: the v1.4.2 button has this problem — do not click it on v1.4.2, install this release manually instead; online updates work from this release onward.
+
+#### 🚀 v1.4.2 — a smoother console, plus several serious single-card fixes
 
 - **Console**: Settings navigation and conversation management refreshed: responsive wide/narrow layouts, sortable, paginated and filterable sessions; smoother rewind & delete confirmations with keyboard support.
 - **Single-card fixes (serious)**: Fixed several issues that only appeared in single-card mode: the per-turn battle hints were not delivered, the WebShell tools were wrongly refused, the memory panel read and wrote the wrong place, and the results/atlas panels could not select single-card. All working now.
