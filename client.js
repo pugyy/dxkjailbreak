@@ -31,7 +31,7 @@ function DomBridge(props) {
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.4.1";
+const FALLBACK_VERSION = "1.4.2";
 
 async function callApi(api, method, args) {
   try {
@@ -319,17 +319,22 @@ function consoleStyles() {
     .dxkjailbreak-console .dxk-layout { display:grid;gap:14px;min-width:0 }
     .dxkjailbreak-console .dxk-nav-shell { min-width:0 }
     .dxkjailbreak-console .dxk-nav {
-      display:flex;flex-wrap:wrap;gap:4px;padding:5px;margin:0 0 6px;
+      display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;margin:0 0 6px
+    }
+    .dxkjailbreak-console .dxk-nav[role=group] {
       border:1px solid var(--dxk-line);border-radius:12px;background:var(--dxk-surface)
     }
+    .dxkjailbreak-console .dxk-nav[role=tablist] { border-bottom:1px solid var(--dxk-line);padding-bottom:8px }
     .dxkjailbreak-console .dxk-nav button {
-      min-height:36px;border-color:transparent!important;border-radius:8px!important
+      min-height:36px;border:1px solid transparent;border-radius:8px;padding:4px 12px;
+      background:transparent;cursor:pointer;font:inherit;white-space:nowrap
     }
     .dxkjailbreak-console .dxk-nav button:is([aria-selected=true],[aria-pressed=true]) {
-      background:var(--dxk-tint);box-shadow:inset 0 -2px var(--dxk-accent);opacity:1
+      color:inherit;border-color:var(--dxk-accent);background:var(--dxk-tint);font-weight:650
     }
     .dxkjailbreak-console .dxk-panel {
-      padding:18px;border:1px solid var(--dxk-line);border-radius:16px;min-width:0
+      padding:clamp(14px,2.7cqw,24px);border:1px solid var(--dxk-line);border-radius:16px;
+      min-width:0;background:color-mix(in srgb,currentColor 1.5%,transparent)
     }
     .dxkjailbreak-console .dxk-card {
       background:var(--dxk-surface);border-color:var(--dxk-line)!important;border-radius:12px!important
@@ -341,22 +346,53 @@ function consoleStyles() {
     }
     .dxkjailbreak-console .dxk-session-actions { display:flex;align-items:center;flex-wrap:wrap;gap:8px }
     .dxkjailbreak-console .dxk-session-filter {
-      display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;
-      border:1px solid var(--dxk-line);border-radius:12px;background:var(--dxk-surface)
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
     }
-    .dxkjailbreak-console .dxk-session-filter[hidden] { display:none }
-    .dxkjailbreak-console .dxk-session-filter input { flex:1 1 14rem;min-width:0;min-height:34px }
-    .dxkjailbreak-console .dxk-session-summary { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:10px }
-    .dxkjailbreak-console .dxk-session-list { overflow-x:auto;min-width:0 }
+    .dxkjailbreak-console .dxk-session-filter[hidden],
+    .dxkjailbreak-console .dxk-session-page[hidden],
+    .dxkjailbreak-console .dxk-session-page-controls[hidden] { display:none }
+    .dxkjailbreak-console .dxk-session-filter :is(input,select) {
+      min-width:0;min-height:36px;padding:5px 9px;border:1px solid var(--dxk-line);
+      border-radius:8px;background:var(--dxk-surface);font:inherit
+    }
+    .dxkjailbreak-console .dxk-session-summary {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:10px
+    }
+    .dxkjailbreak-console .dxk-session-summary .dxk-card { padding:12px 14px!important }
+    .dxkjailbreak-console .dxk-session-list { min-width:0 }
     .dxkjailbreak-console .dxk-session-list table { border-collapse:separate;border-spacing:0 }
-    .dxkjailbreak-console .dxk-session-list :is(th,td) { box-sizing:border-box;padding:10px 6px }
-    .dxkjailbreak-console .dxk-session-list th:first-child { width:37% }
-    .dxkjailbreak-console .dxk-session-list th:nth-child(2) { width:26% }
-    .dxkjailbreak-console .dxk-session-list th:last-child { width:20% }
-    .dxkjailbreak-console .dxk-session-list button { --dxk-bad:light-dark(#a42a3e,#f18ca0) }
+    .dxkjailbreak-console .dxk-session-list :is(th,td) { box-sizing:border-box;padding:10px 8px }
+    .dxkjailbreak-console .dxk-session-list th { font-size:11px;font-weight:650 }
+    .dxkjailbreak-console .dxk-session-list td { vertical-align:middle;border-bottom:1px solid var(--dxk-line) }
+    .dxkjailbreak-console .dxk-session-list th:first-child { width:46% }
+    .dxkjailbreak-console .dxk-session-list th:nth-child(2) { width:25% }
+    .dxkjailbreak-console .dxk-session-list th:last-child { width:15% }
+    .dxkjailbreak-console .dxk-session-list button { --dxk-bad:light-dark(#9e3044,#f18ca0) }
     .dxkjailbreak-console .dxk-session-time { display:block;font-variant-numeric:tabular-nums }
     .dxkjailbreak-console .dxk-session-time span + span { display:block;opacity:.8 }
-    .dxkjailbreak-console .dxk-session-workspace { display:block;font-size:11px;opacity:.8 }
+    .dxkjailbreak-console .dxk-session-id {
+      display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      font:11px ui-monospace,Consolas,monospace;opacity:.75
+    }
+    .dxkjailbreak-console .dxk-session-workspace { display:block;font-size:13px;font-weight:650;overflow-wrap:anywhere }
+    .dxkjailbreak-console .dxk-session-page {
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px
+    }
+    .dxkjailbreak-console .dxk-session-page button:disabled { cursor:default }
+    .dxkjailbreak-console .dxk-session-page-controls { display:flex;gap:6px }
+    .dxkjailbreak-console .dxk-session-confirm {
+      box-sizing:border-box;width:min(430px,calc(100% - 24px));padding:18px;
+      background:Canvas;color:CanvasText;border:1px solid var(--dxk-line);border-radius:14px
+    }
+    .dxkjailbreak-console .dxk-session-confirm::backdrop { background:rgb(0 0 0 / .48) }
+    .dxkjailbreak-console .dxk-session-confirm h3 { margin:0 0 8px }
+    .dxkjailbreak-console .dxk-session-confirm :is(dl,p) { margin:10px 0 }
+    .dxkjailbreak-console .dxk-session-confirm dl {
+      display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px;
+      border:1px solid var(--dxk-line);border-radius:8px
+    }
+    .dxkjailbreak-console .dxk-session-confirm dd { margin:0;overflow-wrap:anywhere }
+    .dxkjailbreak-console .dxk-session-confirm-controls { display:flex;justify-content:flex-end;gap:8px;margin-top:14px }
     .dxkjailbreak-console .dxk-session-note { margin:0;opacity:.8 }
     .dxkjailbreak-console .dxk-session-message {
       margin:0;padding:16px;border:1px solid var(--dxk-line);border-radius:12px;background:var(--dxk-surface)
@@ -398,9 +434,10 @@ function consoleStyles() {
     @keyframes dxk-pulse { 0%,100% { opacity:.55 } 50% { opacity:1 } }
     @container (min-width:800px) {
       .dxkjailbreak-console .dxk-layout { grid-template-columns:144px minmax(0,1fr);align-items:start }
-      .dxkjailbreak-console .dxk-nav { flex-direction:column }
+      .dxkjailbreak-console .dxk-nav { flex-direction:column;align-items:stretch }
+      .dxkjailbreak-console .dxk-nav[role=tablist] { border-bottom:0; }
       .dxkjailbreak-console .dxk-nav button { text-align:start }
-      .dxkjailbreak-console .dxk-nav button:is([aria-selected=true],[aria-pressed=true]) { box-shadow:inset 2px 0 var(--dxk-accent) }
+      .dxkjailbreak-console .dxk-nav[role=tablist] button[aria-selected=true] { box-shadow:inset 2px 0 var(--dxk-accent) }
     }
     @container (max-width:520px) {
       .dxkjailbreak-console .dxk-panel { padding:13px }
@@ -412,6 +449,21 @@ function consoleStyles() {
       .dxkjailbreak-console :is(.dxk-update-status,.dxk-update-actions) { grid-column:1/-1 }
       .dxkjailbreak-console .dxk-brand-mark { width:42px;height:42px }
       .dxkjailbreak-console .dxk-header h2 { font-size:19px }
+      .dxkjailbreak-console .dxk-session-list table,
+      .dxkjailbreak-console .dxk-session-list tbody { display:block;width:100% }
+      .dxkjailbreak-console .dxk-session-list thead {
+        position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)
+      }
+      .dxkjailbreak-console .dxk-session-list tr {
+        display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr) auto;align-items:start;
+        gap:6px 10px;padding:10px 11px;margin-bottom:6px;border:1px solid var(--dxk-line);border-radius:10px
+      }
+      .dxkjailbreak-console .dxk-session-list td { display:block;min-width:0;padding:0;border:0 }
+      .dxkjailbreak-console .dxk-session-list td:first-child { grid-area:1/1/2/3 }
+      .dxkjailbreak-console .dxk-session-list td:nth-child(2) { grid-area:2/1 }
+      .dxkjailbreak-console .dxk-session-list td:nth-child(3) { grid-area:2/2 }
+      .dxkjailbreak-console .dxk-session-list td:last-child { grid-area:1/3/3/4;align-self:center }
+      .dxkjailbreak-console .dxk-session-time span + span { display:inline;margin-inline-start:5px }
       .dxkjailbreak-console .dxk-nav button { min-height:36px }
     }
     @media(prefers-reduced-motion:reduce) {
@@ -1506,13 +1558,25 @@ function renderConsole(api) {
     let rows = [];
     let disposed = false;
     let listRequest = 0;
+    const pageSize = 25;
+    let page = 1;
     const deleting = new Set();
     const closeConfirmation = { cancel: null };
     const cards = el("div", { className: "dxk-session-summary" });
     const message = el("p", { role: "status", className: "dxk-session-message", text: "正在读取会话…" });
     const count = el("span", { className: "dxk-result-count", role: "status" });
     const search = el("input", { type: "search", "aria-label": "筛选对话", placeholder: "按会话 ID 或工作区筛选", style: C.input });
-    const filterBar = el("div", { className: "dxk-session-filter", hidden: true }, [search, count]);
+    const sort = el("select", { "aria-label": "排序方式" }, [
+      el("option", { value: "recent", text: "最近更新" }),
+      el("option", { value: "oldest", text: "最早更新" }),
+      el("option", { value: "largest", text: "占用最大" }),
+    ]);
+    const filterBar = el("div", { className: "dxk-session-filter", hidden: true }, [search, sort]);
+    const pageLabel = el("span", { role: "status" });
+    const previous = el("button", { type: "button", text: "上一页", style: C.btn });
+    const next = el("button", { type: "button", text: "下一页", style: C.btn });
+    const pageControls = el("div", { className: "dxk-session-page-controls" }, [previous, next]);
+    const pagination = el("div", { className: "dxk-session-page", hidden: true }, [count, pageLabel, pageControls]);
     const list = el("div", { className: "dxk-session-list" });
     const feedback = el("p", { role: "status", className: "dxk-session-note", hidden: true });
     const showFeedback = (text) => {
@@ -1520,69 +1584,42 @@ function renderConsole(api) {
       feedback.hidden = !text;
     };
 
-    /** 确认弹窗：必须点「确认删除」才返回 true。 */
-    const confirmDelete = (row) => new Promise((resolve) => {
-      const previousFocus = document.activeElement;
-      const mask = el("div", {
-        role: "alertdialog", "aria-modal": "true", "aria-label": "确认删除对话",
-        style: "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px",
-      });
-      const panel = el("div", {
-        style: "max-width:520px;width:100%;background:#24262d;color:#e8e8e8;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:18px;box-shadow:0 16px 48px rgba(0,0,0,.6);font-size:13px",
-      });
-      panel.appendChild(el("div", { style: "font-size:15px;font-weight:600;margin-bottom:10px" }, "确认删除这个对话？"));
-      panel.appendChild(el("div", {
-        style: "font-family:ui-monospace,monospace;font-size:12px;background:rgba(0,0,0,.28);border-radius:8px;padding:10px;margin-bottom:12px;word-break:break-all",
-      }, [
-        el("div", {}, "会话 ID：" + row.sessionId),
-        el("div", {}, "工作区：" + row.workspace),
-        el("div", {}, "大小：" + row.sizeText + "　时间：" + row.timeText),
-        el("div", {}, "去处：" + "Windows 系统回收站（可从系统回收站还原）"),
-      ]));
-      panel.appendChild(el("p", {
-        style: "margin:0 0 14px;color:#ffb27a;font-size:12px",
-      }, "对话会移入 Windows 回收站。还原文件后，在 DSH 的已归档列表中取消归档，即可重新显示在侧栏。"));
-      const btns = el("div", { style: "display:flex;gap:8px;justify-content:flex-end" });
-      const cancel = el("button", { text: "取消", style: C.btn, onclick: () => finish(false) });
-      const okBtn = el("button", {
-        text: "确认删除",
-        style: C.btn + ";background:#8c2d2d;color:#fff;border-color:#a33",
-        onclick: () => finish(true),
-      });
-      btns.appendChild(cancel);
-      btns.appendChild(okBtn);
-      panel.appendChild(btns);
-      mask.appendChild(panel);
-      const onKey = (event) => {
-        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(false); return; }
-        if (event.key === "Tab") {
-          event.preventDefault();
-          event.stopPropagation();
-          (document.activeElement === cancel ? okBtn : cancel).focus();
-        }
-      };
-      const finish = (accepted) => {
-        if (!closeConfirmation.cancel) return;
+    const confirmDelete = (row, trigger) => new Promise((resolve) => {
+      const dialog = el("dialog", { className: "dxk-session-confirm", "aria-label": "确认删除对话" }, [
+        el("h3", { text: "删除这条对话？" }),
+        el("dl", {}, [
+          el("dt", { text: "工作区" }), el("dd", { text: row.workspace || "未分组" }),
+          el("dt", { text: "会话 ID" }), el("dd", { text: row.sessionId }),
+          el("dt", { text: "更新时间" }), el("dd", {}, [updatedAt(row)]),
+          el("dt", { text: "大小" }), el("dd", { text: row.sizeText || "—" }),
+        ]),
+        el("p", { text: "对话会移入 Windows 回收站。还原文件后，可在 DSH 的已归档列表中取消归档。" }),
+        el("div", { className: "dxk-session-confirm-controls" }, [
+          el("button", { type: "button", autofocus: true, text: "取消", style: C.btn, onclick: () => finish(false) }),
+          el("button", { type: "button", text: "移入回收站", style: C.btnDanger, onclick: () => finish(true) }),
+        ]),
+      ]);
+      function finish(accepted) {
         closeConfirmation.cancel = null;
-        mask.remove();
-        document.removeEventListener("keydown", onKey, true);
-        if (previousFocus?.isConnected) previousFocus.focus();
+        dialog.close();
+        dialog.remove();
+        if (trigger?.isConnected) trigger.focus();
         resolve(accepted);
-      };
+      }
+      dialog.addEventListener("cancel", event => { event.preventDefault(); finish(false); });
       closeConfirmation.cancel = () => finish(false);
-      document.addEventListener("keydown", onKey, true);
-      document.body.appendChild(mask);
-      cancel.focus();
+      pane.appendChild(dialog);
+      dialog.showModal();
     });
 
-    const deleteRow = async (row) => {
-      if (closeConfirmation.cancel || deleting.has(row.sessionId) || !await confirmDelete(row)) return;
+    const deleteRow = async (row, trigger) => {
+      if (disposed || closeConfirmation.cancel || deleting.has(row.sessionId) || !await confirmDelete(row, trigger)) return;
       deleting.add(row.sessionId);
       try {
         await withBusy(async () => {
           const preview = await callConversations("delete", { sessionId: row.sessionId, dryRun: true });
-          if (!preview.ok) {
-            if (!disposed) showError("不能删除：" + preview.error);
+          if (!preview.ok || preview.willMove?.sessionId !== row.sessionId) {
+            if (!disposed) showError("不能删除：" + (preview.error || "宿主未确认要删除的会话。"));
             return;
           }
           const result = await callConversations("delete", {
@@ -1627,33 +1664,58 @@ function renderConsole(api) {
       const visible = rows.filter(row => !query || row.sessionId.toLowerCase().includes(query)
         || String(row.workspace || "").toLowerCase().includes(query));
       filterBar.hidden = rows.length === 0;
+      const sortBy = {
+        recent: (a, b) => (b.mtime || 0) - (a.mtime || 0),
+        oldest: (a, b) => (a.mtime || 0) - (b.mtime || 0),
+        largest: (a, b) => (b.size || 0) - (a.size || 0),
+      }[sort.value] || ((a, b) => (b.mtime || 0) - (a.mtime || 0));
+      visible.sort(sortBy);
+      const pages = Math.max(1, Math.ceil(visible.length / pageSize));
+      page = Math.min(Math.max(1, page), pages);
+      pagination.hidden = rows.length === 0;
+      pageControls.hidden = pages === 1;
+      pageLabel.textContent = pages > 1 ? "第 " + page + " / " + pages + " 页" : "";
+      previous.disabled = page === 1;
+      next.disabled = page === pages;
       count.textContent = query ? "显示 " + visible.length + " / " + rows.length + " 条" : "共 " + rows.length + " 条";
       if (!visible.length) {
         if (query && rows.length) list.replaceChildren(el("p", { text: "没有匹配的会话。", className: "dxk-session-message" }));
         else list.replaceChildren();
         return;
       }
-      list.replaceChildren(table(
+      const listTable = table(
         ["会话 / 工作区", "更新时间", "大小", "操作"],
-        visible,
+        visible.slice((page - 1) * pageSize, page * pageSize),
         (row) => {
           const deleteButton = el("button", { type: "button", text: "删除", style: C.btnDanger,
             disabled: deleting.has(row.sessionId), "aria-label": "删除会话 " + row.sessionId });
-          deleteButton.addEventListener("click", () => { void deleteRow(row); });
+          deleteButton.addEventListener("click", () => { void deleteRow(row, deleteButton); });
           return [
-            el("td", { style: C.td }, [
-              el("span", { style: "font-family:ui-monospace,monospace;font-size:11px", title: row.sessionId },
-                row.sessionId.length > 24 ? row.sessionId.slice(0, 24) + "…" : row.sessionId),
+            el("td", {}, [
+              el("span", { className: "dxk-session-id", text: row.sessionId, title: row.sessionId }),
               el("span", { className: "dxk-session-workspace", text: row.workspace || "未分组" }),
             ]),
-            el("td", { style: C.td }, updatedAt(row)),
-            el("td", { style: C.td, text: row.sizeText || "—" }),
-            el("td", { style: C.td }, [deleteButton]),
+            el("td", {}, updatedAt(row)),
+            el("td", { text: row.sizeText || "—" }),
+            el("td", {}, [deleteButton]),
           ];
         },
-      ));
+      );
+      listTable.setAttribute("role", "table");
+      for (const [index, group] of [...listTable.children].entries()) {
+        group.setAttribute("role", "rowgroup");
+        for (const row of group.children) {
+          row.setAttribute("role", "row");
+          for (const cell of row.children) cell.setAttribute("role", index === 0 ? "columnheader" : "cell");
+        }
+      }
+      list.replaceChildren(listTable);
     };
-    search.addEventListener("input", drawRows);
+    const resetPage = () => { page = 1; drawRows(); };
+    search.addEventListener("input", resetPage);
+    sort.addEventListener("change", resetPage);
+    previous.addEventListener("click", () => { page--; drawRows(); });
+    next.addEventListener("click", () => { page++; drawRows(); });
 
     const load = () => withBusy(async () => {
       const request = ++listRequest;
@@ -1687,7 +1749,7 @@ function renderConsole(api) {
     ]);
     const pane = el("div", { className: "dxk-conversations" }, [toolbar, cards,
       el("p", { className: "dxk-session-note", text: "删除的对话可在 Windows 回收站中还原。" }),
-      message, feedback, filterBar, list]);
+      message, feedback, filterBar, list, pagination]);
     pane.__dxkDispose = () => {
       disposed = true;
       closeConfirmation.cancel?.();
@@ -1886,7 +1948,6 @@ function renderConsole(api) {
         id,
         type: "button",
         text: tab,
-        style: C.btn + (active ? ";font-weight:700" : ";opacity:.75"),
         role: "tab",
         "aria-controls": panelId,
         "aria-selected": active ? "true" : "false",
@@ -1915,7 +1976,6 @@ function renderConsole(api) {
       groupBar.appendChild(el("button", {
         type: "button",
         text: group,
-        style: C.btn + (active ? ";font-weight:700" : ";opacity:.7"),
         "aria-pressed": active ? "true" : "false",
         onclick: () => {
           if (group === curGroup) return;
