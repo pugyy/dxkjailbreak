@@ -1,4 +1,4 @@
-// dsh-session-pulse 离线单测：纯逻辑（进度/子代理分组/提示词提取/模式门控）+ session.mode 端点 + 信任栅栏。
+﻿// dsh-session-pulse 离线单测：纯逻辑（进度/子代理分组/提示词提取/模式门控）+ session.mode 端点 + 信任栅栏。
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -11,7 +11,7 @@ let pass = 0;
 const ok = (label, cond) => { if (cond) { pass++; console.log(`ok   ${label}`); } else { console.log(`FAIL ${label}`); process.exitCode = 1; } };
 
 // 1. 模式门控：十模式名单 + 判定（含服务端兜底）
-ok("十模式名单齐（redteam + 九专业）", PULSE_MODES.length === 10 && PULSE_MODES.includes("redteam") && PULSE_MODES.includes("ctf-solver") && PULSE_MODES.includes("asset-mapping") && Object.keys(MODE_LABELS).length === 10);
+ok("单卡模式名单齐（redteam + 九专业 + dxkjailbreak）", PULSE_MODES.length === 11 && PULSE_MODES.includes("redteam") && PULSE_MODES.includes("ctf-solver") && PULSE_MODES.includes("asset-mapping") && PULSE_MODES.includes("dxkjailbreak") && PULSE_MODES.every((m) => MODE_LABELS[m]));
 ok("modeOk：直判/服务端兜底/组合名拒绝", modeOk("pentest", "") === true && modeOk("cordis", "incident-response") === true && modeOk("cordis", "") === false && modeOk("", "") === false);
 
 // 2. 任务进度：todos 投影 → 汇总
