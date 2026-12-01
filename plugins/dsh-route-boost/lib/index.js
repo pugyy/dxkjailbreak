@@ -247,10 +247,11 @@ export function buildEnvelopeDetailed({ presetId, mode, phase, refsHits, evidenc
 		`evidence: ${evidence}（confirmed=按已验证引用；partial/unknown=下结论前先补证据）`
 	];
 	if (scope) {
-		const mark = presetId === "redteam" ? "台账终态登记" : "redteam_coverage_mark 点亮";
+		const isController = presetId === "redteam" || presetId === "dxkjailbreak";
+		const mark = isController ? "台账终态登记" : "redteam_coverage_mark 点亮";
 		const line = scope.directed
 			? `scope: 定向——用户指定优先${scope.hits && scope.hits.length > 0 ? `：${scope.hits.slice(0, 5).join("、")}` : ""}；只执行用户指定项，完成即逐项 ${mark}，未指定项不补测不欠账；转全流程须用户明示`
-			: `scope: 未指定具体项——${presetId === "redteam" ? "按路由手册受理（多任务走台账）" : `按本模式全流程矩阵推进${mode.coverHint ? `；${mode.coverHint}` : ""}`}`;
+			: `scope: 未指定具体项——${isController ? "按路由手册受理（多任务走台账）" : `按本模式全流程矩阵推进${mode.coverHint ? `；${mode.coverHint}` : ""}`}`;
 		lines.splice(1, 0, line);
 	}
 	if (TARGET_ANCHOR_MODES.has(presetId)) {

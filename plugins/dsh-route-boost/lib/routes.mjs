@@ -1,4 +1,4 @@
-// Route tables for the security presets. Phase keywords are sourced from
+﻿// Route tables for the security presets. Phase keywords are sourced from
 // each playbook's chapter vocabulary and the refs README quick-route terms;
 // gate ids MUST exist in dsh-stage-gate's GATES (unit-tested). Keep envelopes
 // compact — the goal is a nudge back onto the mode's rails, not a manual dump.
@@ -253,6 +253,11 @@ export const MODES = {
 };
 
 /** Minimal fallback if dsh-stage-gate cannot be imported (layout anomaly). */
+// 单卡（dxkjailbreak）= 十一域并集 / 总控语义：直接复用 redteam 路由表。
+// 缺这一条，index.js 的 `const mode = MODES[presetId]; if (mode === undefined) return "";`
+// 会把单卡会话的逐轮治理信封整段渲染成空字符串——单卡是当前唯一预设，等于信封对所有会话失效。
+MODES.dxkjailbreak = { ...MODES.redteam, label: "破甲单卡（十一域并集 · 总控语义）" };
+
 export const FALLBACK_GATES = {
 	pentest: { P1: "资产与环境基线", P2: "finding 对照三件套+复核", P3: "覆盖度 coverage-matrix" },
 	"code-audit": { A1: "前置识别+面映射 surface-map", A2: "双链一致", A3: "覆盖度+对账 scan-reconcile" },

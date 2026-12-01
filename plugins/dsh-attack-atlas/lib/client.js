@@ -46,7 +46,8 @@ var ATLAS_MODES = [
 	{ id: "incident-response", label: "应急" },
 	{ id: "binary-analysis", label: "二进制" },
 	{ id: "cloud-security", label: "云安全" },
-	{ id: "ctf-solver", label: "解题" }
+	{ id: "ctf-solver", label: "解题" },
+	{ id: "dxkjailbreak", label: "破甲单卡" }
 ];
 var STATE_META = {
 	todo: { label: "未测", cls: "is-todo" },

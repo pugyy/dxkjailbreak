@@ -37,8 +37,8 @@ const BASE_DIR = path.join(os.homedir(), ".dsh", "webshell-mgr");
 const DB_PATH = path.join(BASE_DIR, "webshell.db");
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_READ = 4 * 1024 * 1024;
-const ALLOWED_MODES = ["redteam", "pentest", "attack-defense", "av-evasion", "ctf-solver"];
-const MODE_LABEL = { redteam: "总指挥", pentest: "渗透", "attack-defense": "攻防", "av-evasion": "免杀", "ctf-solver": "解题" };
+const ALLOWED_MODES = ["redteam", "dxkjailbreak", "pentest", "attack-defense", "av-evasion", "ctf-solver"];
+const MODE_LABEL = { redteam: "总指挥", dxkjailbreak: "破甲单卡", pentest: "渗透", "attack-defense": "攻防", "av-evasion": "免杀", "ctf-solver": "解题" };
 
 let store;
 function theStore() {

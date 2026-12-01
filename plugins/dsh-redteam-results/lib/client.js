@@ -41,7 +41,8 @@ var MODES = [
 	{ id: "incident-response", label: "应急" },
 	{ id: "binary-analysis", label: "二进制" },
 	{ id: "cloud-security", label: "云安全" },
-	{ id: "ctf-solver", label: "解题" }
+	{ id: "ctf-solver", label: "解题" },
+	{ id: "dxkjailbreak", label: "破甲单卡" }
 ];
 var SEVERITY_LABEL = { critical: "严重", high: "高危", medium: "中危", low: "低危" };
 var SEVERITY_ORDER = ["critical", "high", "medium", "low"];

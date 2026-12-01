@@ -1,4 +1,4 @@
-window.__ModuleLoader__.load({ id: "@dxkjailbreak/dsh-session-pulse", factory: (require) => {
+﻿window.__ModuleLoader__.load({ id: "@dxkjailbreak/dsh-session-pulse", factory: (require) => {
 var module = { exports: {} }; var exports = module.exports;
 // dsh-session-pulse client — 会话状态面板（九模式）：
 //   1) 对话栏右上角：任务进度 chip（todos 投影）→ 点击展开任务面板（逐条勾选）；
@@ -43,6 +43,7 @@ var MODE_LABELS = {
 	"cloud-security": "云安全",
 	"ctf-solver": "解题",
 	"asset-mapping": "测绘",
+	dxkjailbreak: "破甲单卡",
 	"relay-farm": "注册反代",
 	unrestricted: "阿斯塔特·无限制",
 	wenwaner: "温婉儿·高冷御姐" };

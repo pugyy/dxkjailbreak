@@ -1,4 +1,4 @@
-// dsh-session-pulse pulse — 纯逻辑层（进度/子代理分组/提示词提取/模式门控）。
+﻿// dsh-session-pulse pulse — 纯逻辑层（进度/子代理分组/提示词提取/模式门控）。
 //
 // 本文件是可测的单一事实源：client.js 内为镜像实现（client 侧无法相对引用本文件，
 // 改动须双侧同步并保持逐行为等价——test/run.mjs 以本文件为准）。
@@ -17,6 +17,7 @@ export const MODE_LABELS = {
 	"cloud-security": "云安全",
 	"ctf-solver": "解题",
 	"asset-mapping": "测绘",
+	dxkjailbreak: "破甲单卡",
 	"relay-farm": "注册反代",
 	unrestricted: "阿斯塔特·无限制",
 	wenwaner: "温婉儿·高冷御姐" };

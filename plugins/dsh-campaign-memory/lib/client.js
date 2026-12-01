@@ -46,7 +46,8 @@ var MODES = [
 	{ id: "incident-response", label: "应急" },
 	{ id: "cloud-security", label: "云安全" },
 	{ id: "ctf-solver", label: "解题" },
-	{ id: "asset-mapping", label: "测绘" }
+	{ id: "asset-mapping", label: "测绘" },
+	{ id: "dxkjailbreak", label: "破甲单卡" }
 ];
 var KIND_LABEL = { tactic: "战术打法", fingerprint: "目标指纹", tooling: "工具可用性", lesson: "教训", detect: "检测指纹" };
 var KINDS = ["", "tactic", "fingerprint", "tooling", "lesson", "detect"];
