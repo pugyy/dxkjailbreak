@@ -128,6 +128,10 @@ for (const file of ["client.js", "client.settings.js"]) {
         assert.equal(cells[0].children[0].title, fixtures.conversations.sessions[0].sessionId);
         assert.equal(cells[2].textContent, "2 KB");
         assert.equal(cells[3].children[0].textContent, "删除");
+        const sort = elements(panel).find(n => n["aria-label"] === "排序方式");
+        assert.ok(sort);
+        const pagination = elements(panel).find(n => n.className === "dxk-session-page");
+        assert.ok(pagination);
         const filter = elements(panel).find(n => n.type === "search");
         filter.value = "nonexistent";
         filter.events.input();
