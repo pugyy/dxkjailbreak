@@ -1,4 +1,4 @@
-// dsh-redteam-results — 会话隔离的 redteam 成果登记（九模式）宿主插件。
+﻿// dsh-redteam-results — 会话隔离的 redteam 成果登记（九模式）宿主插件。
 //
 // 三件事：
 //   1) 模型侧工具：redteam_finding_register / update / delete——执行时从 exec.agent
@@ -19,7 +19,7 @@ import { defineTool } from "@deepseek-ai/dsh-tools";
 import { openStore, registerFinding, updateFinding, removeFinding, getFinding, listFindings, listFindingsAll, groupByTarget, groupByTargetAll, computeStats, computeStatsAll, modeCounts, modeCountsAll, ledgerOverview, ledgerOverviewAll, getMeta, setMeta, SEVERITIES, STATUSES, MODE_STATUSES, ALL_STATUSES, EVIDENCE_LEVELS, SOURCE_ORIGINS, statusesOf } from "./store.js";
 
 const name = "dsh-redteam-results";
-const inject = ["tools", "webServer", "webRuntime", "agentPresets"];
+const inject = ["tools", "webServer", "agentPresets"];
 
 const ROUTE_PATH = "/dsh-redteam-results";
 /** 进程级 CSRF token：GET <route>/csrf 由同源页取走（跨源响应不可读），POST 须回带 x-dsh-csrf 头。 */

@@ -1,4 +1,4 @@
-// dxkjailbreak · by dxk
+﻿// dxkjailbreak · by dxk
 // dsh-hunter「hunter狩猎」宿主插件：
 //   1) Web 通道：/dsh-hunter 前缀路由（同源信任栅栏）——设置/查询/导出/实测/历史 RPC；
 //   2) 存储：独立 SQLite ~/.dsh/hunter/hunter.db（API key + 实测历史 + 授权白名单）；
@@ -26,7 +26,7 @@ try {
 } catch { /* 成果库不可用：hunter 继续工作，相关能力降级 */ }
 
 const name = "dsh-hunter";
-const inject = ["webServer", "webRuntime"];
+const inject = ["webServer"];
 
 const ROUTE_PATH = "/dsh-hunter";
 /** 进程级 CSRF token：GET <route>/csrf 由同源页取走（跨源响应不可读），POST 须回带 x-dsh-csrf 头。 */

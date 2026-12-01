@@ -1,4 +1,4 @@
-// dsh-session-pulse — 会话状态面板宿主插件（九模式）。
+﻿// dsh-session-pulse — 会话状态面板宿主插件（九模式）。
 //
 // 服务端极薄：唯一职责是 session.mode 端点——列表源的 agentPreset 在宿主重启后会
 // 退化为组合名，客户端门控拿不准时问一次真相（agents 注册表 → composedPreset，
@@ -13,7 +13,7 @@ import zlib from "node:zlib";
 import { PULSE_MODES, parseTranscript } from "./pulse.js";
 
 const name = "dsh-session-pulse";
-const inject = ["webServer", "webRuntime", "agentPresets"];
+const inject = ["webServer", "agentPresets"];
 
 const ROUTE_PATH = "/dsh-session-pulse";
 /** 进程级 CSRF token：GET <route>/csrf 由同源页取走（跨源响应不可读），POST 须回带 x-dsh-csrf 头。 */

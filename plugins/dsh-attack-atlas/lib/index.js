@@ -1,4 +1,4 @@
-// dsh-attack-atlas — 攻击面图谱宿主插件。
+﻿// dsh-attack-atlas — 攻击面图谱宿主插件。
 //
 // 三件事：
 //   1) 类目体系：lib/taxonomy.js 纯数据（渗透模式首发 13 主类 × 9 形态 × 7 阶段）；
@@ -20,7 +20,7 @@ import { TAXONOMIES, ATLAS_MODES, locate } from "./taxonomy.js";
 import { validateMethod, methodRunMessage, inferTargetKind, METHOD_LIMITS } from "./method.js";
 
 const name = "dsh-attack-atlas";
-const inject = ["tools", "webServer", "webRuntime", "agentPresets"];
+const inject = ["tools", "webServer", "agentPresets"];
 
 const ROUTE_PATH = "/dsh-attack-atlas";
 /** 进程级 CSRF token：GET <route>/csrf 由同源页取走（跨源响应不可读），POST 须回带 x-dsh-csrf 头。 */
