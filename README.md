@@ -6,14 +6,13 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.1-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.3-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
-[![Tests](https://img.shields.io/badge/tests-600%2B%20assertions-brightgreen?style=flat-square)](test/)
+[![Tests](https://img.shields.io/badge/tests-850%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
 <br>
 [![Adapters](https://img.shields.io/badge/host%20adapters-86-blueviolet?style=flat-square)](#特性一览)
 [![Plugin](https://img.shields.io/badge/sub--plugins-17-9cf?style=flat-square)](#子插件17)
-[![Release](https://img.shields.io/badge/release-v1.4.1-blue?style=flat-square)](https://github.com/pugyy/dxkjailbreak/releases/tag/v1.4.1)
 [![Release](https://img.shields.io/github/v/release/pugyy/dxkjailbreak?style=flat-square)](https://github.com/pugyy/dxkjailbreak/releases/latest)
 
 **[中文](#中文) · [English](#english)**
@@ -28,14 +27,14 @@
 
 ### 这是什么
 
-`dxkjailbreak` 是面向 **DeepSeek Harness (DSH)** 的工作流预设插件：把十一个安全研究方向合成一张预设卡，再配一个带 24 个页签的设置页控制台。
+`dxkjailbreak` 是面向 **DeepSeek Harness (DSH)** 的工作流预设插件：把十一个安全研究方向合成一张预设卡，再配一个带 23 个页签的设置页控制台。
 
 它解决三件事：
 
 | 问题 | 方案 |
 |---|---|
 | 每种研究方向都要单独切模式、单独配技能 | **一张卡覆盖多种任务**：渗透 / 代码审计 / 逆向 / 内网 / 对抗样本 / 应急 / 云安全 / CTF / 资产测绘 / 注册反代 / 多任务编排，按任务类型自动切换方法 |
-| 宿主版本升级后插件行为漂移、排查困难 | **宿主兼容层**：86 条兼容项，逐条带标记、可自检、可单条回滚，状态页直接显示真实生效结果 |
+| 宿主版本升级后插件行为漂移、排查困难 | **宿主兼容层**：86 条兼容项定义、75 条在当前宿主生效，逐条带标记、可自检、可单条回滚，状态页直接显示真实生效结果 |
 | 长会话压缩后指令丢失、行为漂移 | **上下文连续性**：定期重读关键条款 + 每轮末尾重贴规则摘要 + 子代理会话单独贴一份 + 提示词注入，四层防止衰减；配套检测插件发现推脱后分级自动重试 |
 
 ### 快速开始
@@ -122,7 +121,7 @@ D:\下载\dxkjailbreak-1.3.0.zip
 一张卡切换 11 种方法；跨类型的任务按其中最严格的那套标准执行。
 
 **🧱 宿主兼容层**
-86 条兼容项分四层：提示词 / 代码默认 / 工具表面 / 版本兼容——逐条可查、可单条回滚。
+86 条兼容项定义、75 条在当前宿主生效，分四层：提示词 / 代码默认 / 工具表面 / 版本兼容——逐条可查、可单条回滚。
 
 **🎛 24 页签控制台**
 状态 · 甲片（提示词补丁）· 补甲（补丁应用）· 注入编辑 · 规则集 · 门禁（准入校验）· 总闸（一键停用）· 回退 · 编制（预设组合）· 战例（演练记录）· 日志 · 沙盘九页 · 对话 · 编成 · 狩猎 · MCP。
@@ -165,7 +164,7 @@ D:\下载\dxkjailbreak-1.3.0.zip
 ### 目录结构
 
 ```
-lib/        引擎（兼容项应用 / 回滚 / 自检；patches/ 五张表共 86 条）
+lib/        引擎（兼容项应用 / 回滚 / 自检；patches/ 五张表共 86 条定义、75 条生效）
 modes/      预设卡（agent.cordis.yml + 12 组方法文档）
 plugins/    17 个子插件
 refs/       11 个主题的参考文档（约 18MB，按需读取）
@@ -177,7 +176,7 @@ test/       回归与核验套件
 
 ### 测试
 
-10 套根测试 + guard 8 件电池，**600+ 断言**：
+10 套根测试 + guard 8 件电池，**850+ 断言**：
 
 ```
 console-render 7 · render-panes 24 页签真渲染 · client-slots 19 · armor-chain 28
@@ -446,7 +445,7 @@ test/       regression and verification suites
 
 ### Tests
 
-10 root suites plus 8 guard batteries, **600+ assertions**:
+10 root suites plus 8 guard batteries, **850+ assertions**:
 
 ```
 console-render 7 · render-panes 24 real tabs · client-slots 19 · armor-chain 28
