@@ -1,4 +1,4 @@
-// dxkjailbreak · by dxk
+﻿// dxkjailbreak · by dxk
 // dsh-webshell-mgr「webshell 管理」宿主插件：
 //   1) Web 通道：/dsh-webshell-mgr 前缀路由（同源信任栅栏）——连接/执行/文件/数据库/
 //      生成器/插件/台账 RPC；
@@ -25,7 +25,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const name = "dsh-webshell-mgr";
-const inject = ["tools", "webServer", "webRuntime", "agentPresets"];
+const inject = ["tools", "webServer", "agentPresets"];
 
 const ROUTE_PATH = "/dsh-webshell-mgr";
 /** 进程级 CSRF token：GET <route>/csrf 由同源页取走（跨源响应不可读），POST 须回带 x-dsh-csrf 头。 */

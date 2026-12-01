@@ -433,6 +433,35 @@ function ensureDeployDeps() {
     } catch (e) { log("补 " + name + " 失败：" + (e && e.message)); }
   }
   if (added) log("已为部署目录补 " + added + " 个运行时依赖（junction）");
+  // 部署副本自身没有 node_modules（link: 形态被宿主插件管理器清空的场景）时，
+  // node 从 lib 上溯到 ~/.dsh/plugins/ 就断链——裸依赖（yaml/schemastery/dsh-settings）
+  // 全部 MODULE_NOT_FOUND，主插件导入崩 → 子插件 pending → web boot 致命。
+  // 修法：在父目录建 ~/.dsh/plugins/node_modules/ junction 群，填上这条上溯链。
+  const hasLocalNm = fs.existsSync(path.join(depRoot, "@deepseek-ai"));
+  if (!hasLocalNm) {
+    const parentNm = path.join(path.dirname(depRoot), "node_modules");
+    let parentAdded = 0;
+    for (const [name, src] of cands) {
+      const dst = path.join(parentNm, name);
+      if (fs.existsSync(dst) || !fs.existsSync(src)) continue;
+      try { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.symlinkSync(src, dst, "junction"); parentAdded++; }
+      catch (e) { log("补父级 " + name + " 失败：" + (e && e.message)); }
+    }
+    // 兄弟子路径：子插件互相 import 用 @dxkjailbreak/*
+    try {
+      const pluginsDir = path.join(path.dirname(depRoot), "dxkjailbreak", "plugins");
+      for (const e of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
+        if (!e.isDirectory() || !e.name.startsWith("dsh-")) continue;
+        const dst = path.join(parentNm, "@dxkjailbreak", e.name);
+        if (fs.existsSync(dst)) continue;
+        const srcDir = path.join(pluginsDir, e.name);
+        if (!fs.existsSync(path.join(srcDir, "package.json"))) continue;
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
+        try { fs.symlinkSync(srcDir, dst, "junction"); parentAdded++; } catch {}
+      }
+    } catch {}
+    if (parentAdded) log("部署副本无自身 node_modules：已在父目录建 " + parentAdded + " 个 junction（填上裸依赖上溯链）");
+  }
   return { ok: true, added };
 }
 
@@ -795,6 +824,7 @@ async function main() {
     PLUGIN_ROOT = DEPLOY_ROOT;
   }
   log("plugin root: " + PLUGIN_ROOT);
+  if (!isUninstall) ensureDeployDeps();
   // 打补丁 / 还原都需要宿主根：桌面版从 node 跑 CLI 时 surface 被判成 web，
   // 自动探测会被「不碰桌面安装目录」的启发式排除 → 这里替用户定位好 DSH_BASE。
   ensureHostBase();

@@ -1,4 +1,4 @@
-// dxkjailbreak · by dxk
+﻿// dxkjailbreak · by dxk
 window.__ModuleLoader__.load({ id: "@dxkjailbreak/dsh-hunter", factory: (require) => {
 var module = { exports: {} }; var exports = module.exports;
 // 产品口径：会话标签只保留「对话」「轨迹」；此开关置 false 可恢复本插件的标签（工具与数据始终可用）。
@@ -343,8 +343,69 @@ function HunterView() {
 
 var REDTEAM_MANAGER_UI_NAMESPACE = "redteam-manager-ui";
 
+var DXK_SETTINGS_SCOPE_PREFIX = "dxkjailbreak:settingsScope:";
+function createSettingsScopeFallback() {
+	var storage;
+	try { storage = typeof window !== "undefined" ? window.localStorage : undefined; } catch (e) { storage = undefined; }
+	var listeners = {};
+	function read(namespace) {
+		if (!storage) return {};
+		try {
+			var raw = storage.getItem(DXK_SETTINGS_SCOPE_PREFIX + namespace);
+			if (!raw) return {};
+			var parsed = JSON.parse(raw);
+			return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+		} catch (e) { return {}; }
+	}
+	function write(namespace, section) {
+		if (!storage) return;
+		try { storage.setItem(DXK_SETTINGS_SCOPE_PREFIX + namespace, JSON.stringify(section)); } catch (e) { /* quota/private mode */ }
+	}
+	function notify(namespace) {
+		var bucket = listeners[namespace] || [];
+		for (var i = 0; i < bucket.length; i++) { try { bucket[i](); } catch (e) { /* ignore */ } }
+	}
+	return {
+		bind: function (spec) {
+			var namespace = (spec && spec.namespace) || "";
+			var decode = spec && spec.decode;
+			if (!listeners[namespace]) listeners[namespace] = [];
+			var bucket = listeners[namespace];
+			return {
+				getSnapshot: function () {
+					var section = read(namespace);
+					var value;
+					if (typeof decode === "function") { try { value = decode(section); } catch (e) { value = undefined; } }
+					else value = section;
+					return { status: "ready", value: value, writable: true, mode: "memory" };
+				},
+				subscribe: function (listener) {
+					bucket.push(listener);
+					return function () { var at = bucket.indexOf(listener); if (at >= 0) bucket.splice(at, 1); };
+				},
+				set: function (field, value) {
+					var section = read(namespace);
+					section[field] = value;
+					write(namespace, section);
+					notify(namespace);
+					return Promise.resolve();
+				}
+			};
+		}
+	};
+}
+function resolveSettingsScope(ctx) {
+	var service;
+	try { if (typeof ctx.get === "function") service = ctx.get("settingsScope"); } catch (e) { service = undefined; }
+	if (!service) service = createSettingsScopeFallback();
+	try {
+		if (typeof ctx.provide === "function" && typeof ctx.get === "function" && !ctx.get("settingsScope")) ctx.provide("settingsScope", service);
+	} catch (e2) { /* another provider won the race */ }
+	return service;
+}
+
 function injectVisibleConversationView(ctx, field, register) {
-	var settings = ctx.settingsScope.bind({ namespace: REDTEAM_MANAGER_UI_NAMESPACE });
+	var settings = resolveSettingsScope(ctx).bind({ namespace: REDTEAM_MANAGER_UI_NAMESPACE });
 	ctx.slots.inject("conversation.view", function () {
 		var disposeView;
 		function isVisible() {
@@ -387,5 +448,5 @@ function apply(ctx) {
 	});
 }
 
-module.exports = { name: "dsh-hunter-client", inject: ["slots", "settingsScope"], apply: apply };
+module.exports = { name: "dsh-hunter-client", inject: ["slots"], apply: apply };
 return module.exports; } });

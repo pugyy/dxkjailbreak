@@ -1,4 +1,4 @@
-// dxkjailbreak · by dxk
+﻿// dxkjailbreak · by dxk
 // dsh-campaign-memory — 记忆宿主插件（九模式）。
 //
 // 三件事：
@@ -20,7 +20,7 @@ import { defineTool } from "@deepseek-ai/dsh-tools";
 import { openStore, writeMemory, searchMemories, topForInjection, listMemories, getMemory, removeMemory, statsMemories, purgeExpired, kindLabel, MEMORY_KINDS } from "./store.js";
 
 const name = "dsh-campaign-memory";
-const inject = ["tools", "webServer", "webRuntime", "agentPresets", "systemPrompt"];
+const inject = ["tools", "webServer", "agentPresets", "systemPrompt"];
 
 export const MODE_IDS = ["redteam", "pentest", "code-audit", "binary-analysis", "attack-defense", "av-evasion", "incident-response", "cloud-security", "ctf-solver", "asset-mapping", "dxkjailbreak"];
 const MODE_LABELS = {
