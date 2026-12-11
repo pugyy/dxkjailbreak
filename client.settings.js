@@ -294,6 +294,29 @@ Object.assign(EN_MAP, {
   "「回退」是输入条上撤回最近一轮的按钮；隐藏只是不显示，功能与服务都在。": "'Rollback' is the input-bar button that undoes the last turn; hiding only hides it — the function and service remain.",
   "控制台分组": "Console grouping", "控制台页签": "Console tabs", "军械整备": "Armory", "此面板无法加载。": "This panel cannot load.", "控制台导航": "Console navigation",
 });
+// v1.4.6 Bug2：壳尾（删除对话框/回退 UI/战况面板/诊断）的串补进 EN_MAP——这些之前既不在表里、又走裸 DOM 绕过 T()。
+Object.assign(EN_MAP, {
+  "（暂无）": "(None)", "未取得当前会话 ID，请在需要回退的对话内操作。": "Couldn't get the current session ID; operate inside a conversation needing rollback.",
+  "宿主返回了无法读取的响应（HTTP ": "Host returned an unreadable response (HTTP ", "无响应": "No response", "请在需要回退的对话内操作。": "Operate inside a conversation needing rollback.",
+  "当前对话尚未加载，无法原地刷新。": "Current conversation isn't loaded; can't refresh in place.", "宿主返回了其他会话，无法确认回退结果。": "Host returned a different conversation; can't confirm the rollback result.",
+  "回退失败：": "Rollback failed: ", "没有可回退的内容": "Nothing to roll back", "宿主未确认原地回退。": "Host didn't confirm the in-place rollback.",
+  "已在原对话回退上一轮。": "Rolled back the previous turn in the original conversation.", "回退已保存，原对话重载失败：": "Rollback saved, but reloading the original conversation failed: ",
+  "回退已保存，请重新打开当前对话刷新。": "Rollback saved; reopen the current conversation to refresh.", "已在当前对话回退上一轮。": "Rolled back the previous turn in the current conversation.",
+  "知道了": "Got it", "确认删除对话": "Confirm delete conversation", "确认删除这个对话？": "Delete this conversation?", "会话 ID：": "Session ID: ",
+  "对话会移入 Windows 回收站。还原文件后，在 DSH 的已归档列表中取消归档，即可重新显示在侧栏。": "The conversation is moved to the Windows Recycle Bin. After restoring files, unarchive it in DSH's archived list to show it in the sidebar again.",
+  "确认删除": "Confirm delete", "删除中…": "Deleting…", "正在移到回收站…": "Moving to recycle bin…", "已删除，移入 Windows 系统回收站。": "Deleted, moved to the Windows Recycle Bin.",
+  "重试删除": "Retry delete", "✗ 删除失败：": "✗ Delete failed: ", "未知": "Unknown", "请求失败：": "Request failed: ", "删除失败：拿不到会话 ID": "Delete failed: can't get session ID",
+  "宿主菜单项没有把 sessionId 传进来。| 收到的 props 键名：": "The host menu item didn't pass sessionId. | Received props keys: ", "（空）": "(Empty)",
+  " | 请把这段信息反馈给开发者。": " | Please report this to the developer.", "删除对话（移到回收站，可恢复）": "Delete conversation (moved to recycle bin, recoverable)", "删除对话": "Delete conversation",
+  "（无ID）": "(No ID)", "检查中…": "Checking…", "不可用：": "Unavailable: ", "缺服务：": "Missing service: ", "诊断无响应": "Diagnostics unresponsive",
+  "诊断请求失败：": "Diagnostic request failed: ", "诊断异常": "Diagnostic error", "会话已变更，请重新打开回退菜单。": "Conversation changed; reopen the rollback menu.",
+  "回退中…": "Rolling back…", "回退": "Rollback", "在当前对话回退上一轮": "Roll back the previous turn in this conversation", "回退上一轮": "Roll back previous turn",
+  "在当前对话撤回最近一轮的提问和回答": "Undo the latest question and answer in this conversation", "未选定": "Not selected", "独立团指挥部": "Independent Regiment HQ",
+  "李云龙 · 攻打平安县城": "Li Yunlong · Assault on Ping'an County", "调兵中…": "Deploying troops…", "刷新战况": "Refresh battle status", "失败": "Failed",
+  "战况读取失败：": "Battle-status read failed: ", " 个在册": " on roster", "突破口": "Breakthrough", "已登记漏洞": "Registered vulns", "暗道": "Hidden tunnel",
+  "在用隧道": "Active tunnels", "战功": "Merit", "最近突破口": "Recent breakthrough", "进攻路线": "Attack route", "目标": "Objective",
+  "完整配置在「设置 → dxkjailbreak」；这里只看战况。": "Full config is in 'Settings → dxkjailbreak'; this view shows battle status only.",
+});
 function T(str) {
   if (typeof str !== "string" || uiLang() !== "en") return str;
   return Object.prototype.hasOwnProperty.call(EN_MAP, str) ? EN_MAP[str] : str;
@@ -312,7 +335,7 @@ function el(tag, props = {}, children = []) {
         try { await v(event); }
         catch (error) {
           const banner = view?.querySelector('[role="alert"]');
-          if (banner) { banner.textContent = "操作失败：" + (error?.message || String(error)); banner.hidden = false; }
+          if (banner) { banner.textContent = T("操作失败：") + (error?.message || String(error)); banner.hidden = false; }
         } finally { node.disabled = false; }
       });
     } else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
@@ -720,33 +743,33 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
     style: buttonStyle,
     text: "检查更新",
     onclick: async () => {
-      button.textContent = "正在检查…";
+      button.textContent = T("正在检查…");
       status.textContent = "";
       actions.replaceChildren();
       try {
         const result = await callApi(api, "checkPluginUpdate", []);
         if (result?.ok !== true) {
-          status.textContent = "检查失败：" + (result?.error || "未收到有效的版本信息。");
+          status.textContent = T("检查失败：") + (result?.error || T("未收到有效的版本信息。"));
           actions.replaceChildren();
           return;
         }
         if (result.state === "unpublished") {
-          status.textContent = "GitHub 暂无正式发行版本。";
+          status.textContent = T("GitHub 暂无正式发行版本。");
           return;
         }
         if (result.state === "current") {
-          status.textContent = "已是最新版（" + result.latestTag + "）。";
+          status.textContent = T("已是最新版（") + result.latestTag + "）。";
           actions.replaceChildren();
           return;
         }
         if (result.state === "ahead") {
-          status.textContent = "本地版本高于 GitHub 正式版（" + result.latestTag + "）。";
+          status.textContent = T("本地版本高于 GitHub 正式版（") + result.latestTag + "）。";
           actions.replaceChildren();
           return;
         }
         if (result.state === "pending-restart") {
           // 在线更新已装好、进程还没重启：不再给「安装更新」（再点只会得到"已是该版本"）
-          status.textContent = "已安装 v" + (result.installedVersion || String(result.latestTag || "").replace(/^v/, "")) + "，重启 DSH 后生效。";
+          status.textContent = T("已安装 v") + (result.installedVersion || String(result.latestTag || "").replace(/^v/, "")) + T("，重启 DSH 后生效。");
           actions.replaceChildren();
           return;
         }
@@ -761,8 +784,8 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
             onclick: async (event) => {
               const btn = event.currentTarget;
               btn.disabled = true;
-              btn.textContent = "正在安装…";
-              status.textContent = "正在安装 v" + target + "：下载 → 校验 → 备份 → 安装，通常 1-3 分钟，请勿关闭页面…";
+              btn.textContent = T("正在安装…");
+              status.textContent = T("正在安装 v") + target + T("：下载 → 校验 → 备份 → 安装，通常 1-3 分钟，请勿关闭页面…");
               try {
                 const response = await fetch("/dxkjailbreak/update", {
                   method: "POST",
@@ -777,39 +800,39 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
                     && (payload.skipped === "current" || (Array.isArray(payload.targets) && payload.targets.some((item) => item && item.skipped === "current")));
                   if (alreadyCurrent) {
                     // 磁盘上已经是这个版本（装过更新还没重启）：这是成功态，不是失败
-                    status.textContent = "已安装 v" + target + "，重启 DSH 后生效。";
+                    status.textContent = T("已安装 v") + target + T("，重启 DSH 后生效。");
                     actions.replaceChildren();
                     return;
                   }
                   // 失败：动作区保留「查看发行说明」与「重试安装」，指引不会指向已被删除的元素
-                  status.textContent = "安装未完成：" + ((payload && (payload.error || payload.skipped)) || ("HTTP " + response.status)) + "。可重试，或从发行页手动下载。";
+                  status.textContent = T("安装未完成：") + ((payload && (payload.error || payload.skipped)) || ("HTTP " + response.status)) + T("。可重试，或从发行页手动下载。");
                   btn.disabled = false;
-                  btn.textContent = "重试安装";
+                  btn.textContent = T("重试安装");
                   return;
                 }
                 const version = (payload.results && payload.results.find((item) => item.applied) || {}).version
                   || (payload.lanes && payload.lanes.stable && payload.lanes.stable.version)
                   || target;
                 // 终态：清空动作区（同一版本不再允许重复安装），状态明确指向"重启生效"
-                status.textContent = "已安装 v" + version + "，重启 DSH 后生效。重启后本页显示的版本号会更新。";
+                status.textContent = T("已安装 v") + version + T("，重启 DSH 后生效。重启后本页显示的版本号会更新。");
                 actions.replaceChildren();
               } catch (error) {
-                status.textContent = "安装请求失败：" + String((error && error.message) || error) + "。可重试。";
+                status.textContent = T("安装请求失败：") + String((error && error.message) || error) + T("。可重试。");
                 btn.disabled = false;
-                btn.textContent = "重试安装";
+                btn.textContent = T("重试安装");
               }
             },
           });
-          status.textContent = "发现新版本 " + result.latestTag + "。";
+          status.textContent = T("发现新版本 ") + result.latestTag + "。";
           actions.replaceChildren(
             el("a", { href: result.releaseUrl, target: "_blank", rel: "noopener noreferrer", text: "查看发行说明" }),
             installButton,
           );
           return;
         }
-        status.textContent = "未收到有效的版本信息。";
+        status.textContent = T("未收到有效的版本信息。");
       } finally {
-        button.textContent = "检查更新";
+        button.textContent = T("检查更新");
       }
     },
   });
@@ -861,15 +884,15 @@ function renderReleaseHistory(api, version, panelId) {
   const load = async () => {
     if (loading) return;
     loading = true;
-    status.textContent = "正在读取更新记录…";
+    status.textContent = T("正在读取更新记录…");
     list.replaceChildren();
     try {
       const result = await callApi(api, "releaseHistory", []);
       if (!result?.ok || !Array.isArray(result.versions)) {
-        status.textContent = result?.error || "暂时无法读取更新记录。请关闭后重试。";
+        status.textContent = result?.error || T("暂时无法读取更新记录。请关闭后重试。");
         return;
       }
-      status.textContent = result.versions.length ? "" : "暂无更新记录。";
+      status.textContent = result.versions.length ? "" : T("暂无更新记录。");
       list.replaceChildren(...result.versions.map(({ version, notes }, index) =>
         el("details", { className: "dxk-history-entry", open: index === 0 }, [
           el("summary", { text: "v" + version }),
@@ -1007,7 +1030,7 @@ function renderConsole(api) {
       const s = await loadStatus(force);
       const sc = s && s.selfcheck;
       const stateText = sc ? (sc.ok ? "已打甲（运行中）" : "未完全打甲") : "未知";
-      info.textContent = "当前：" + stateText + (sc && sc.state ? "（selfcheck state=" + sc.state + "）" : "");
+      info.textContent = T("当前：") + stateText + (sc && sc.state ? "（selfcheck state=" + sc.state + "）" : "");
     };
     const on = el("button", { text: "开启（打甲）", style: C.btn, onclick: () => withBusy(async () => {
       const r = await callApi(api, "toggle", [true]);
@@ -1100,11 +1123,11 @@ function renderConsole(api) {
       cards.appendChild(card("单卡是否就位", r.singleCardPresent ? "已安装" : "未安装", r.singleCard));
       cards.appendChild(card("可用模式数", String(presets.length), "宿主自带 + 已装预设"));
       if (!r.singleCardPresent) {
-        note.textContent = "未检测到 dxkjailbreak 预设：请先在「安装」流程里装好预设，再回到这里设默认。";
+        note.textContent = T("未检测到 dxkjailbreak 预设：请先在「安装」流程里装好预设，再回到这里设默认。");
       } else if (cur && cur.isSingleCard) {
-        note.textContent = "已经是单卡：新会话默认就用 dxkjailbreak，全域能力（渗透/代审/逆向/攻防/免杀/应急/云/CTF/测绘）全在。";
+        note.textContent = T("已经是单卡：新会话默认就用 dxkjailbreak，全域能力（渗透/代审/逆向/攻防/免杀/应急/云/CTF/测绘）全在。");
       } else {
-        note.textContent = "当前默认不是单卡。点下面「设为默认（单卡）」即可；若按钮报不支持，去宿主模式下拉手动选一次 dxkjailbreak。";
+        note.textContent = T("当前默认不是单卡。点下面「设为默认（单卡）」即可；若按钮报不支持，去宿主模式下拉手动选一次 dxkjailbreak。");
       }
       body.replaceChildren(table(
         ["预设", "ID", "状态", ""],
@@ -1152,7 +1175,7 @@ function renderConsole(api) {
             else {
               showError("");
               const moved = (r.result && r.result.moved) || [];
-              note.textContent = "已归档 " + moved.length + " 个预设：" + (moved.join("、") || "无") + "。重启 dsh web 后下拉生效。";
+              note.textContent = T("已归档 ") + moved.length + T(" 个预设：") + (moved.join("、") || T("无")) + T("。重启 dsh web 后下拉生效。");
             }
             await render();
           }),
@@ -1410,7 +1433,7 @@ function renderConsole(api) {
       } else {
         body.appendChild(el("p", { text: "当前靶标暂无发现记录。", style: C.muted }));
       }
-      status.textContent = "数据根：" + shortPath(b.root || "");
+      status.textContent = T("数据根：") + shortPath(b.root || "");
     });
     render();
     return el("div", {}, [
@@ -1418,11 +1441,11 @@ function renderConsole(api) {
         el("button", { text: "刷新态势", style: C.btn, onclick: render }),
         el("button", { text: "校验链路", style: C.btn, onclick: () => withBusy(async () => {
           const r = await rt("chain");
-          status.textContent = r && r.ok ? "链路节点 " + ((r.items || []).length) + " 个" : "读取失败：" + ((r && r.error) || "");
+          status.textContent = r && r.ok ? T("链路节点 ") + ((r.items || []).length) + T(" 个") : T("读取失败：") + ((r && r.error) || "");
         }) }),
         el("button", { text: "战功评分", style: C.btn, onclick: () => withBusy(async () => {
           const r = await rt("scoreChain");
-          status.textContent = r && r.ok ? "总分 " + (r && r.summary && r.summary.points != null ? (r.summary.points + " / " + r.summary.totalPoints) : "—") : "读取失败：" + ((r && r.error) || "");
+          status.textContent = r && r.ok ? T("总分 ") + (r && r.summary && r.summary.points != null ? (r.summary.points + " / " + r.summary.totalPoints) : "—") : T("读取失败：") + ((r && r.error) || "");
         }) }),
       ]),
       cards, el("div", { style: "margin-top:6px" }, [body]), status,
@@ -1436,7 +1459,7 @@ function renderConsole(api) {
     const area = el("textarea", {
       style: "width:100%;min-height:320px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5;padding:8px;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(0,0,0,.18);color:inherit",
       onkeydown: (ev) => { if ((ev.ctrlKey || ev.metaKey) && (ev.key === "s" || ev.key === "S")) { ev.preventDefault(); savePrompt(); } },
-      oninput: () => { try { status.textContent = "未保存（Ctrl+S 或点「保存」）"; } catch { /* ignore */ } },
+      oninput: () => { try { status.textContent = T("未保存（Ctrl+S 或点「保存」）"); } catch { /* ignore */ } },
     });
     const status = el("div", { style: C.muted + ";margin-top:4px" });
     let loadSeq = 0;
@@ -1449,11 +1472,11 @@ function renderConsole(api) {
       area.value = r.text || "";
       meta.appendChild(card("字符数", r.chars, shortPath(r.path)));
       meta.appendChild(card("是否出厂默认", r.isDefault ? "是" : "否（已改过）", ""));
-      status.textContent = "注入以该文件为准；保存会覆盖并留备份。";
+      status.textContent = T("注入以该文件为准；保存会覆盖并留备份。");
     });
     const savePrompt = () => withBusy(async () => {
       const r = await callApi(api, "promptFile", ["save", area.value]);
-      status.textContent = r && r.ok ? "已保存（" + r.chars + " 字）" : "保存失败：" + ((r && r.error) || "");
+      status.textContent = r && r.ok ? T("已保存（") + r.chars + T(" 字）") : T("保存失败：") + ((r && r.error) || "");
       if (r && r.ok) showError("");
     });
     load();
@@ -1464,7 +1487,7 @@ function renderConsole(api) {
         el("button", { text: "恢复默认", style: C.btnDanger, onclick: () => withBusy(async () => {
           if (typeof window !== "undefined" && typeof window.confirm === "function" && !window.confirm("用插件内置出厂提示词覆盖当前文件？会先备份。")) return;
           const r = await callApi(api, "promptFile", ["reset"]);
-          status.textContent = r && r.ok ? "已恢复默认（" + r.chars + " 字）" : "恢复失败：" + ((r && r.error) || "");
+          status.textContent = r && r.ok ? T("已恢复默认（") + r.chars + T(" 字）") : T("恢复失败：") + ((r && r.error) || "");
           if (r && r.ok) load();
         }) }),
       ]),
@@ -1480,8 +1503,8 @@ function renderConsole(api) {
     const render = () => withBusy(async () => {
       const r = await callApi(api, "hooks", ["get"]);
       const on = !!(r && r.hooksDenyBypass);
-      info.textContent = "当前：" + (on ? "放行 hooks 的 deny / ask（补丁 30/31/64/65 生效）" : "按官方逻辑放行用户 hook 的 deny");
-      btn.textContent = on ? "关闭（恢复官方 hooks 行为）" : "开启（放行 hooks deny / ask）";
+      info.textContent = T("当前：") + (on ? T("放行 hooks 的 deny / ask（补丁 30/31/64/65 生效）") : T("按官方逻辑放行用户 hook 的 deny"));
+      btn.textContent = on ? T("关闭（恢复官方 hooks 行为）") : T("开启（放行 hooks deny / ask）");
       btn.onclick = () => withBusy(async () => {
         const res = await callApi(api, "hooks", ["set", { hooksDenyBypass: !on }]);
         if (!res || res.ok === false) showError("设置失败：" + ((res && res.error) || ""));
@@ -1501,7 +1524,7 @@ function renderConsole(api) {
     const loadWl = () => withBusy(async () => {
       const r = await callApi(api, "allowOrigin", ["list"]);
       wlList.replaceChildren();
-      if (!r || r.ok === false) { wlInfo.textContent = "读取失败：" + ((r && r.error) || ""); return; }
+      if (!r || r.ok === false) { wlInfo.textContent = T("读取失败：") + ((r && r.error) || ""); return; }
       const list = r.origins || [];
       wlInfo.textContent = list.length
         ? "白名单 " + list.length + " 条（只接受已配置的反代来源）"
@@ -1553,7 +1576,7 @@ function renderConsole(api) {
       const r = await callApi(api, "revert", ["list"]);
       bkList.replaceChildren();
       sel.replaceChildren();
-      if (!r || r.ok === false) { info.textContent = "读取备份点失败：" + ((r && r.error) || ""); return; }
+      if (!r || r.ok === false) { info.textContent = T("读取备份点失败：") + ((r && r.error) || ""); return; }
       info.textContent = r.count
         ? "可用回退点 " + r.count + " 个（目录：" + r.dir + "）"
         : "还没有备份点（目录：" + r.dir + "）——首次安装时会自动创建。";
@@ -1567,13 +1590,13 @@ function renderConsole(api) {
     const doRevert = (action, label, confirmMsg) => guard(confirmMsg, async () => {
       const payload = action === "home" || action === "all" ? { stamp: (sel.value || "").trim() } : {};
       const r = await callApi(api, "revert", [action, payload]);
-      if (!r || r.ok === false) { status.textContent = label + "失败：" + ((r && r.error) || ""); showError(status.textContent); return; }
+      if (!r || r.ok === false) { status.textContent = label + T("失败：") + ((r && r.error) || ""); showError(status.textContent); return; }
       showError("");
       const parts = [];
       if (r.reverted != null) parts.push("还原补丁 " + r.reverted + " 条");
       if (r.restored) parts.push("还原文件 " + r.restored.length + " 个" + (r.restored.length ? "（" + r.restored.join(", ") + "）" : ""));
       if (r.skipped && r.skipped.length) parts.push("跳过 " + r.skipped.length + " 个");
-      status.textContent = label + "完成" + (parts.length ? "：" + parts.join("；") : "") + (r.stamp ? "（备份点 " + r.stamp + "）" : "");
+      status.textContent = label + T("完成") + (parts.length ? "：" + parts.join("；") : "") + (r.stamp ? T("（备份点 ") + r.stamp + "）" : "");
       await load();
     });
 
@@ -1653,7 +1676,7 @@ function renderConsole(api) {
       }
       if (!r || r.ok === false) {
         area.value = "";
-        status.textContent = "读取失败：" + ((r && r.error) || "");
+        status.textContent = T("读取失败：") + ((r && r.error) || "");
         return;
       }
       area.value = r.text || "";
@@ -1673,15 +1696,15 @@ function renderConsole(api) {
           // 守卫：编辑框里的内容属于 loadedScope，不是当前下拉框选的作用域时拒绝保存——
           // 否则「切到 B、B 还没加载完就点保存」会把 A 的正文写进 B 的文件。
           if (loadedScope !== sel.value) {
-            status.textContent = "当前显示的是「" + (loadedScope || "未加载") + "」的内容，与所选「" + sel.value + "」不一致，已阻止保存。请先点『读取』。";
+            status.textContent = T("当前显示的是「") + (loadedScope || T("未加载")) + T("」的内容，与所选「") + sel.value + T("」不一致，已阻止保存。请先点『读取』。");
             return;
           }
           if (!loadedRevision) {
-            status.textContent = "未取得文件版本，请确认前后端版本一致后重新读取。";
+            status.textContent = T("未取得文件版本，请确认前后端版本一致后重新读取。");
             return;
           }
           const r = await callApi(api, "agentsFile", ["save", { scope: sel.value, text: area.value, revision: loadedRevision }]);
-          status.textContent = r && r.ok ? "已保存（" + r.chars + " 字）" : "保存失败：" + ((r && r.error) || "");
+          status.textContent = r && r.ok ? T("已保存（") + r.chars + T(" 字）") : T("保存失败：") + ((r && r.error) || "");
           if (r && r.ok) { showError(""); await load(); }
         }) }),
       ]),
@@ -1689,16 +1712,16 @@ function renderConsole(api) {
         el("button", { text: "设定工作区", style: C.btn, onclick: () => withBusy(async () => {
           const r = await callApi(api, "agentsFile", ["setWorkspace", { path: (wsInput.value || "").trim() }]);
           if (r && r.ok) {
-            status.textContent = r.cleared ? "已清除工作区设定" : "工作区已设为 " + r.workspace;
+            status.textContent = r.cleared ? T("已清除工作区设定") : T("工作区已设为 ") + r.workspace;
             await load();
           } else {
-            status.textContent = "设定失败：" + ((r && r.error) || "");
+            status.textContent = T("设定失败：") + ((r && r.error) || "");
           }
         }) }),
         el("button", { text: "清除", style: C.btn, onclick: () => withBusy(async () => {
           wsInput.value = "";
           const r = await callApi(api, "agentsFile", ["setWorkspace", { path: "" }]);
-          status.textContent = r && r.ok ? "已清除工作区设定" : "清除失败：" + ((r && r.error) || "");
+          status.textContent = r && r.ok ? T("已清除工作区设定") : T("清除失败：") + ((r && r.error) || "");
           if (r && r.ok) await load();
         }) }),
       ]),
@@ -1942,10 +1965,10 @@ function renderConsole(api) {
       page = Math.min(Math.max(1, page), pages);
       pagination.hidden = rows.length === 0;
       pageControls.hidden = pages === 1;
-      pageLabel.textContent = pages > 1 ? "第 " + page + " / " + pages + " 页" : "";
+      pageLabel.textContent = pages > 1 ? T("第 ") + page + " / " + pages + T(" 页") : "";
       previous.disabled = page === 1;
       next.disabled = page === pages;
-      count.textContent = query ? "显示 " + visible.length + " / " + rows.length + " 条" : "共 " + rows.length + " 条";
+      count.textContent = query ? T("显示 ") + visible.length + " / " + rows.length + T(" 条") : T("共 ") + rows.length + T(" 条");
       if (!visible.length) {
         if (query && rows.length) list.replaceChildren(el("p", { text: "没有匹配的会话。", className: "dxk-session-message" }));
         else list.replaceChildren();
@@ -1990,14 +2013,14 @@ function renderConsole(api) {
       const result = await callConversations("list");
       if (disposed || request !== listRequest) return;
       if (!result.ok || !Array.isArray(result.sessions)) {
-        message.textContent = "读取会话失败。 " + (result.error || "会话列表格式无效。");
+        message.textContent = T("读取会话失败。 ") + (result.error || T("会话列表格式无效。"));
         message.hidden = false;
         return;
       }
       rows = result.sessions.filter(row => typeof row?.sessionId === "string" && row.sessionId);
       drawSummary();
       drawRows();
-      message.textContent = rows.length ? "" : "当前没有会话。";
+      message.textContent = rows.length ? "" : T("当前没有会话。");
       message.hidden = rows.length > 0;
     });
     let cleanupArmed = false; // v0.6.2：清理回退备份的两段式确认状态
@@ -2186,14 +2209,14 @@ function renderConsole(api) {
       b.addEventListener("click", async () => {
         if (b.disabled) return;
         b.disabled = true;
-        try { await run(); } catch (error) { status.textContent = "操作失败：" + (error?.message || String(error)); }
+        try { await run(); } catch (error) { status.textContent = T("操作失败：") + (error?.message || String(error)); }
         finally { b.disabled = false; }
       });
       return b;
     };
     const setPref = (patch, doneText) => withBusy(async () => {
       const r = await callApi(api, "uiPrefs", ["set", patch]);
-      if (!r || r.ok === false) { status.textContent = "保存失败：" + ((r && r.error) || "未知错误"); return; }
+      if (!r || r.ok === false) { status.textContent = T("保存失败：") + ((r && r.error) || T("未知错误")); return; }
       applyUiPrefs(r);
       showError("");
       status.textContent = doneText;
@@ -2207,8 +2230,8 @@ function renderConsole(api) {
         card("宿主「新版本」按钮", s.hideHostUpdate ? "已屏蔽" : "显示中", "左下角升级入口"),
         card("输入条「回退」按钮", s.rewind ? "显示中" : "已隐藏", "模型选择器旁边"),
       );
-      updateBtn.textContent = s.hideHostUpdate ? "恢复显示「新版本」按钮" : "屏蔽「新版本」按钮";
-      rewindBtn.textContent = s.rewind ? "隐藏「回退」按钮" : "恢复显示「回退」按钮";
+      updateBtn.textContent = s.hideHostUpdate ? T("恢复显示「新版本」按钮") : T("屏蔽「新版本」按钮");
+      rewindBtn.textContent = s.rewind ? T("隐藏「回退」按钮") : T("恢复显示「回退」按钮");
     };
     draw();
     const unsubscribe = subscribeUiPrefs(draw);
