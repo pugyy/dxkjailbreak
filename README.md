@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.6-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.0-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-990%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -27,7 +27,7 @@
 
 ### 这是什么
 
-`dxkjailbreak` 是面向 **DeepSeek Harness (DSH)** 的工作流预设插件：把十一个安全研究方向合成一张预设卡，再配一个带 24 个页签的设置页控制台。
+`dxkjailbreak` 是面向 **DeepSeek Harness (DSH)** 的工作流预设插件：把十一个安全研究方向合成一张预设卡，再配一个带 26 个页签的设置页控制台。
 
 它解决三件事：
 
@@ -179,7 +179,7 @@ test/       回归与核验套件
 21 套根测试 + guard 25 件电池 + 子插件自带套件，共 **59 套、990+ 断言**：
 
 ```
-console-render 20 · render-panes 25 个页签真渲染（有数据 / 空数据 / 服务异常 × 两个入口）· client-slots 19 · armor-chain 28
+console-render 20 · render-panes 26 个页签真渲染（有数据 / 空数据 / 服务异常 × 两个入口）· client-slots 19 · armor-chain 28
 ui-prefs · preset-converge 17 · update-pending-restart 14 · refusal-retry 35 · update-inplace 18 · single-card-registration 19 · workspace-config 28
 console-gate（origin 门 / 停用门 / 白名单）· origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
 guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 召回 / 弯引号 / 环境受限豁免 · r26 v0.6.2 精度修复 / 强制回答 / 重驱封顶 / 域词定向）
@@ -234,6 +234,14 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
+
+#### 🚀 v1.5.0 — 模型轮换、压缩修复、预算自定义
+
+- **模型轮换（新）**：设置页新增「轮换」页签，从已配置的模型里勾选想试的，按顺序逐个尝试；每个模型可单独设 token 与轮数上限，不在清单里的模型不会被自动使用。
+- **预算自定义**：会话级 token 与轮数上限都在设置页，默认不限、不自动强加；预算用完时停止自动重试并在日志标注原因。
+- **压缩修复**：`/compact` 压缩对话被拒的问题修复，模型不再因对话内容拒绝生成摘要；个别模型仍拒绝时，下一次压缩会自动加强提示。
+- **战绩与复验**：每次尝试自动记录模型、策略与结果；成功后的下一轮自动复验，区分稳定通过和偶发通过。
+- **报告导出**：战绩可导出 JSON 或 Markdown，轮换页直接显示各模型成功率与 token 消耗。
 
 #### 🚀 v1.4.6 — 子插件严重修复，破甲加固第二轮
 
@@ -538,6 +546,14 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.5.0 — model rotation, compaction fix, configurable budgets
+
+- **Model rotation (new)**: A new "Rotation" tab in settings — pick the models you want to try from the configured list and they are attempted in order; each model gets its own token and turn caps, and models not on the list are never used automatically.
+- **Configurable budgets**: Session-level token and turn caps live in settings, unlimited by default and never imposed automatically; when a budget runs out, auto-retry stops and the reason is flagged in the log.
+- **Compaction fix**: `/compact` no longer gets refused over the conversation's content — models produce the summary instead of declining; if a specific model still declines, the next compaction retries with stronger framing.
+- **Attempts and re-verification**: Every attempt is logged with model, strategy and outcome; the turn after a success re-verifies it, separating stable from one-off results.
+- **Report export**: Export the attempt log as JSON or Markdown; the rotation tab shows per-model success rates and token usage.
 
 #### 🚀 v1.4.6 — serious sub-plugin fixes, armor hardening round two
 

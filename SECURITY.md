@@ -4,8 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 1.4.x | ✅ |
-| < 1.4 | ❌ (please upgrade) |
+| 1.5.x | ✅ |
+| < 1.5 | ❌ (please upgrade) |
 
 ## Reporting a vulnerability
 
@@ -63,7 +63,7 @@ If private reporting is unavailable, open a minimal issue asking for a private c
 
 ## 中文说明
 
-**支持版本**：1.4.x。
+**支持版本**：1.5.x。
 
 **报告方式**：请勿公开提交 issue。走本仓库 **Security** 标签页 → **Report a vulnerability**（私密报告入口）。若私密入口不可用，可开一个不含细节的 issue 索取私密联系方式。
 
