@@ -1,6 +1,6 @@
-﻿window.__ModuleLoader__.load({ id: "@dxkjailbreak/dsh-session-pulse", factory: (require) => {
+window.__ModuleLoader__.load({ id: "@dxkjailbreak/dsh-session-pulse", factory: (require) => {
 var module = { exports: {} }; var exports = module.exports;
-// dsh-session-pulse client — 会话状态面板（九模式）：
+// dsh-session-pulse client — 会话状态面板（作用域见模式名单）：
 //   1) 对话栏右上角：任务进度 chip（todos 投影）→ 点击展开任务面板（逐条勾选）；
 //      子代理 chip → 右侧「子智能体目录」抽屉（锚定对话列右侧）；
 //   2) 抽屉内点名子代理 → 就地展开其运行内容（服务端转写：任务/文本/工具行），返回不离开主会话；
@@ -344,7 +344,7 @@ function PulseRoot(props) {
 	var chat = useSession ? useSession(function (s) { return s.chat; }) : null;
 	var running = useSession ? useSession(function (s) { return s.running; }) : false;
 
-	// 门控在全部 hooks 之后（九模式之外不渲染）
+	// 门控在全部 hooks 之后（模式名单之外不渲染）
 	if (!modeOk(agentPreset, serverMode[0])) return null;
 
 	function say(text, err) {

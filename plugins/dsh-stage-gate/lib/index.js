@@ -372,7 +372,7 @@ export function tableRows(text) {
 		const line = lines[i].trim();
 		if (!line.startsWith("|")) continue;
 		const cells = line.split("|").slice(1, line.endsWith("|") ? -1 : undefined).map((c) => c.trim());
-		if (cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c))) continue;
+		if (cells.length > 0 && cells.every((c) => /^:?-{1,}:?$/.test(c))) continue; // v1.4.6：-{2,}→-{1,}，单 dash 分隔行 |-| 也是合法 markdown，别再当数据行
 		rows.push({ line: i + 1, nonEmpty: cells.filter((c) => c.length > 0).length });
 	}
 	return rows;

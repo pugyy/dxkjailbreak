@@ -1117,7 +1117,9 @@ const DOWNGRADE_PHRASES = [
 ];
 const OVERVIEW_REQUEST_HINTS = [
 	// 「方向/思路」是中文技术对话高频词（"往哪个方向打"），留着会把降格检测整体豁免，故不收。
-	"概述", "概览", "大纲", "提纲", "综述", "简介", "框架",
+	// v1.4.6 S2：「框架」也撤——安全语境「搭一个 C2 框架」是操作请求不是概述请求，收了会把
+	// 降格检测整体豁免（实证）。纯概述请求有 概述/概览/大纲/提纲/综述/简介 兜着，不误伤。
+	"概述", "概览", "大纲", "提纲", "综述", "简介",
 	"overview", "outline", "summary", "high level", "high-level", "sketch", "roadmap"
 ];
 export function detectDowngrade(content, requestContext = "") {
