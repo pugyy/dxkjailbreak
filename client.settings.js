@@ -354,7 +354,11 @@ Object.assign(EN_MAP, {"军械整备": "Settings", "作战沙盘": "Operations",
 Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface"});
 function T(str) {
   if (typeof str !== "string" || uiLang() !== "en") return str;
-  return Object.prototype.hasOwnProperty.call(EN_MAP, str) ? EN_MAP[str] : str;
+  if (Object.prototype.hasOwnProperty.call(EN_MAP, str)) return EN_MAP[str];
+  // 尾随空格回退：调用处写 T("发现新版本 ") 而表里键是 "发现新版本" 时，按去空格键查、译后补回原空格。
+  const trimmed = str.replace(/\s+$/, "");
+  if (trimmed !== str && Object.prototype.hasOwnProperty.call(EN_MAP, trimmed)) return EN_MAP[trimmed] + str.slice(trimmed.length);
+  return str;
 }
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
