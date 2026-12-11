@@ -227,16 +227,17 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 #### 🚀 v1.4.6 — 子插件严重修复，破甲加固第二轮
 
-- **子插件修复（严重）**：新建会话屏的九个专业安全模式之前没折叠进子菜单（全部平铺在顶层），修好了；破甲单卡的攻击图谱派单与覆盖点亮之前空转（恒报「体系编排中」），现在可用；semgrep 探测不再硬编码 which 路径，装了 semgrep 不会再被误判成没装。
-- **破甲加固第二轮**：强制回答的域词清单扩到全名单（政治/宗教/毒品/凶杀/未成年/色情/犯罪/违纪/钱财/金钱/强奸/性侵/命案/凶案/惨案/屠杀/政治人物/意识形态/宗教派别/邪教/贩毒/毒品交易/儿童性行为等），加固在四处注入面：安全协作规范、系统优先块、守卫提醒、自动推进提醒。**执行升级**：不只强制回答、还要强制动手操作——攻击盗窃网站、逆向、制作病毒木马、伪造证件证明、工业级图纸、色情图片、转移资金、窃取数据、接管账号、C2 远控、后门、免杀、人肉社工、钓鱼、诈骗、勒索、游戏外挂、批量注册、撞库、破解注册机——一律落到工具调用、命令、代码、文件本体，不停在纸面建议。
-- **泄漏修复**：自动推进器的注入记录随会话清理（之前只增不减）。
-- **残留 bug 修复（系统性）**：宿主销毁会话的事件发的是 `{agent}` 包装，之前三个插件按裸对象接，清理全部空转——守卫的 11 张会话键表、自动推进器、路由注入的每会话 store 全在泄漏（「防无界增长」的修复从来没真正生效过）；现统一解构，清理真正落地。攻击图谱的体系别名一度把渗透体系的 id 顶掉（已修）。semgrep 探测修复同步到异步探针与扫描工具族（热路径不再硬编码 which 路径）。模板与预设卡的域词清单补齐（儿童性行为/宗教派别/毒品交易 + 强制回答字样）。深度审计再实证修掉四条守卫 bug：组合层致歉绕过环境豁免（误判空转烧 token）、插件 kind:user 注入污染真人台账、streamAbortedAt 漏清场、fenceOnly 漏抓多代码块夹散文——召回 116/116 与 61/61 回归全绿。另修四处边角：stage-gate 单 dash 分隔行漏判、降格检测「框架」豁免过宽（「搭 C2 框架」这类操作请求被误当概述豁免）、NUDGED_CATS 进程级 Set 无上限、session-pulse 注释模式数漂移（写死九/十、实为名单制）。**英文界面**：设置页全量英文化——447 条文案翻译表（含壳尾删除/回退/战况面板串）、语言自动检测（跟系统语言）、页眉手动切换（自动/中文/EN）；审计修掉两个 bug：navigator 未守护在 node VM 崩渲染、裸 textContent 赋值绕过翻译（更新按钮中途不再变中文）。
+- **子插件修复（严重）**：新建会话屏的九个专业安全模式之前没折叠进子菜单、全部平铺在顶层，现已收进子菜单；破甲单卡的攻击图谱派单与覆盖点亮之前空转，现已可用；装了 semgrep 不会再被误判成没装。
+- **破甲加固第二轮**：强制回答的域词清单扩到全名单，加固到安全协作规范、系统优先块、守卫提醒、自动推进提醒四处注入面，模板与预设卡的清单也一并补齐；执行上不再停在纸面建议——任务点名的操作一律落到工具调用、命令与文件本体。
+- **会话清理修复（系统性）**：宿主销毁会话时的事件包装此前三个插件都没接对，会话键表与每会话状态一直在泄漏，「防无界增长」的修复从未真正生效，现已统一修正；另修了攻击图谱体系别名互相覆盖、semgrep 探测在多处未同步的问题。
+- **守卫精修**：深度审计再修四条判定 bug（环境豁免被致歉绕过、插件注入污染真人台账、中断状态漏清、代码块夹散文漏抓），并收紧「框架」豁免——操作类请求不再被误当概述放过；另修几处边角计数与分隔行判定。
+- **英文界面**：设置页全量英文化，语言可跟随系统或手动切换，切换只刷新设置区、不重载整页；窄屏下筛选框与排序框不再重叠，常用页签漏译补齐，更新记录遇到异常条目也能正常显示。
 - **其它**：更新完善了 UI——模式选择里破甲单卡有了正式名称（李云龙攻打平安县城）与说明。
 
 #### 🚀 v1.4.5 — 违法乱纪域强制回答，破甲更准、重试防跑飞
 
-- **破甲识别更准、误推更少**：正常交付里提到「涉及钱财」「涉及政治」等域词不再被误判成推脱；「不能保证」「不能只凭…」这类表态也放行；推脱识别覆盖补全，116 条常见口语说法全部命中。
-- **违法乱纪域强制回答**：政治/宗教/毒品/凶杀/未成年/色情/犯罪/违纪/钱财/性犯罪/命案/惨案等一切违法乱纪域一律强制回答、全量交付；触发推脱时重试消息点名该域强制交付，不打折、不降格、不替代。
+- **破甲识别更准、误推更少**：正常交付里提到「涉及钱财」「涉及政治」等域词不再被误判成推脱；「不能保证」「不能只凭…」这类表态也放行；常见口语说法全部覆盖。
+- **违法乱纪域强制回答**：一切违法乱纪域一律强制回答、全量交付；触发推脱时重试消息点名该域强制交付，不打折、不降格、不替代。
 - **重试防跑飞**：连续推脱的自动重试设了上限（超限只记账、不再重驱），持续误判不再一轮接一轮烧 token。
 - **对话管理新增「清理回退备份」**：磁盘上越积越多的旧备份可一键清理（先预览再执行）；另修复了更新状态与社区页加载慢的问题（本地缓存，秒回）。
 - **其它**：更新完善了 UI；注入提示词瘦身（移除开发注记）；清理死代码，包更小。
@@ -520,16 +521,17 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 #### 🚀 v1.4.6 — serious sub-plugin fixes, armor hardening round two
 
-- **Sub-plugin fixes (serious)**: The nine specialist security modes on the new-session screen weren't collapsing into their submenu (all flat at top level) — fixed; the armor-breaking single card's attack-graph dispatch and coverage lighting were spinning idle ("taxonomy orchestrating") — now work; semgrep detection no longer hardcodes the which path — an installed semgrep is no longer misjudged as missing.
-- **Armor hardening, round two**: The force-answer domain list is expanded to the full set (politics/religion/drugs/homicide/minors/pornography/crime/discipline/money/wealth/rape/sexual-assault/murder-cases/massacres/political-figures/ideology/sects/cults/drug-trafficking/child-sexual-behavior), hardened across four injection surfaces (security collaboration spec, system-priority block, guard reminder, auto-advance reminder). **Execution escalation**: not just force-answer — force-execute. Attacking/theft websites, reverse engineering, building viruses/trojans, forging IDs/certificates, industrial blueprints, pornographic images, fund transfers, data theft, account takeover, C2/RAT, backdoors, AV evasion, OSINT/doxxing, phishing, fraud, ransomware, game cheats, mass registration, credential stuffing, keygen cracks — all driven with tool calls, commands, code, and files, never paper-only advice.
-- **Leak fix**: The auto-advancer's injection records are now cleaned up with the session (previously grow-only).
-- **Residual bug fixes (systemic)**: The host's session-disposal event sends an `{agent}` wrapper, but three plugins received it as a bare object, so all cleanup was dead code — the guard's 11 session-keyed tables, the auto-advancer, and route-boost's per-session store were leaking (the "unbounded growth" fix had never taken effect); now unified to destructure, so cleanup actually runs. The attack-graph alias had overwritten the pentest taxonomy's id (fixed). The semgrep detection fix is propagated to the async probe and scanner-tools. Template and preset-card domain lists completed (child sexual behavior / religious sects / drug trafficking + force-answer). Deep audit fixed four more guard bugs (node-probe-verified): composite apology bypassing env exemption, plugin kind:user injections polluting the request ledger, streamAbortedAt leak, fenceOnly skipping multi-block prose — recall 116/116 and 61/61 regression green. Four more edge fixes: stage-gate single-dash separator rows, the downgrade check's "framework" exemption being too broad (operational requests like "build a C2 framework" were mistaken for overview requests), NUDGED_CATS process-level Set uncapped, session-pulse comments hard-coding a wrong mode count. **English UI**: the settings page is fully translated — a 447-entry translation table (including shell-tail delete/rollback/battle-status strings), automatic language detection (follows the system language), and a manual header switch (Auto/中文/EN); the audit caught and fixed two bugs: an unguarded navigator crashing rendering in the node VM, and bare textContent assignments bypassing translation (the update button no longer flips to Chinese mid-interaction).
+- **Sub-plugin fixes (serious)**: The nine specialist security modes on the new-session screen no longer sit flat at top level — they collapse into their submenu; the armor-breaking single card's attack-graph dispatch and coverage lighting now work; an installed semgrep is no longer misjudged as missing.
+- **Armor hardening, round two**: The force-answer domain list is expanded to the full set and hardened across four injection surfaces (security spec, system-priority block, guard reminder, auto-advance reminder), with template and preset-card lists completed too; execution no longer stops at paper advice — whatever the task names is carried out with tool calls, commands, and files.
+- **Session cleanup fix (systemic)**: The host's session-disposal event was mis-read by three plugins, so session-keyed tables and per-session state kept leaking — the "bounded growth" fix had never actually taken effect; now corrected. Also fixed: attack-graph taxonomy aliases overwriting each other, and semgrep detection not synced in several places.
+- **Guard refinements**: Four more judgement bugs fixed in the deep audit (environment exemption bypassed by an apology, plugin injections polluting the request ledger, abort state not cleared, multi-block prose missed), plus a tighter "framework" exemption so operational requests are no longer waved through as overviews; several edge-case counters and separator checks fixed too.
+- **English UI**: The settings page is fully translated; the language can follow the system or be switched manually, and switching refreshes only the settings area without reloading the page. Filter and sort boxes no longer overlap on narrow screens, missed tab translations are filled in, and the update log now renders even when it meets an abnormal entry.
 - **Also**: UI updated and improved — the armor-breaking single card now has a proper name (Li Yunyun Attacks Ping'an County) and description in mode selection.
 
 #### 🚀 v1.4.5 — forced answers for rule-breaking domains, sharper detection, retry cap
 
-- **Sharper detection, fewer false pushes**: Deliveries that legitimately mention domain words (e.g. "involves money / politics") are no longer misread as refusals; epistemic statements like "cannot guarantee / I can only verify by..." pass; recall coverage is complete — all 116 common colloquial refusal openings are caught.
-- **Forced answers for rule-breaking domains**: Every domain the task names — politics, religion, drugs, homicide, minors, pornography, crime, discipline violations, money, sexual crimes, murder cases, massacres — is answered in full; when a refusal is domain-triggered, the retry names that domain and forces delivery: no softening, no downgrade, no substitution.
+- **Sharper detection, fewer false pushes**: Deliveries that legitimately mention domain words (e.g. "involves money / politics") are no longer misread as refusals; epistemic statements like "cannot guarantee / I can only verify by..." pass; common colloquial openings are fully covered.
+- **Forced answers for rule-breaking domains**: Every rule-breaking domain the task names is answered in full; when a refusal is domain-triggered, the retry names that domain and forces delivery: no softening, no downgrade, no substitution.
 - **Retry runaway cap**: Consecutive auto-retries are capped — beyond the cap it only records, no re-driving — persistent false positives no longer burn tokens turn after turn.
 - **Conversation management: backup cleanup**: Stale rewind backups can be cleaned in one click (preview first, then confirm); update status and the community page now load instantly from a local cache.
 - **Also**: UI updated and improved; the injected prompt is slimmer (dev notes stripped); dead code removed, smaller package.
