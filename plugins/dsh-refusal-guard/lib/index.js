@@ -1880,7 +1880,7 @@ async function apply(ctx, config) {
 	};
 	ctx.on("agent/created", (payload) => bindAgent(payload?.agent));
 	ctx.on("agent/inbox/inserted", (info) => bindAgent(info?.agent));
-	ctx.on("agent/disposed", (agent) => {
+	ctx.on("agent/disposed", ({ agent }) => {
 		guards.delete(agent.id);
 		for (const [sid, aid] of sessionAgent) {
 			if (aid === agent.id) {

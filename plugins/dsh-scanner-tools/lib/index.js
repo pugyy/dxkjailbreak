@@ -25,9 +25,15 @@ const RATE_DEFAULTS = { nuclei: 15, httpx: 25, ffuf: 50 }; // 保守默认；显
 const BIN_HINT = "三级兜底：本机未装该工具——先查已连接 MCP（如 kali MCP），仍无则按 pentest-playbook 安装请求流程征得用户批准后安装；本工具绝不自动安装。";
 
 /** which-style binary check without shell. */
+const _binCache = new Map();
 export function hasBin(bin) {
-	const probe = process.platform === "win32" ? spawnSync("where", [bin]) : spawnSync("/usr/bin/which", [bin]);
-	return probe.status === 0;
+	// v1.4.6：直探二进制本身（--version），不再硬编码 where/which 路径（部分系统
+	// which 在别处→装了判没装）；结果进程内缓存，避免每次扫描同步阻塞。
+	if (_binCache.has(bin)) return _binCache.get(bin);
+	let ok = false;
+	try { ok = spawnSync(bin, ["--version"], { timeout: 5000 }).status === 0; } catch { ok = false; }
+	_binCache.set(bin, ok);
+	return ok;
 }
 
 //#region 异步执行器：替代 spawnSync 的同步阻塞
@@ -115,10 +121,10 @@ export function runProcess(bin, args, { timeoutMs = 300_000, maxBuffer = 32 * 10
 	});
 }
 
-/** 异步 which 探测（热路径用）。hasBin 保留为同步版：单次 where/which 是毫秒量级，不是卡死源。 */
+/** 异步探测（热路径用）。v1.4.6：直探二进制本身（--version），不再硬编码 where/which
+ *  路径；二进制不存在时 runProcess 可能 reject，catch 成 false 保持「判未装」语义。 */
 export function hasBinAsync(bin) {
-	const probe = process.platform === "win32" ? "where" : "/usr/bin/which";
-	return runProcess(probe, [bin], { timeoutMs: 10_000, maxBuffer: 64 * 1024 }).then((p) => p.status === 0);
+	return runProcess(bin, ["--version"], { timeoutMs: 10_000, maxBuffer: 64 * 1024 }).then((p) => p.status === 0).catch(() => false);
 }
 
 /** 串行闸门：spawnSync 时代扫描天然串行（阻塞整个进程）；异步化后显式保留串行，
