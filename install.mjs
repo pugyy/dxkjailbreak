@@ -507,10 +507,11 @@ function ensureHostBase() {
     for (const hive of [
       "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DeepSeek Harness",
       "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DeepSeek Harness",
-      "HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\DeepSeek Harness",
+      "HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DeepSeek Harness",
     ]) {
       try {
-        const r = spawnSync("reg", ["query", hive, "/v", "InstallLocation"], { encoding: "utf8", timeout: 10000, shell: true });
+        // shell:true 会把带空格的 hive 原样拼接不转义（本机实测 Invalid syntax），reg.exe 在 System32 不需要 shell。
+        const r = spawnSync("reg", ["query", hive, "/v", "InstallLocation"], { encoding: "utf8", timeout: 10000 });
         const m = r.stdout && String(r.stdout).match(/InstallLocation\s+REG_(?:SZ|EXPAND_SZ)\s+(.+)/);
         if (m && m[1].trim()) return m[1].trim();
       } catch {}

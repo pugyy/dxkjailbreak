@@ -16,6 +16,7 @@
 // reports/ 落盘——「目标可判定、进度可恢复、终态有门槛」共用这一份文件契约。
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 
@@ -758,14 +759,14 @@ async function defaultResolvers() {
 	const out = {};
 	try {
 		const { openStore: openResults } = await import("@dxkjailbreak/dsh-redteam-results/store");
-		const results = openResults(path.join(process.env.HOME || "", ".dsh", "redteam-results", "results.db"));
+		const results = openResults(path.join(os.homedir(), ".dsh", "redteam-results", "results.db"));
 		out.findingExists = (sessionId, id) => {
 			try { return Boolean(results.getFinding(sessionId, id)); } catch { return false; }
 		};
 	} catch { /* 成果库不可达：finding 锚走格式校验降级 */ }
 	try {
 		const { openStore: openAtlas, listChain } = await import("@dxkjailbreak/dsh-attack-atlas/store");
-		const atlas = openAtlas(path.join(process.env.HOME || "", ".dsh", "attack-atlas", "atlas.db"));
+		const atlas = openAtlas(path.join(os.homedir(), ".dsh", "attack-atlas", "atlas.db"));
 		out.chainExists = (sessionId, mode, id) => {
 			try { return listChain(atlas, sessionId, mode).nodes.some((n) => n.id === id); } catch { return false; }
 		};

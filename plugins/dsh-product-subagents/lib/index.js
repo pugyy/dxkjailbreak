@@ -20,7 +20,7 @@ import { createWriteStream } from "node:fs";
 import fs from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import os, { tmpdir } from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import z from "@deepseek-ai/schemastery";
@@ -53,7 +53,7 @@ const Config = z.object({
 
 /** claude 过程流的集中落盘目录（中央目录而非 cwd——任务工作区可能只读/会被清理）。 */
 export function tracesDir() {
-	return path.join(process.env.HOME || tmpdir(), ".dsh", "product-subagents", "traces");
+	return path.join(os.homedir() || tmpdir(), ".dsh", "product-subagents", "traces");
 }
 
 const OUTPUT_CAP = 2 * 1024 * 1024; // per-stream accumulation cap
