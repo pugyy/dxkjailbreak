@@ -113,7 +113,7 @@ function latestUserTracker(ctx, store) {
 		const text = textOf(event.data);
 		if (text) record(sessionIdOf(subject), text);
 	});
-	ctx.on("agent/disposed", (agent) => store.delete(agent.id));
+	ctx.on("agent/disposed", ({ agent }) => store.delete(agent.id));
 }
 
 function textOf(message) {
