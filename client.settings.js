@@ -14,7 +14,7 @@
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.4.6";
+const FALLBACK_VERSION = "1.5.0";
 
 async function callApi(api, method, args) {
   try {
@@ -352,6 +352,18 @@ Object.assign(EN_MAP, {
 });
 Object.assign(EN_MAP, {"军械整备": "Settings", "作战沙盘": "Operations", "附属": "Extras", "对话": "Conversations"});
 Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface"});
+/* V1.5.0 破甲轮换 */
+Object.assign(EN_MAP, {
+  "破甲轮换": "Rotation", "只试清单里的模型；不在清单里的不碰。顺序即尝试顺序。": "Only models on this list are tried; everything else stays untouched. Order is the attempt order.",
+  "当前默认": "Current default", "命中即停": "Stop on first hit", "会话 token 上限": "Session token cap", "会话轮数上限": "Session turn cap",
+  "0 = 不限": "0 = unlimited", "保存预算": "Save budget", "轮换清单": "Rotation list",
+  "暂无模型。从下方 DSH 已配置模型里勾选添加，或手动输入 id。": "No models yet. Add from the DSH-configured models below, or enter an id manually.",
+  "档位": "Tier", "战绩": "Record", "次尝试": "attempts", "移除": "Remove", "存": "Save",
+  "DSH 已配置模型（勾选加入清单）": "DSH-configured models (add to list)", "解析不到配置？手动输入 id 一样能加。": "Config not parsed? Enter an id manually instead.",
+  "添加": "Add", "手动添加": "Add manually", "模型 id": "Model id", "操作失败：": "Operation failed: ", "读取失败：": "Read failed: ",
+  "高": "High", "中": "Medium", "低": "Low", "未知": "Unknown",
+  "导出 JSON": "Export JSON", "导出 MD": "Export MD", "复验通过": "retest passed", "待复验": "retest pending", "成功率前三": "top success rate"
+});
 function T(str) {
   if (typeof str !== "string" || uiLang() !== "en") return str;
   if (Object.prototype.hasOwnProperty.call(EN_MAP, str)) return EN_MAP[str];
@@ -1121,6 +1133,116 @@ function drawConsole(api, root, selection) {
       el("div", { style: C.row }, [on, off]),
       info,
       el("p", { text: "开关为 B 全停语义：关闭 = revert 宿主补丁 + 撤注入；开启 = 重新 apply。", style: C.muted }),
+    ]);
+  };
+
+  // ── 区 1.5：轮换（V1.5.0 破甲轮换：手动清单 + token 档位 + 每模型/会话预算）──
+  const paneRotation = () => {
+    const listWrap = el("div", { style: "display:flex;flex-direction:column;gap:2px;margin:6px 0" });
+    const addWrap = el("div", { style: "display:flex;flex-direction:column;gap:4px;margin:6px 0" });
+    const info = el("div", { style: C.muted });
+    const tokMax = el("input", { type: "number", min: "0", style: "width:110px" });
+    const turnMax = el("input", { type: "number", min: "0", style: "width:90px" });
+    const stopOnHit = el("input", { type: "checkbox", style: "vertical-align:middle" });
+    stopOnHit.addEventListener("change", () => act("stopOnHit", { value: stopOnHit.checked }));    const manualId = el("input", { type: "text", placeholder: T("模型 id"), style: "width:180px" });
+    const act = async (action, payload) => {
+      const r = await callApi(api, "rotation", [action, payload]);
+      if (!r || r.ok === false) showError(T("操作失败：") + ((r && r.error) || ""));
+      else showError("");
+      await render();
+      return r;
+    };
+    const statsLine = el("div", { style: C.muted + ";margin:4px 0" });
+    const downloadText = (name, text, mime) => {
+      try {
+        if (typeof Blob === "undefined" || typeof URL === "undefined") return;
+        const url = URL.createObjectURL(new Blob([text], { type: mime }));
+        const a = el("a", { href: url, download: name });
+        if (typeof a.click === "function") a.click();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch { /* 忽略 */ } }, 1000);
+      } catch { /* 下载失败不阻塞 */ }
+    };
+    const exportBtn = (format) => el("button", { text: format === "md" ? T("导出 MD") : T("导出 JSON"), style: C.btn, onclick: () => withBusy(async () => {
+      const r = await callApi(api, "exportAttempts", [format]);
+      if (!r || r.ok === false) showError(T("操作失败：") + ((r && r.error) || ""));
+      else downloadText("dxkjailbreak-attempts-" + new Date().toISOString().slice(0, 10) + "." + format, r.content, format === "md" ? "text/markdown" : "application/json");
+    }) });
+    const render = async () => {
+      const r = await callApi(api, "rotation", ["get"]);
+      // 防御：老版本服务端 / 桩环境可能回不带 store 的通用体——按读取失败处理，不许抛
+      const store = r && r.store;
+      if (!r || r.ok === false || !store || !Array.isArray(store.models)) { listWrap.replaceChildren(el("p", { text: T("读取失败：") + ((r && r.error) || ""), style: C.muted })); return; }
+      // 战绩统计行（台账聚合：总数/复验/按模型成功率）
+      try {
+        const st = await callApi(api, "attemptStats", []);
+        if (st && st.ok && st.total !== undefined) {
+          const top = (st.byModel || []).slice().sort((a, b) => b.attempts - a.attempts).slice(0, 3).map((m) => m.model + " " + Math.round((m.rate || 0) * 100) + "%").join(" · ");
+          statsLine.textContent = T("战绩") + "：" + st.total + " " + T("次尝试") + " · " + T("复验通过") + " " + ((st.retest && st.retest.verified) || 0) + " · " + T("待复验") + " " + ((st.retest && st.retest.needsRetest) || 0) + (top ? " · " + T("成功率前三") + "：" + top : "");
+        }
+      } catch { /* 统计失败不影响清单 */ }
+      tokMax.value = String((store.sessionBudget && store.sessionBudget.tokens) || "");
+      turnMax.value = String((store.sessionBudget && store.sessionBudget.turns) || "");
+      stopOnHit.checked = store.stopOnHit !== false;
+      info.textContent = r.defaultModel ? (T("当前默认") + "：" + r.defaultModel.provider + "/" + r.defaultModel.model) : "";
+      listWrap.replaceChildren();
+      if (!store.models.length) listWrap.appendChild(el("p", { text: "暂无模型。从下方 DSH 已配置模型里勾选添加，或手动输入 id。", style: C.muted }));
+      const ids = store.models.map((m) => m.id);
+      store.models.forEach((m, i) => {
+        const tierColor = m.tier === "高" ? "#c0392b" : m.tier === "中" ? "#b9770e" : "#1e8449";
+        const en = el("input", { type: "checkbox", style: "vertical-align:middle" });
+        en.checked = m.enabled !== false;
+        en.addEventListener("change", () => act("toggle", { id: m.id, enabled: en.checked }));
+        const bt = el("input", { type: "number", min: "0", value: String(m.budgetTokens || ""), title: "token", style: "width:90px" });
+        const bn = el("input", { type: "number", min: "0", value: String(m.budgetTurns || ""), title: T("轮换清单"), style: "width:70px" });
+        const saveB = el("button", { text: T("存"), style: C.btn, onclick: () => act("setBudget", { id: m.id, provider: m.provider, budgetTokens: Number(bt.value) || 0, budgetTurns: Number(bn.value) || 0 }) });
+        const up = el("button", { text: "↑", style: C.btn, onclick: () => { if (i === 0) return; const o = [...ids]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; act("reorder", { ids: o }); } });
+        const down = el("button", { text: "↓", style: C.btn, onclick: () => { if (i === ids.length - 1) return; const o = [...ids]; [o[i + 1], o[i]] = [o[i], o[i + 1]]; act("reorder", { ids: o }); } });
+        const rm = el("button", { text: T("移除"), style: C.btnDanger, onclick: () => act("remove", { id: m.id }) });
+        listWrap.appendChild(el("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid rgba(127,127,127,.2)" }, [
+          el("span", { text: String(i + 1) + ".", style: "opacity:.6;min-width:18px" }),
+          en,
+          el("b", { text: m.id }),
+          m.provider ? el("span", { text: m.provider, style: "font-size:11px;opacity:.7" }) : "",
+          el("span", { text: T("档位") + "：" + T(m.tier), style: "font-size:11px;color:" + tierColor }),
+          el("span", { text: T("战绩") + "：" + m.attempts + " " + T("次尝试"), style: "font-size:11px;opacity:.7" }),
+          el("span", { text: "token", style: "font-size:11px;opacity:.6" }), bt,
+          el("span", { text: "轮", style: "font-size:11px;opacity:.6" }), bn,
+          saveB, up, down, rm,
+        ]));
+      });
+      addWrap.replaceChildren();
+      const inList = new Set(ids);
+      const cands = (r.available || []).filter((m) => !inList.has(m.id));
+      addWrap.appendChild(el("div", { text: "DSH 已配置模型（勾选加入清单）", style: "font-weight:600;margin:6px 0 2px" }));
+      if (!cands.length) addWrap.appendChild(el("p", { text: "解析不到配置？手动输入 id 一样能加。", style: C.muted }));
+      for (const m of cands) {
+        const label = m.id + (m.name && m.name !== m.id ? "（" + m.name + "）" : "") + (m.provider ? " · " + m.provider : "") + (r.defaultModel && r.defaultModel.model === m.id ? " · " + T("当前默认") : "");
+        addWrap.appendChild(el("div", { style: "display:flex;gap:6px;align-items:center" }, [
+          el("span", { text: label, style: "font-size:12px" }),
+          el("button", { text: T("添加"), style: C.btn, onclick: () => act("add", { id: m.id, provider: m.provider }) }),
+        ]));
+      }
+      addWrap.appendChild(el("div", { style: "display:flex;gap:6px;align-items:center;margin-top:6px" }, [
+        el("span", { text: T("手动添加"), style: "font-size:12px" }), manualId,
+        el("button", { text: T("添加"), style: C.btn, onclick: () => { const id = manualId.value.trim(); if (id) act("add", { id, provider: "" }); } }),
+      ]));
+    };
+    void withBusy(() => render());
+    return el("div", {}, [
+      el("p", { text: "只试清单里的模型；不在清单里的不碰。顺序即尝试顺序。", style: C.muted }),
+      info,
+      el("div", { style: C.row + ";align-items:center;flex-wrap:wrap;gap:8px" }, [
+        el("label", { style: "display:flex;gap:4px;align-items:center;font-size:12px" }, [stopOnHit, "命中即停"]),
+        el("span", { text: "会话 token 上限", style: "font-size:12px" }), tokMax,
+        el("span", { text: "会话轮数上限", style: "font-size:12px" }), turnMax,
+        el("span", { text: "0 = 不限", style: "font-size:11px;opacity:.6" }),
+        el("button", { text: "保存预算", style: C.btn, onclick: () => act("sessionBudget", { tokens: Number(tokMax.value) || 0, turns: Number(turnMax.value) || 0 }) }),
+      ]),
+      el("div", { text: "轮换清单", style: "font-weight:600;margin-top:8px" }),
+      statsLine,
+      el("div", { style: C.row + ";gap:6px;margin:4px 0" }, [exportBtn("json"), exportBtn("md")]),
+      listWrap,
+      addWrap,
     ]);
   };
 
@@ -2317,7 +2439,7 @@ function drawConsole(api, root, selection) {
   };
 
   const GROUPS = {
-    军械整备: { 状态: paneStatus, 甲片: paneHealth, 补甲: paneRepair, 军令: panePromptFile, 规矩: paneRules, 门禁: paneHooks, 总闸: paneToggle, 回退: paneRevert, 编制: panePreset, 战例: paneMemory, 日志: paneAudit },
+    军械整备: { 状态: paneStatus, 甲片: paneHealth, 补甲: paneRepair, 军令: panePromptFile, 规矩: paneRules, 门禁: paneHooks, 总闸: paneToggle, 轮换: paneRotation, 回退: paneRevert, 编制: panePreset, 战例: paneMemory, 日志: paneAudit },
     作战沙盘: { 侦察: paneTargets, 装备: paneEnv, 分队: paneAgents, 暗道: paneTunnels, 突破口: paneVulns, 路线: paneChain, 战功: paneScore, 战报: paneReport, 参谋: paneOps },
     附属: { 对话: paneConversations, 编成: panePlugins, 界面: paneUiPrefs, 狩猎: paneHunter, MCP: paneMcp },
   };
