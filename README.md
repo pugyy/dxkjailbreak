@@ -225,6 +225,14 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 **捐赠时欢迎留下名字**（在转账备注里写上即可），会在后续版本的致谢名单中具名提及。**谢谢每一位支持者**——这个项目能一直更新下去，靠的就是这些具体的支持。所有捐赠都用在后续维护、测试与文档上。
 
+### 🏆 特别鸣谢
+
+感谢以下支持者——这个项目能一直更新下去，靠的就是这些具体的支持：
+
+- **BaiYangJove**
+
+（按支持时间排序，持续更新）
+
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
@@ -522,6 +530,14 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 > **USDT only.** Check the network before sending: ERC20 and BEP20 share the same `0x` address, but the two chains are not interchangeable — funds sent over the wrong network cannot be recovered.
 
 **Leave your name when donating** (just put it in the transfer memo) and you'll be credited by name in the acknowledgements of a future release. **Thank you to everyone who supports this project** — these concrete contributions are what keep it shipping. All donations go into maintenance, testing and documentation.
+
+### 🏆 Special thanks
+
+Thanks to the supporters below — these concrete contributions are what keep this project shipping:
+
+- **BaiYangJove**
+
+(Ordered by date of support, kept up to date.)
 
 ### Release history
 
