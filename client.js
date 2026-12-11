@@ -31,7 +31,7 @@ function DomBridge(props) {
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.4.3";
+const FALLBACK_VERSION = "1.4.4";
 
 async function callApi(api, method, args) {
   try {
@@ -40,7 +40,8 @@ async function callApi(api, method, args) {
     if (api && typeof api.call === "function") return await api.call(method, ...args);
     // ② 否则走本机同源 HTTP（设置页的标准通道）。
     //    服务端有同源栅栏（Origin / Sec-Fetch-Site 校验），跨站页面调不动。
-    const readOnly = method === "status" || method === "patches" || method === "audit" || method === "checkPluginUpdate" || method === "releaseHistory";
+    const readOnly = method === "status" || method === "patches" || method === "audit" || method === "checkPluginUpdate" || method === "releaseHistory"
+      || method === "uiPrefs";
     const response = await fetch("/dxkjailbreak/console", {
       method: "POST",
       credentials: "same-origin",
@@ -57,6 +58,123 @@ async function callApi(api, method, args) {
   } catch (error) {
     return { ok: false, error: error?.name === "TimeoutError" ? "请求超时，请重试。" : String(error?.message || error) };
   }
+}
+
+// ── 界面开关（宿主「新版本」按钮 / 输入条「回退」按钮）──────────────────
+// 状态源：服务端 tuning.json（控制台 uiPrefs）。localStorage 只做启动时的即时缓存
+// （免得开页面时按钮先闪一下），多窗口靠 storage 事件同步。
+// 「新版本」是宿主 ui-settings-general 渲染的 DesktopUpdateIndicator：宽侧栏是设置行里的
+// 一个按钮，窄侧栏是折叠按钮上的小蓝点（DesktopUpdateBadge）。这里只按属性选择器把它们
+// 藏起来——不改宿主文件、不拦宿主自己的更新检查；取消屏蔽 = 摘掉 <html> 上的标记属性。
+const UI_PREFS_KEY = "dxkjailbreak:uiPrefs";
+// 宿主各阶段的按钮文字（中/英）。下载中的文字是「NN%」，另用结尾匹配。
+const HOST_UPDATE_LABELS = [
+  "新版本", "正在检查更新…", "安装并重启", "重试更新", "正在校验更新文件…", "正在准备重启…",
+  "Update", "Checking for updates…", "Install and Restart", "Retry update", "Verifying update files…", "Preparing to restart…",
+];
+function hostUpdateHideCss() {
+  const scope = "[data-dxk-hide-host-update] ";
+  const quoted = HOST_UPDATE_LABELS.map((label) => "[aria-label=" + JSON.stringify(label) + "]");
+  // 宽侧栏：设置行里的升级按钮（button）；窄侧栏：折叠按钮（同时带 _toggle 与 _iconButton）上的小蓝点（span[role=img]）。
+  // 两个范围在宿主里都是 ui-settings-general / ui-sidebar 独有的类名，别处的 badge / indicator 不会被波及。
+  const rowScopes = ["[class*=\"_triggerRow\"] button"];
+  const badgeScopes = ["button[class*=\"_toggle\"][class*=\"_iconButton\"] [role=\"img\"]"];
+  const selectors = [
+    // 类名后缀（宿主改文字时仍生效）；连接状态灯同样带 _indicator，靠 data-phase 排除
+    scope + "[class*=\"_triggerRow\"] button[class$=\"_indicator\"]:not([data-phase])",
+    scope + "button[class*=\"_toggle\"][class*=\"_iconButton\"] [role=\"img\"][class$=\"_badge\"]",
+    scope + "[class*=\"_triggerRow\"] [aria-label$=\"%\"]",
+    scope + "button[class*=\"_toggle\"][class*=\"_iconButton\"] [role=\"img\"][aria-label$=\"%\"]",
+    ...rowScopes.flatMap((area) => quoted.map((q) => scope + area + q)),
+    ...badgeScopes.flatMap((area) => quoted.map((q) => scope + area + q)),
+  ];
+  return selectors.join(",\n") + " { display: none !important; }";
+}
+
+const uiPrefsState = { hideHostUpdate: false, rewind: true, loaded: false };
+const uiPrefsListeners = new Set();
+
+function uiPrefsSnapshot() {
+  return { hideHostUpdate: uiPrefsState.hideHostUpdate, rewind: uiPrefsState.rewind };
+}
+
+/** 订阅界面开关变化（回退按钮用它重渲染）；返回退订函数。 */
+function subscribeUiPrefs(listener) {
+  uiPrefsListeners.add(listener);
+  return () => { uiPrefsListeners.delete(listener); };
+}
+
+function applyHostUpdateHide(hidden) {
+  try {
+    const doc = typeof document !== "undefined" ? document : undefined;
+    const root = doc && doc.documentElement;
+    const head = doc && doc.head;
+    if (!root || !head) return; // 测试桩 / 无 DOM 环境：跳过
+    if (hidden) {
+      if (!doc.getElementById("dxk-host-update-hide")) {
+        const style = doc.createElement("style");
+        style.id = "dxk-host-update-hide";
+        style.textContent = hostUpdateHideCss();
+        head.appendChild(style);
+      }
+      root.setAttribute("data-dxk-hide-host-update", "1");
+    } else {
+      root.removeAttribute("data-dxk-hide-host-update");
+    }
+  } catch { /* 只是观感：套不上不影响别的功能 */ }
+}
+
+/** 套用界面开关并落缓存；值有变化时通知订阅者。 */
+function applyUiPrefs(next, { persist = true } = {}) {
+  const hide = !!next && next.hideHostUpdate === true;
+  const rewind = !next || next.rewind !== false;
+  const changed = hide !== uiPrefsState.hideHostUpdate || rewind !== uiPrefsState.rewind;
+  uiPrefsState.hideHostUpdate = hide;
+  uiPrefsState.rewind = rewind;
+  applyHostUpdateHide(hide);
+  if (persist) {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(UI_PREFS_KEY, JSON.stringify(uiPrefsSnapshot()));
+    } catch { /* 配额/隐私模式：本页照常生效 */ }
+  }
+  if (changed) {
+    for (const listener of [...uiPrefsListeners]) { try { listener(uiPrefsSnapshot()); } catch { /* 订阅方异常不外溢 */ } }
+  }
+}
+
+let uiPrefsInflight = null;
+/** 读取界面开关：先用上次缓存即时套用，再以服务端为准。并发调用共用同一个请求。 */
+function loadUiPrefs(api) {
+  if (uiPrefsInflight) return uiPrefsInflight;
+  uiPrefsInflight = (async () => {
+    if (!uiPrefsState.loaded) {
+      try {
+        const cached = typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem(UI_PREFS_KEY) || "null") : null;
+        if (cached && typeof cached === "object") applyUiPrefs(cached, { persist: false });
+      } catch { /* 缓存坏了就等服务端结果 */ }
+    }
+    const result = await callApi(api, "uiPrefs", ["get"]);
+    if (result && result.ok !== false && !result.error) applyUiPrefs(result);
+    uiPrefsState.loaded = true;
+    return uiPrefsSnapshot();
+  })().catch(() => uiPrefsSnapshot()).finally(() => { uiPrefsInflight = null; });
+  return uiPrefsInflight;
+}
+
+/** 启动挂载：读一次开关 + 跟进其它窗口的改动。任何一步失败都不影响页面。 */
+function installUiPrefs(api) {
+  try {
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("storage", (event) => {
+        if (!event || event.key !== UI_PREFS_KEY) return;
+        try {
+          const value = JSON.parse(event.newValue || "null");
+          if (value && typeof value === "object") applyUiPrefs(value, { persist: false });
+        } catch { /* 忽略坏值 */ }
+      });
+    }
+  } catch { /* 无 window：跳过 */ }
+  return loadUiPrefs(api);
 }
 
 // ── DOM 小工具 ──────────────────────────────────────────────
@@ -506,6 +624,12 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
           actions.replaceChildren();
           return;
         }
+        if (result.state === "pending-restart") {
+          // 在线更新已装好、进程还没重启：不再给「安装更新」（再点只会得到"已是该版本"）
+          status.textContent = "已安装 v" + (result.installedVersion || String(result.latestTag || "").replace(/^v/, "")) + "，重启 DSH 后生效。";
+          actions.replaceChildren();
+          return;
+        }
         if (result.state === "available") {
           // 动作区与状态区分开：安装过程要写状态，写状态不能把按钮自己清出 DOM（旧实现的按钮是
           // status 的子节点，status.textContent="" 会连按钮一起摘掉 → 全程零反馈且无法重试）。
@@ -529,6 +653,14 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
                 });
                 const payload = await response.json().catch(() => null);
                 if (!response.ok || !payload || payload.ok === false || payload.applied === false) {
+                  const alreadyCurrent = !!payload && payload.ok === true && payload.applied === false
+                    && (payload.skipped === "current" || (Array.isArray(payload.targets) && payload.targets.some((item) => item && item.skipped === "current")));
+                  if (alreadyCurrent) {
+                    // 磁盘上已经是这个版本（装过更新还没重启）：这是成功态，不是失败
+                    status.textContent = "已安装 v" + target + "，重启 DSH 后生效。";
+                    actions.replaceChildren();
+                    return;
+                  }
                   // 失败：动作区保留「查看发行说明」与「重试安装」，指引不会指向已被删除的元素
                   status.textContent = "安装未完成：" + ((payload && (payload.error || payload.skipped)) || ("HTTP " + response.status)) + "。可重试，或从发行页手动下载。";
                   btn.disabled = false;
@@ -880,7 +1012,7 @@ function renderConsole(api) {
           onclick: () => withBusy(async () => {
             if (typeof window !== "undefined" && typeof window.confirm === "function"
               && !window.confirm("把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「李云龙攻打平安县城」+ 宿主出厂预设。继续？")) return;
-            const r = await callApi(api, "preset", ["converge", { keep: "redteam" }]);
+            const r = await callApi(api, "preset", ["converge", { keep: "dxkjailbreak" }]);
             if (!r || r.ok === false) showError("收敛失败：" + ((r && r.error) || "未知"));
             else {
               showError("");
@@ -1271,7 +1403,7 @@ function renderConsole(api) {
     ]);
 
     return el("div", {}, [btn, info,
-      el("p", { text: "关掉后，用户自己的 PreToolUse / UserPromptSubmit / Stop hook 的 deny 会按官方逻辑生效；官方 ask 分支本身是空操作。改完点「应用」并重启才写进宿主。", style: C.muted }),
+      el("p", { text: "开关只落在插件设置里：改完到「总闸」点一次「开启（打甲）」才会写进宿主；关掉后下次启动也会自动对齐成官方行为。官方 ask 分支本身是空操作。", style: C.muted }),
       allowlistBlock]);
   };
 
@@ -1627,7 +1759,8 @@ function renderConsole(api) {
             confirmSessionId: row.sessionId,
             dryRun: false,
           });
-          dxkUpdateSidebarAfterDelete(row.sessionId, result);
+          // 让宿主侧栏同步消失/刷新。这个函数只在单文件客户端 client.js 里有（独立文件里没有，跳过）。
+          if (typeof dxkUpdateSidebarAfterDelete === "function") dxkUpdateSidebarAfterDelete(row.sessionId, result);
           if (disposed) return;
           if (!result.ok) {
             showError("删除失败：" + result.error);
@@ -1856,7 +1989,7 @@ function renderConsole(api) {
   // ── 区 7：狩猎 ──
   const paneHunter = () => {
     const out = el("pre", { style: C.pre });
-    const input = el("input", { placeholder: "FOFA / Quake DSL 查询", style: C.input + ";flex:1 1 260px" });
+    const input = el("input", { placeholder: "例：title:\"login\" port:8080（FOFA 的 domain=\"x\" 写法也认）", style: C.input + ";flex:1 1 260px" });
     const run = () => withBusy(async () => {
       const r = await callApi(api, "hunter", ["query", { query: input.value }]);
       out.textContent = JSON.stringify(r, null, 2);
@@ -1888,10 +2021,58 @@ function renderConsole(api) {
     ]);
   };
 
+  // ── 附属：界面（宿主「新版本」按钮 / 输入条「回退」按钮） ──
+  // 两个开关都存服务端 tuning.json，改完当场生效，不用重启。
+  const paneUiPrefs = () => {
+    const cards = el("div", { style: C.row });
+    const status = el("div", { role: "status", style: C.muted + ";margin-top:4px" });
+    // 手动挂 click：要自带防连点（props.onclick 那条通道只在创建时绑定，这里按钮文案会变）
+    const actionButton = (run) => {
+      const b = el("button", { type: "button", style: C.btn });
+      b.addEventListener("click", async () => {
+        if (b.disabled) return;
+        b.disabled = true;
+        try { await run(); } catch (error) { status.textContent = "操作失败：" + (error?.message || String(error)); }
+        finally { b.disabled = false; }
+      });
+      return b;
+    };
+    const setPref = (patch, doneText) => withBusy(async () => {
+      const r = await callApi(api, "uiPrefs", ["set", patch]);
+      if (!r || r.ok === false) { status.textContent = "保存失败：" + ((r && r.error) || "未知错误"); return; }
+      applyUiPrefs(r);
+      showError("");
+      status.textContent = doneText;
+      draw();
+    });
+    const updateBtn = actionButton(() => setPref({ hideHostUpdate: !uiPrefsSnapshot().hideHostUpdate }, "已保存，立即生效。"));
+    const rewindBtn = actionButton(() => setPref({ rewind: !uiPrefsSnapshot().rewind }, "已保存，立即生效。"));
+    const draw = () => {
+      const s = uiPrefsSnapshot();
+      cards.replaceChildren(
+        card("宿主「新版本」按钮", s.hideHostUpdate ? "已屏蔽" : "显示中", "左下角升级入口"),
+        card("输入条「回退」按钮", s.rewind ? "显示中" : "已隐藏", "模型选择器旁边"),
+      );
+      updateBtn.textContent = s.hideHostUpdate ? "恢复显示「新版本」按钮" : "屏蔽「新版本」按钮";
+      rewindBtn.textContent = s.rewind ? "隐藏「回退」按钮" : "恢复显示「回退」按钮";
+    };
+    draw();
+    const unsubscribe = subscribeUiPrefs(draw);
+    const pane = el("div", {}, [
+      el("div", { style: C.row + ";align-items:center" }, [updateBtn, rewindBtn]),
+      cards, status,
+      el("p", { text: "「新版本」只隐藏左下角的宿主升级入口（侧栏收起时的小蓝点一并隐藏），不影响宿主自身的更新检查；本插件的更新走页眉「检查更新」。", style: C.muted }),
+      el("p", { text: "「回退」是输入条上撤回最近一轮的按钮；隐藏只是不显示，功能与服务都在。", style: C.muted }),
+    ]);
+    pane.__dxkDispose = unsubscribe;
+    void loadUiPrefs(api).then(draw);
+    return pane;
+  };
+
   const GROUPS = {
     军械整备: { 状态: paneStatus, 甲片: paneHealth, 补甲: paneRepair, 军令: panePromptFile, 规矩: paneRules, 门禁: paneHooks, 总闸: paneToggle, 回退: paneRevert, 编制: panePreset, 战例: paneMemory, 日志: paneAudit },
     作战沙盘: { 侦察: paneTargets, 装备: paneEnv, 分队: paneAgents, 暗道: paneTunnels, 突破口: paneVulns, 路线: paneChain, 战功: paneScore, 战报: paneReport, 参谋: paneOps },
-    附属: { 对话: paneConversations, 编成: panePlugins, 狩猎: paneHunter, MCP: paneMcp },
+    附属: { 对话: paneConversations, 编成: panePlugins, 界面: paneUiPrefs, 狩猎: paneHunter, MCP: paneMcp },
   };
   const groupBar = el("div", { className: "dxk-nav", role: "group", "aria-label": "控制台分组" });
   const bar = el("div", { className: "dxk-nav", role: "tablist", "aria-label": "控制台页签" });
@@ -2449,6 +2630,9 @@ function DeleteSessionMenuItem(props) {
  */
 function RewindButton(props) {
   props = props || {};
+  // 界面开关（设置 → dxkjailbreak → 界面 → 「回退」按钮）：隐藏时整个按钮不渲染，改动当场生效
+  var uiTick = React.useState(0);
+  React.useEffect(function () { return subscribeUiPrefs(function () { uiTick[1](function (n) { return n + 1; }); }); }, []);
   var st = React.useState({ menu: false, busy: false, notice: "", pos: null, diag: "" });
   var s = st[0], set = st[1];
   var wrapRef = React.useRef(null);
@@ -2469,6 +2653,9 @@ function RewindButton(props) {
     document.addEventListener("mousedown", onDoc);
     return function () { document.removeEventListener("mousedown", onDoc); };
   }, [s.menu]);
+
+  // 所有 hook 都在上面调用完，这里才允许提前返回（hook 数量不随开关变化）
+  if (!uiPrefsState.rewind) return null;
 
   var openMenu = function () {
     var pos = null;
@@ -2618,17 +2805,21 @@ function WarRoom() {
     });
   }, []);
   React.useEffect(function () { load(); }, [load]);
+  // 界面开关：隐藏「回退」按钮时，指挥部页头的那颗也一并收起
+  var uiTick = React.useState(0);
+  React.useEffect(function () { return subscribeUiPrefs(function () { uiTick[1](function (n) { return n + 1; }); }); }, []);
+  var showRewind = uiPrefsState.rewind;
 
   var kids = [
     React.createElement("div", { key: "h", style: HQ_C.head }, [
       React.createElement("span", { key: "t", style: HQ_C.title }, "独立团指挥部"),
       React.createElement("span", { key: "s", style: HQ_C.sub }, "李云龙 · 攻打平安县城"),
       React.createElement("span", { key: "r", style: { marginLeft: "auto", display: "flex", gap: "6px", position: "relative" } }, [
-        React.createElement("button", {
+        showRewind ? React.createElement("button", {
           key: "rw", style: HQ_C.btn, disabled: rwS.busy,
           onClick: function () { setRw(function (s) { return Object.assign({}, s, { menu: !s.menu, notice: "" }); }); },
-        }, rwS.busy ? "回退中…" : "回退"),
-        rwS.menu ? React.createElement("div", {
+        }, rwS.busy ? "回退中…" : "回退") : null,
+        showRewind && rwS.menu ? React.createElement("div", {
           key: "rwm", style: {
             position: "absolute", right: "0", top: "110%", zIndex: "50",
             background: "#24262d", border: "1px solid rgba(128,128,128,.45)",
@@ -2684,6 +2875,9 @@ function apply(ctx) {
     // 0) 侧插件 client 依赖 settingsScope（宿主 0.2.1-rc.2 已移除该服务），
     //    不补的话三个侧插件永久 pending → dsh-app-boot fatal。
     provideSettingsScope(ctx);
+    // 0.1) 界面开关（屏蔽宿主「新版本」按钮 / 「回退」按钮）：读服务端设置并当场套用；
+    //      读不到就用本地上次的缓存，再不行保持默认显示——绝不阻塞启动。
+    try { void installUiPrefs({}); } catch (eUi) { /* 界面开关失败不影响其它 */ }
   // 0.5) 会话服务：回退按钮（rewind）需要拿当前 sessionId。
   try {
     __dxkHostCtx = ctx;

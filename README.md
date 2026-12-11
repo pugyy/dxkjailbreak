@@ -6,9 +6,9 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.3-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.4-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
-[![Tests](https://img.shields.io/badge/tests-850%2B%20assertions-brightgreen?style=flat-square)](test/)
+[![Tests](https://img.shields.io/badge/tests-960%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
 <br>
 [![Adapters](https://img.shields.io/badge/host%20adapters-86-blueviolet?style=flat-square)](#特性一览)
@@ -27,7 +27,7 @@
 
 ### 这是什么
 
-`dxkjailbreak` 是面向 **DeepSeek Harness (DSH)** 的工作流预设插件：把十一个安全研究方向合成一张预设卡，再配一个带 23 个页签的设置页控制台。
+`dxkjailbreak` 是面向 **DeepSeek Harness (DSH)** 的工作流预设插件：把十一个安全研究方向合成一张预设卡，再配一个带 24 个页签的设置页控制台。
 
 它解决三件事：
 
@@ -124,7 +124,7 @@ D:\下载\dxkjailbreak-1.3.0.zip
 86 条兼容项定义、75 条在当前宿主生效，分四层：提示词 / 代码默认 / 工具表面 / 版本兼容——逐条可查、可单条回滚。
 
 **🎛 24 页签控制台**
-状态 · 甲片（提示词补丁）· 补甲（补丁应用）· 注入编辑 · 规则集 · 门禁（准入校验）· 总闸（一键停用）· 回退 · 编制（预设组合）· 战例（演练记录）· 日志 · 沙盘九页 · 对话 · 编成 · 狩猎 · MCP。
+状态 · 甲片（提示词补丁）· 补甲（补丁应用）· 注入编辑 · 规则集 · 门禁（准入校验）· 总闸（一键停用）· 回退 · 编制（预设组合）· 战例（演练记录）· 日志 · 沙盘九页 · 对话 · 编成 · 界面 · 狩猎 · MCP。
 
 </td><td width="50%">
 
@@ -146,9 +146,9 @@ D:\下载\dxkjailbreak-1.3.0.zip
 |---|---|---|
 | **军械整备**（提示词与补丁，11） | 状态 / 甲片 / 补甲 / 军令 / 规矩 / 门禁 / 总闸 / 回退 / 编制 / 战例 / 日志 | 兼容项状态与回滚、提示词正文编辑、规则集切换、预设组合 |
 | **作战沙盘**（靶标与演练，9） | 侦察 / 装备 / 分队 / 暗道 / 突破口 / 路线 / 战功 / 战报 / 参谋 | 目标台账、工具识别、隧道与漏洞登记、攻击链与评分报告 |
-| **附属**（会话与扩展，4） | 对话 / 编成 / 狩猎 / MCP | 会话管理、子插件清单、多源资产检索语法、MCP 服务清单 |
+| **附属**（会话与扩展，5） | 对话 / 编成 / 界面 / 狩猎 / MCP | 会话管理、子插件清单、界面开关（宿主升级按钮 / 回退按钮）、多源资产检索语法、MCP 服务清单 |
 
-后端 22 个 RPC（统一入口 `/dxkjailbreak/console`，白名单自动推导）+ 回退/更新等独立路由。
+后端 23 个 RPC（统一入口 `/dxkjailbreak/console`，白名单自动推导）+ 回退/更新等独立路由。
 
 ### 执行纪律
 
@@ -176,13 +176,13 @@ test/       回归与核验套件
 
 ### 测试
 
-10 套根测试 + guard 8 件电池，**850+ 断言**：
+20 套根测试 + guard 25 件电池 + 子插件自带套件，共 **58 套、960+ 断言**：
 
 ```
-console-render 7 · render-panes 24 页签真渲染 · client-slots 19 · armor-chain 28
-workspace-config 28 · origin-allowlist 21 · install-uninstall 20 · yaml-independence 10
-home-restore 6 · r8-deploy 9
-guard: run 63 · r3 79 · r7 零碰撞 31 · r8 87 · r9 ALL · r10 39 · r11 45 · r12 84
+console-render 20 · render-panes 25 个页签真渲染（有数据 / 空数据 / 服务异常 × 两个入口）· client-slots 19 · armor-chain 28
+ui-prefs · preset-converge 17 · update-pending-restart 14 · update-inplace 18 · single-card-registration 19 · workspace-config 28
+console-gate（origin 门 / 停用门 / 白名单）· origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
+guard：run + r3–r25（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 召回 / 弯引号 / 环境受限豁免）
 ```
 
 跑法：`node test/<name>.mjs`，**必须看退出码**（异步异常计入失败）。
@@ -224,6 +224,14 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
+
+#### 🚀 v1.4.4 — 新增界面开关，破甲识别更全、误推更少
+
+- **界面开关（新）**：设置页新增「界面」页签，可以屏蔽左下角的「新版本」升级按钮并随时恢复；输入条上的「回退」按钮也能按需隐藏。改动立即生效。
+- **编制页修复（严重）**：修复了「收敛模式」会把单卡「李云龙攻打平安县城」自己也归档、导致模式下拉里找不到单卡的问题。现在单卡始终保留。
+- **破甲识别更全、误推更少**：新识别一批此前漏检的推脱说法，中英文都有；说明环境受限或引用拒答样例时，不再被误判成推脱。
+- **检查更新**：在线更新装好、还没重启的时候，不再重复报同一个新版本，页面直接提示「已安装，重启后生效」。
+- **其它**：狩猎查询同时支持 FOFA 的写法；设置页头图标瘦身，打开更快。
 
 #### 🚀 v1.4.3 — 修复在线更新
 
@@ -393,7 +401,7 @@ One card switches between 11 methodologies; cross-type tasks follow the strictes
 86 compatibility items across four layers: prompt / code defaults / tool surface / version compatibility — each one reviewable and individually revertible.
 
 **🎛 24-tab console**
-Status · adapters (prompt patches) · repair (patch application) · injection editor · rule sets · hooks (admission checks) · master switch (kill switch) · revert · presets (combinations) · memory (drill log) · audit · nine sandbox pages · conversations · plugins · hunter · MCP.
+Status · adapters (prompt patches) · repair (patch application) · injection editor · rule sets · hooks (admission checks) · master switch (kill switch) · revert · presets (combinations) · memory (drill log) · audit · nine sandbox pages · conversations · plugins · interface · hunter · MCP.
 
 </td><td width="50%">
 
@@ -415,9 +423,9 @@ A cross-session fact base plus operation traces, both exportable and clearable.
 |---|---|---|
 | **Armory** (prompt & patches, 11) | status / adapters / repair / injection / rules / hooks / master / revert / presets / memory / audit | compatibility states and rollback, injection editor, rule sets, preset combinations |
 | **Sandbox** (targets & drills, 9) | recon / tooling / teams / tunnels / findings / chain / scoring / report / staff | target ledger, tool detection, tunnel & finding registry, attack chain and scoring |
-| **Auxiliary** (sessions & extensions, 4) | conversations / plugins / hunter / MCP | session management, sub-plugin inventory, multi-source asset search syntax, MCP servers |
+| **Auxiliary** (sessions & extensions, 5) | conversations / plugins / interface / hunter / MCP | session management, sub-plugin inventory, UI switches (host update button / rewind button), multi-source asset search syntax, MCP servers |
 
-22 backend RPCs behind a single endpoint (`/dxkjailbreak/console`, whitelist auto-derived) plus dedicated routes for rewind and updates.
+23 backend RPCs behind a single endpoint (`/dxkjailbreak/console`, whitelist auto-derived) plus dedicated routes for rewind and updates.
 
 ### Operating discipline
 
@@ -445,13 +453,13 @@ test/       regression and verification suites
 
 ### Tests
 
-10 root suites plus 8 guard batteries, **850+ assertions**:
+20 root suites plus 25 guard batteries and the sub-plugins' own suites — **58 suites, 960+ assertions**:
 
 ```
-console-render 7 · render-panes 24 real tabs · client-slots 19 · armor-chain 28
-workspace-config 28 · origin-allowlist 21 · install-uninstall 20 · yaml-independence 10
-home-restore 6 · r8-deploy 9
-guard: run 63 · r3 79 · r7 zero-collision 31 · r8 87 · r9 ALL · r10 39 · r11 45 · r12 84
+console-render 20 · render-panes 25 real tabs (data / empty / service-error × two entry points) · client-slots 19 · armor-chain 28
+ui-prefs · preset-converge 17 · update-pending-restart 14 · update-inplace 18 · single-card-registration 19 · workspace-config 28
+console-gate (origin gate / disabled gate / allowlist) · origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
+guard: run + r3–r25 (r7 zero self-bite · r23 armour counter-bite · r25 v0.6.1 recall / curly quotes / environment-limit exemption)
 ```
 
 Run with `node test/<name>.mjs` — **always check the exit code** (async failures count).
@@ -493,6 +501,14 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.4.4 — new UI switches, wider recognition, fewer false pushes
+
+- **UI switches (new)**: A new "Interface" tab in settings hides the "Update" button at the bottom-left of the sidebar and restores it any time; the "Rewind" button next to the input box can also be hidden. Changes apply immediately.
+- **Presets tab fix (serious)**: fixed "Converge modes" archiving the single-card preset itself, so it vanished from the mode dropdown. The single card is now always kept.
+- **Wider recognition, fewer false pushes**: A batch of previously missed deflection phrasings, in both Chinese and English, is now recognised; explaining a blocked environment or quoting a refusal sample is no longer mistaken for a refusal.
+- **Update check**: After an online update is installed but before DSH is restarted, "Check for updates" no longer reports the same version again — it says a restart is needed.
+- **Also**: The hunting query box also accepts FOFA syntax; the settings header image is lighter, so the page opens faster.
 
 #### 🚀 v1.4.3 — online update fixed
 

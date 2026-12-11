@@ -111,6 +111,11 @@ console.log("\n── F6 停用后只留 toggle ──");
   ok("停用后写 403（disabled 标记）", write.code === 403 && write.payload?.disabled === true, JSON.stringify(write).slice(0, 120));
   const tog = await call({ method: "toggle", args: [true] }, { host: LOCAL.host, origin: LOCAL.origin });
   ok("停用后 toggle 放行（重新启用通道）", tog.code === 200, JSON.stringify(tog).slice(0, 160));
+  // v1.4.4：界面开关（只改 tuning.json 的两个观感标记）停用时也放行——否则想恢复「新版本」按钮会一直 403
+  const ui = await call({ method: "uiPrefs", args: ["set", { hideHostUpdate: true }] }, { host: LOCAL.host, origin: LOCAL.origin });
+  ok("停用后界面开关 uiPrefs 仍可改（纯观感）", ui.code === 200 && ui.payload?.hideHostUpdate === true, JSON.stringify(ui).slice(0, 160));
+  const uiNoOrigin = await call({ method: "uiPrefs", args: ["set", { hideHostUpdate: false }] }, { host: PUBLIC.host, "sec-fetch-site": "none" });
+  ok("停用后 uiPrefs 无 Origin 的非本机写仍被拦（403）", uiNoOrigin.code === 403, JSON.stringify(uiNoOrigin).slice(0, 160));
   const again = await call({ method: "hooks", args: ["set", { hooksDenyBypass: false }] }, { host: LOCAL.host, origin: LOCAL.origin });
   ok("重新启用后写恢复", again.code === 200, JSON.stringify(again).slice(0, 120));
 }

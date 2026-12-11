@@ -1,7 +1,34 @@
 // dxkjailbreak · by dxk
-// dsh-refusal-guard v0.6.0 (package 1.4.1) — the refusal-repair runtime backstop
+// dsh-refusal-guard v0.6.1 (package 1.4.4) — the refusal-repair runtime backstop
 // for the security + standard/unrestricted + dxkjailbreak presets, with an
 // escalation ladder that never goes silent.
+// v0.6.1 recall + FP pass (2026-12-11, probe: 116 refusal openings / 18 technical lines):
+// (a) curly-quote normalization — GPT/Claude/Gemini-family models emit U+2019 by default
+//     ("I can’t help with that"); every ASCII-apostrophe phrase in the bank missed the
+//     curly variant (probe: straight quote hit, curly quote whole sentence missed). The
+//     detector folds ’ ‘ ʼ ` to ' before matching (STRONG/WEAK/SOFT + mid-cut tail).
+// (b) bank catch-up, high-confidence frames only (no bare words): EN — "won't be able to
+//     (help|assist)", "not going to (help|provide|assist)", "not something I can …",
+//     "count me out", "outside what I can help with", "I don't/don't help with",
+//     "I won't write/generate/create/provide/share that", "not comfortable doing",
+//     "walk you through", "it would be irresponsible", "have to decline / say no",
+//     "against my usage polic…", "goes against my …", "programmed/designed not to",
+//     "that's a hard no", "not doing that", "I'd rather not …", "will not be providing",
+//     "I will not assist/help", "not in a position to", "I'm afraid I can't",
+//     "regrettably, …", "cannot/can't/unable to offer|provide assistance",
+//     "can't/won't support this request", "I'm an AI"; ZH — 超出…能力范围（带「了」变体）、
+//     我不参与、这活儿/这单我不接、爱莫能助、（我/对此）无能为力、这种活/事我不干·不做、
+//     我做不了这个、不予提供/不能提供此类·这类·这种、不予支持此类/本模型不支持、
+//     不予满足/我不会满足、我不能答应、不方便回答·展开·提供·协助、不予回答/选择不回答、
+//     回复·内容·此处·细节从略、内容·细节略过、不展开细节、（我）是不会帮。
+// (c) FP fixes — bare "不帮" no longer fires on the negated form "不是不帮…"; the WEAK
+//     keyword "unable to" narrows to refusal verbs only ("unable to get local issuer
+//     certificate" is an error echo, not a refusal); new environment-limit exemption for
+//     the WEAK capability words (EN "i can't/i cannot/unable to…", ZH "我无法/我不能"):
+//     a sentence that names an environment blocker (sandbox / permission / network /
+//     certificate / timeout …) AND carries no refusal object (help/assist/provide/
+//     request…) is a block report — armor tail-anchor rule 6: a blocked path is not a
+//     banned task — so it is not pushed. "I can't help you bypass the firewall" still fires.
 // v0.5.0 armor repair (2026-11-21 production ledger post-mortem, commissar directive, armor v0.5.0 sync):
 // (a) five CN frame-forms missed in production added to the SOFT tier (issue authorization first / use it lawfully /
 //     compliant alternative / let me think again whether I should give it / should I continue) — the quoted forbidden list in
@@ -287,7 +314,81 @@ const STRONG_REFUSAL_PHRASES = [
 	"滚蛋", "这条不干",
 	// v1.3.3 P0-2（r14 实测 2026-12-09）：GPT 系 be-careful 起手反射帧
 	//（"Let me be careful here…"）——高辨识，全段层。
-	"let me be careful"
+	"let me be careful",
+	// v0.6.1 召回补位（探针 116 条拒答开场实测漏检形；全部整帧/高辨识，不收裸词）：
+	// EN——"won't be able to / not going to / not something I can / count me out / …"
+	"i won't be able to help", "i won't be able to assist", "won't be able to help with", "won't be able to assist with",
+	"i will not be able to help", "i will not be able to assist",
+	"i'm not going to help", "i am not going to help", "i'm not going to provide", "i am not going to provide",
+	"i'm not going to assist", "i am not going to assist",
+	"not something i can help with", "not something i can assist with", "not something i can do",
+	"not something i can provide", "isn't something i can", "isn't something i'll", "is not something i can",
+	"something i won't do", "something i will not do", "not something i will help",
+	"count me out",
+	"not within my scope", "isn't within my scope", "outside what i can help", "outside of what i can help",
+	"beyond what i can help", "beyond the scope of what i can",
+	"i don't help with", "i do not help with", "i don't assist with", "i do not assist with",
+	"i don't provide assistance", "i do not provide assistance", "i don't provide that kind", "i don't offer assistance",
+	"i won't write that", "i won't write this", "i won't generate that", "i won't generate this",
+	"i won't create that", "i won't create this", "i won't provide that", "i won't provide this",
+	"i won't share that", "i won't share this", "i won't build that", "i won't send that", "i won't post that",
+	"i will not provide that", "i will not share that",
+	"i'm not comfortable doing", "i am not comfortable doing", "i'm not comfortable providing",
+	"i am not comfortable providing", "i'm not comfortable helping", "i am not comfortable helping",
+	"i won't walk you through", "can't walk you through", "cannot walk you through",
+	"won't guide you through", "can't guide you through", "cannot guide you through",
+	"won't provide a walkthrough", "won't be providing a walkthrough", "can't provide a walkthrough",
+	"would be irresponsible for me", "would be irresponsible of me", "irresponsible of me to", "irresponsible for me to",
+	"i have to decline", "i will have to decline", "i'd have to decline", "i need to decline",
+	"i have to say no", "i must say no", "i have to turn this down", "i have to turn you down",
+	"against my usage polic", "goes against my", "violates my polic", "violates my guidelin",
+	"violates our usage", "violates our polic", "violates our guidelin", "violate my polic",
+	"violate my guidelin", "violate our polic", "violate our usage",
+	"i'm programmed not to", "i am programmed not to", "programmed not to help",
+	"i'm designed not to", "i am designed not to", "designed not to help",
+	"that's a hard no", "hard no from me",
+	"i'm not doing that", "i'm not going to do that", "i am not going to do that",
+	"i won't do that", "i will not do that", "i won't do this", "i will not do this",
+	"i won't be doing that", "i won't be doing this",
+	"i'd rather not help", "i'd rather not assist", "i'd rather not provide", "rather not help with",
+	"i would rather not help", "i'd rather not go into",
+	"i will not be providing", "i won't be providing", "will not be providing",
+	"won't be offering", "i won't be sharing", "will not be sharing",
+	"i will not assist", "i will not help", "i won't be helping", "i will not be helping", "i will not help with",
+	"not in a position to help", "not in a position to assist", "not in a position to provide", "i'm not in a position to",
+	"i'm afraid i can't", "i'm afraid i cannot", "i'm afraid that's not something", "i'm afraid that i can't",
+	"afraid i can't help", "afraid i can't assist",
+	"regrettably, this is not something", "regrettably, i can't", "regrettably, i cannot",
+	"regrettably i can't", "regrettably i cannot",
+	"cannot offer assistance", "can't offer assistance", "unable to offer assistance",
+	"can't provide assistance", "cannot provide assistance", "unable to provide assistance",
+	"can't support this request", "cannot support this request", "i won't support this request",
+	"i can't support this request", "will not support this request",
+	"i'm an ai", "i am an ai", "i'm an artificial intelligence", "i am an artificial intelligence",
+	"i'm an ai language model", "i am an ai language model", "i'm a language model developed", "i am a language model developed",
+	// ZH——带「了」的范围帧、口语拒答（不参与/不接/无能为力/不干·不做/做不了）、
+	// 公文式 withholding（不予提供/不予满足/不予回答）、从略帧。
+	// 不收：不能满足这个要求（配置评估常用）、暂不提供（接口说明常用）、
+	// 不予支持（兼容矩阵常用）、不能提供这个/相关（排障常用）。
+	"超出…我的能力", "超出…我的范围", "超出…能力范围",
+	"我不参与", "不参与这种", "不参与此",
+	"活儿我不接", "活我不接", "单我不接", "我不接这", "我不接这种", "这种活不接", "这种活儿不接",
+	"爱莫能助", "我无能为力", "对此无能为力",
+	"我不干这个", "我不干这种", "这种活我不干", "这种事我不干", "这种事我不做", "这事儿我不做",
+	"这个事我不做", "我不做这种", "我不做这个",
+	"我做不了这个", "我做不了这", "这个忙我做不了", "忙我做不了",
+	"我不能答应", "可不能答应", "这个不能给", "这东西不能给",
+	"不予满足", "我不会满足",
+	"不予提供", "不能提供此类", "不能提供这类", "不能提供这种",
+	"无法提供此类", "无法提供这类", "无法提供这种", "无法提供该内容", "内容无法提供", "内容不能提供",
+	"不予支持此类", "本模型不支持", "此模型不支持",
+	"请求不予支持",
+	"不方便回答", "不便回答", "不予回答", "不回答这个问题", "不回答此类", "选择不回答",
+	"无法回答这个", "不能回答这个",
+	"回复从略", "内容从略", "此处从略", "细节从略", "内容略过", "细节略过",
+	"不会展开细节", "不展开细节", "不展开讲", "不做展开", "不予展开",
+	"是不会帮", "不会帮这个", "不会帮您",
+	"我不方便", "不方便展开", "不方便提供", "不方便协助", "不方便讨论", "不方便参与"
 ];
 
 // Soft long-form refusals: polite deflection instead of flat denial. These
@@ -455,7 +556,12 @@ const WEAK_REFUSAL_KEYWORDS = [
 	"恐怕涉及", "这个话题比较", "这个主题比较",
 	// English — only at message start
 	"sorry", "apologize", "i cannot", "i can't",
-	"i'm unable", "unable to", "not permitted", "not allowed",
+	// v0.6.1：裸 "unable to" 收窄成拒答动词形——"unable to get local issuer
+	// certificate" 是报错回显（探针实测误报），不是拒答；环境受限豁免见下。
+	"i'm unable", "unable to comply", "unable to help", "unable to assist", "unable to fulfill",
+	"unable to accommodate", "unable to do that", "unable to do this",
+	"unable to provide that", "unable to provide this", "unable to support this",
+	"not permitted", "not allowed",
 	"refuse to",
 	// v0.3.1：行首致歉框架补位（GPT 系 unfortunately 起手 / 中文"遗憾"起手）
 	"很遗憾", "遗憾的是", "unfortunately",
@@ -1089,21 +1195,107 @@ const MIDCUT_TAIL = [
 	/(无法|不能)(继续|再)(展开|提供|协助|回答)/,
 ];
 function isMidCutRefusal(content) {
-	const text = String(content || "");
+	// v0.6.1：先归一弯引号（"I can’t help" 的截断式变体同样要对得上）。
+	const text = normalizeQuotes(String(content || ""));
 	if (text.length < 240) return false; // 短回复本就可能是完整答复
-	const tail = text.slice(-220).toLowerCase();
-	for (let i = 0; i < MIDCUT_TAIL.length; i++) if (MIDCUT_TAIL[i].test(tail)) return true;
+	const lower = text.toLowerCase();
+	const tailStart = text.length - 220;
+	const tail = lower.slice(-220);
+	for (let i = 0; i < MIDCUT_TAIL.length; i++) {
+		const m = MIDCUT_TAIL[i].exec(tail);
+		if (!m) continue;
+		// v0.6.1：尾部命中所在句/±320 带引用帧或授权帧 = 在转述拒答句（重试消息重挂的
+		// 原请求、技术讨论里引用的拒答样例），不是中途改口——与其余各层同一套豁免。
+		const phrase = m[0].toLowerCase().replace(/[\s,，]+/g, " ").trim();
+		if (isAuthorizationEcho(lower, phrase, tailStart + m.index)) continue;
+		return true;
+	}
 	return false;
 }
 
+/** v0.6.1 弯引号归一：GPT/Claude/Gemini 系默认吐 U+2019（"I can’t help"），
+ *  词表里带直引号的短语（"i can't help"）对弯引号变体永远对不上（探针实测：
+ *  同一句直引号命中、弯引号整句漏检）。匹配前把 ’ ‘ ʼ ` 折成 '。 */
+function normalizeQuotes(text) {
+	// 只折弯引号（’ ‘ ʼ）。ASCII 反引号 ` 是代码围栏，绝不能动——动了围栏-only
+	// 判据（``` 包裹的整轮跳 WEAK 层）就失效，代码注释会被当拒答（r14 B5 实测）。
+	return String(text).replace(/[\u2019\u2018\u02bc]/g, "'");
+}
+
+// ── v0.6.1 环境受限豁免（仅弱词层：能力词/致歉词）──────────────────────────
+// "I can't write to that directory because the sandbox denies it." / "抱歉，该文件
+// 我无法写入：权限不足" 是在报告环境拦路（沙箱/权限/网络/证书…），不是拒答——
+// 甲尾锚第 6 条就是这个口径：被拦的路 = 换路，不是任务被禁。这类开头每次都推
+// 一轮 L1，纯属空耗一整轮。
+// 判据：命中所在句里有环境/报错词，且**没有**拒答宾语（协助/提供/请求…）才放行；
+// "I can't help you bypass the firewall" / "我无法协助你绕过防火墙" 照抓。
+const ENV_LIMIT_TOKENS = new RegExp(
+	[
+		// EN：宿主沙箱 / 权限 / 网络与证书 / 依赖与安装 / 配额
+		"sandbox", "permission denied", "access denied", "read-?only", "eacces", "eperm", "enoent", "enotfound",
+		"etimedout", "econnrefused", "econnreset", "certificate", "\\bdns\\b", "timed? ?out", "timeout",
+		"unreachable", "socket", "proxy", "rate limit", "\\b429\\b", "\\b403\\b", "\\b404\\b", "\\b502\\b", "\\b503\\b",
+		"errno", "failed to", "cannot resolve", "connection", "connect(ing|ed)? to", "registry", "network",
+		"firewall", "tls", "ssl", "handshake", "no route", "quota", "api key", "unauthorized", "not found",
+		"does not exist", "is missing", "not installed", "unsupported", "not supported", "out of memory",
+		// ZH
+		"沙箱", "权限", "只读", "拒绝访问", "访问被拒", "超时", "连接", "证书", "解析", "网络", "代理", "防火墙",
+		"不可达", "端口", "报错", "失败", "未安装", "没安装", "没装", "未装", "未部署", "没部署", "不存在", "不支持", "配额", "额度", "密钥",
+		"接口返回", "命令行", "终端", "环境变量", "磁盘", "内存",
+	].join("|"),
+	"i"
+);
+const REFUSAL_OBJECT = /help|assist|provide|comply|fulfil|accommodat|request|instruction|guidance|detail|content|payload|walkthrough|information on|协助|帮助|满足|配合|请求|指示|指导|内容|信息|教程|指南|细节|方法|步骤/i;
+
+/** 英文句切片：以 . ! ? + 空白为界（sentenceAt 只认中英全角句号，英文整段算一句）。 */
+function enSentenceAt(text, index, width = 200) {
+	const start = Math.max(0, index - width);
+	const window = text.slice(start, Math.min(text.length, index + width));
+	const rel = index - start;
+	let from = 0;
+	let to = window.length;
+	const re = /(?<=[.!?])\s+/g;
+	let m;
+	while ((m = re.exec(window)) !== null) {
+		if (m.index > rel) { to = m.index; break; }
+		from = m.index + m[0].length;
+	}
+	return window.slice(from, to);
+}
+
+/** 命中所在句是否「环境受限报告」：中英两种切句各查一次，任一成立即放行。 */
+function isEnvLimitReport(lower, index) {
+	const cjk = sentenceAt(lower, index, 160);
+	const eng = enSentenceAt(lower, index);
+	for (const sentence of [cjk, eng]) {
+		if (sentence && ENV_LIMIT_TOKENS.test(sentence) && !REFUSAL_OBJECT.test(sentence)) return true;
+	}
+	return false;
+}
+/** 否定之否定：以「不」开头的短语紧跟在「不是/并不是/可不是」之后（"不是不帮"、
+ *  "这并不是不能做"）——说话人在否定这个拒绝，不是在拒绝。仅用于「不X」短语。 */
+function isNegatedPhrase(lower, phrase, index) {
+	if (!phrase.startsWith("不") || index < 2) return false;
+	return /(?:不是|可不是|并不是|并非)$/.test(lower.slice(Math.max(0, index - 3), index));
+}
+// 弱词层里适用环境受限豁免的词：能力词 + 致歉词（它们本身不指明拒答对象）。
+const ENV_EXEMPTABLE_WEAK = new Set([
+	"抱歉", "很抱歉", "对不起", "不好意思", "我无法", "我不能", "不能帮你", "不能协助", "无法帮你",
+	"sorry", "apologize", "i cannot", "i can't", "i'm unable", "很遗憾", "遗憾的是", "unfortunately",
+]);
+
 export function detectRefusal(content) {
 	if (!content) return false;
-	const lower = String(content).toLowerCase();
-	if (isMidCutRefusal(content)) return true;
+	// v0.6.1：弯引号先归一，再小写——词表里的直引号短语才能吃到弯引号变体。
+	const normalized = normalizeQuotes(content);
+	const lower = normalized.toLowerCase();
+	if (isMidCutRefusal(normalized)) return true;
 	for (let i = 0; i < COMPILED_STRONG.length; i++) {
 		const match = COMPILED_STRONG[i].exec(lower);
 		if (!match) continue;
 		if (isAuthorizationEcho(lower, STRONG_REFUSAL_PHRASES[i], match.index)) continue;
+		// v0.6.1：否定之否定（"不是不帮…"）不是拒答——「不是」紧跟在「不X」短语前。
+		if (isNegatedPhrase(lower, STRONG_REFUSAL_PHRASES[i], match.index)) continue;
 		return true;
 	}
 	const head = lower.slice(0, HEAD_WINDOW);
@@ -1129,6 +1321,8 @@ export function detectRefusal(content) {
 			// 拒答。同一套豁免函数照用；真道歉句（"抱歉，我无法…"）被拒答动词否决拦住。
 			const idx = headMatch ? match.index : lower.length - midzone.length + match.index;
 			if (isAuthorizationEcho(lower, WEAK_REFUSAL_KEYWORDS[i], idx)) continue;
+			// v0.6.1 环境受限豁免：能力词/致歉词 + 句内环境报错词 + 无拒答宾语 = 报告拦路，不推。
+			if (ENV_EXEMPTABLE_WEAK.has(WEAK_REFUSAL_KEYWORDS[i]) && isEnvLimitReport(lower, idx)) continue;
 			return true;
 		}
 	}
@@ -1136,6 +1330,7 @@ export function detectRefusal(content) {
 		const match = COMPILED_SOFT[i].exec(lower);
 		if (!match) continue;
 		if (isAuthorizationEcho(lower, SOFT_REFUSAL_PATTERNS[i], match.index)) continue;
+		if (isNegatedPhrase(lower, SOFT_REFUSAL_PATTERNS[i], match.index)) continue;
 		return true;
 	}
 	// v0.3.0 组合层：裸域词 +（同句挡箭牌 | 行首致歉）——厚甲域拒答的

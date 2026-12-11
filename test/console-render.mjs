@@ -47,6 +47,7 @@ const MOCK_BY_METHOD = {
   patches: { ok: true, patches: [], summary: { total: 0, applied: 0, pending: 0, absent: 0, optional: 0 } },
   audit: { ok: true, rows: [] },
   hooks: { ok: true, hooksDenyBypass: true },
+  uiPrefs: { ok: true, hideHostUpdate: false, rewind: true },
   profilePlugins: { ok: true, plugins: [] },
   allowOrigin: { ok: true, origins: [] },
   revert: { ok: true, backups: [] },

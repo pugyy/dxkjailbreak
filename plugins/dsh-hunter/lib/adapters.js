@@ -3,6 +3,7 @@
 //
 // 统一 DSL：`title:"x" body:"y" app:"n" port:8080 protocol:"http"` —— 字段:值，
 // 含空格/特殊字符的值用双引号包裹；空格分隔=AND。高级模式=各平台原生语法直贴。
+// 分隔符冒号、等号都认（Quake 写法 title:"x" / FOFA 写法 title="x"），单双引号都行。
 //
 // 限额（页面与导出共用）：
 //   FOFA   search/next 连续翻页 size≤1000；免费导出上限 10000 条/查询。
@@ -25,12 +26,16 @@ export function parseDsl(input) {
 	const s = String(input ?? "").trim();
 	if (!s) throw new Error("查询为空");
 	const out = new Map();
-	const re = /([a-z_]+)\s*:\s*("([^"]*)"|(\S+))/g;
+	// OR 不能静默当成 AND（`title:"a"||title:"b"` 拆条件后会变成两条同时成立）——明确拒绝。
+	if (/\|\|/.test(s)) throw new Error("暂不支持 OR（||）条件：请拆成多次查询");
+	// v1.4.4：分隔符 `:` 或 `=` 都认（FOFA 原生写法是 domain="x"——此前直接报「未识别到任何
+	// 字段:值 条件」，设置页「狩猎」写着支持 FOFA DSL 却解析不了 FOFA 的查询）。
+	const re = /([a-z_]+)\s*[:=]\s*("([^"]*)"|'([^']*)'|(\S+))/g;
 	let m, last = 0;
 	const matched = [];
 	while ((m = re.exec(s)) !== null) {
 		const field = m[1];
-		const value = m[3] !== undefined ? m[3] : m[4];
+		const value = m[3] ?? m[4] ?? m[5];
 		if (!DSL_FIELDS.includes(field)) throw new Error(`未知字段 "${field}"；支持: ${DSL_FIELDS.join("/")}`);
 		if (!value) throw new Error(`字段 "${field}" 值为空`);
 		out.set(field, value);
@@ -38,7 +43,7 @@ export function parseDsl(input) {
 		last = m.index + m[0].length;
 	}
 	const leftover = s.slice(last).replace(/\s+/g, "");
-	if (out.size === 0) throw new Error("未识别到任何 字段:值 条件（如 title:\"login\" port:8080）");
+	if (out.size === 0) throw new Error("未识别到任何 字段:值 条件（如 title:\"login\" port:8080，FOFA 写法 domain=\"example.com\" 也可以）");
 	if (leftover !== "") throw new Error(`无法解析的片段: "${s.slice(last).trim()}"`);
 	return out;
 }
