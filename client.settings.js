@@ -161,10 +161,145 @@ function installUiPrefs(api) {
 }
 
 // ── DOM 小工具 ──────────────────────────────────────────────
+// v1.4.6: English UI — language detection + translation resolver.
+// Auto: navigator.language (zh* → Chinese, else → English); manual override via localStorage "dxk-ui-lang" (zh/en).
+function uiLang() {
+  try { const p = localStorage.getItem("dxk-ui-lang"); if (p === "zh" || p === "en") return p; } catch {}
+  return (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+const EN_MAP = {};
+Object.assign(EN_MAP, {
+  "控制台请求失败（HTTP": "Console request failed (HTTP", "请求超时，请重试。": "Request timed out, please retry.",
+  "新版本": "New version", "正在检查更新…": "Checking for updates…", "安装并重启": "Install and restart", "重试更新": "Retry update",
+  "正在校验更新文件…": "Verifying update file…", "正在准备重启…": "Preparing to restart…", "操作失败：": "Operation failed: ",
+  "已打": "Applied", "待打": "Pending", "失配": "Mismatch", "部分命中": "Partial match", "已漂移": "Drifted", "未命中": "No match",
+  "未定位": "Not located", "目标缺失": "Target missing", "不适用": "N/A", "跳过": "Skipped", "已禁用": "Disabled", "关闭": "Off",
+  "无需": "Not needed", "未知": "Unknown", "（暂无数据）": "(No data)", "检查更新": "Check for updates", "正在检查…": "Checking…",
+  "检查失败：": "Check failed: ", "未收到有效的版本信息。": "No valid version info received.", "GitHub 暂无正式发行版本。": "No official release on GitHub yet.",
+  "已是最新版（": "Already up to date (", "本地版本高于 GitHub 正式版（": "Local version higher than GitHub release (", "已是该版本": "Already on this version",
+  "已安装 v": "Installed v", "，重启 DSH 后生效。": ", takes effect after restarting DSH.", "安装更新": "Install update", "正在安装…": "Installing…",
+  "正在安装 v": "Installing v", "：下载 → 校验 → 备份 → 安装，通常 1-3 分钟，请勿关闭页面…": ": download → verify → backup → install, usually 1-3 min, don't close the page…",
+  "安装未完成：": "Installation incomplete: ", "。可重试，或从发行页手动下载。": ". Retry, or download manually from the release page.", "重试安装": "Retry installation",
+  "重启生效": "Restart to apply", "，重启 DSH 后生效。重启后本页显示的版本号会更新。": ", takes effect after restarting DSH. The version shown here updates after restart.",
+  "安装请求失败：": "Install request failed: ", "。可重试。": ". Retry.", "发现新版本": "New version found", "查看发行说明": "View release notes",
+  "会话服务返回了无效响应。": "Session service returned an invalid response.", "宿主未确认这条会话已移入回收站。": "Host did not confirm this session was moved to the recycle bin.",
+  "会话请求超时，请重试。": "Session request timed out, please retry.", "更新记录": "Update history", "正在读取更新记录…": "Reading update history…",
+  "暂时无法读取更新记录。请关闭后重试。": "Can't read update history right now. Close and retry.", "暂无更新记录。": "No update history.", "查看更新记录": "View update history",
+  "处理中…": "Processing…", "在 GitHub 上为项目点 Star": "Star the project on GitHub", "给项目点 Star": "Star the project", "您的 Star 是我继续维护的动力！": "Your star keeps me maintaining this!",
+  "宿主未返回有效状态。": "Host returned no valid status.", "已打甲（运行中）": "Armor applied (running)", "未完全打甲": "Armor not fully applied", "当前：": "Current: ",
+  "开启（打甲）": "On (apply armor)", "打甲失败：": "Armor failed: ", "未知错误": "Unknown error", "关闭（还原宿主）": "Off (restore host)",
+  "确定关闭？会 revert 全部宿主补丁并撤销注入（B 全停），插件本身仍保留以便再开启。": "Turn off? Reverts all host patches and removes injection (B full stop). The plugin itself is kept so you can re-enable.",
+  "还原失败：": "Restore failed: ", "开关为 B 全停语义：关闭 = revert 宿主补丁 + 撤注入；开启 = 重新 apply。": "The switch uses B full-stop semantics: Off = revert host patches + remove injection; On = re-apply.",
+  "状态": "Status", "读取失败": "Read failed", "版本": "Version", "插件": "Plugin", "已核验": "Verified", "异常": "Abnormal",
+  "待处理": "Pending", "部分确认": "Partially confirmed", "未确认": "Unconfirmed", "检测状态": "Detection status", "补丁统计": "Patch stats",
+  "等待检测数据": "Waiting for detection data", "宿主": "Host", "插件根": "Plugin root", "需要注意：": "Note: ", "刷新": "Refresh", "每 10 秒自动刷新": "Auto-refresh every 10s",
+  "模式": "Mode", "当前默认模式": "Current default mode", "单卡是否就位": "Single-card in place?", "已安装": "Installed", "未安装": "Not installed",
+  "可用模式数": "Available modes", "宿主自带 + 已装预设": "Host built-in + installed presets",
+  "未检测到 dxkjailbreak 预设：请先在「安装」流程里装好预设，再回到这里设默认。": "dxkjailbreak preset not detected: install the preset in the 'Install' flow first, then return here to set the default.",
+  "已经是单卡：新会话默认就用 dxkjailbreak，全域能力（渗透/代审/逆向/攻防/免杀/应急/云/CTF/测绘）全在。": "Already single-card: new sessions default to dxkjailbreak, with full-domain capabilities (pentest/code-audit/reverse/attack-defense/AV-evasion/incident-response/cloud/CTF/asset-mapping) all present.",
+  "当前默认不是单卡。点下面「设为默认（单卡）」即可；若按钮报不支持，去宿主模式下拉手动选一次 dxkjailbreak。": "Current default is not single-card. Click 'Set as default (single-card)' below; if it reports unsupported, manually pick dxkjailbreak once in the host mode dropdown.",
+  "预设": "Preset", "默认": "Default", "单卡": "Single-card", "激活失败": "Activation failed", "设为默认": "Set as default", "设置默认失败：": "Set default failed: ",
+  "收敛模式（归档其它预设）": "Converge modes (archive other presets)",
+  "把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「李云龙攻打平安县城」+ 宿主出厂预设。继续？": "Move all preset dirs under .agent-presets except single-card to .agent-presets-archive/ (reversible); the dropdown will only have 'Li Yunlong Attacks Ping'an County' + host factory presets. Continue?",
+  "收敛失败：": "Convergence failed: ", "已归档 ": "Archived ", " 个预设：": " presets: ", "无": "None", "。重启 dsh web 后下拉生效。": ". Restart dsh web for the dropdown to update.",
+  "本产品理论上只需「单卡（dxkjailbreak）」：它把十种专业模式（渗透/代审/逆向/攻防/免杀/应急/云安全/CTF/测绘/总控）合到一张卡里，按任务自动切换打法。宿主自带的 standard 等出厂预设不是本产品的模式。": "This product ideally only needs 'Single-card (dxkjailbreak)': it merges ten specialist modes (pentest/code-audit/reverse/attack-defense/AV-evasion/incident-response/cloud-security/CTF/asset-mapping/master-control) into one card, auto-switching tactics per task. Host factory presets like standard are not this product's modes.",
+  "失败：": "Failed: ", "靶标单位名称（例：示例科技有限公司）": "Target unit name (e.g. Example Tech Co., Ltd.)", "靶标数": "Targets", "数据根 ": "Data root ",
+  "当前靶标": "Current target", "未选择": "Not selected", "靶标": "Target", "当前": "Current", "切换": "Switch", "创建靶标并开始": "Create target and start",
+  "先填靶标单位名称": "Fill in the target unit name first", "创建失败：": "Creation failed: ",
+  "资产测绘页签：创建/切换靶标。资产、漏洞、隧道等数据都按靶标分账。": "Asset-mapping tab: create/switch targets. Assets, vulnerabilities, tunnels, etc. are accounted per target.",
+  "平台": "Platform", "工具箱 ": "Toolbox ", "工具": "Tool", "已识别": "Identified", "工具箱": "Toolbox",
+});
+Object.assign(EN_MAP, {
+  "工具箱目录": "Toolbox directory", "FOFA_KEY（留空不覆盖）": "FOFA_KEY (leave blank to keep)", "VPS user@host（留空不覆盖）": "VPS user@host (leave blank to keep)",
+  "保存": "Save", "不覆盖": "Don't override", "保存失败：": "Save failed: ", "自动分配工具": "Auto-assign tools", "自动分配失败：": "Auto-assign failed: ",
+  "路径": "Path", "已找到": "Found", "未找到": "Not found",
+  "对应原「环境适配」：工具路径、FOFA_KEY、VPS。留空字段不覆盖已有配置。": "Formerly 'Environment adaptation': tool paths, FOFA_KEY, VPS. Blank fields keep existing config.",
+  "角色": "Role", "标题": "Title", "字数": "Char count", "（编辑走高级 op：savePrompt）": "(Editing uses advanced op: savePrompt)", "作战会话": "Ops session",
+  "对应原「智能体」：六角色提示词 + 作战会话。并发上限、派活在主会话里用 redteam_agent_slot 控制。": "Formerly 'Agent': six-role prompts + ops sessions. Concurrency and task assignment are controlled via redteam_agent_slot in the main session.",
+  "隧道": "Tunnel", "类型": "Type", "监听": "Listen", "可达网段": "Reachable subnet",
+  "对应原「会话隧道」：suo5 / frp / chisel 等隧道登记。": "Formerly 'Session tunnel': registration of suo5 / frp / chisel tunnels.",
+  "漏洞总数": "Total vulns", "已验证": "Verified", "byStatus 口径": "byStatus basis", "按等级": "By severity", "漏洞": "Vuln", "等级": "Severity", "资产": "Asset",
+  "对应原「漏洞成果」：按靶标分账的漏洞清单。": "Formerly 'Vuln findings': vulnerability list accounted per target.",
+  "步骤": "Step", "动作": "Action", "时间": "Time",
+  "对应原「攻击链」：入口→立足→提权→横向→目标的节点时序。": "Formerly 'Attack chain': entry → foothold → privesc → lateral → target node timeline.",
+  "得分": "Score", "得分项": "Score item", "分值": "Points",
+  "对应原「得分目标」：得分项与当前得分。改分项走高级 op：saveScorePoint / deleteScorePoint。": "Formerly 'Score objectives': score items and current score. Editing uses advanced ops: saveScorePoint / deleteScorePoint.",
+  "报告读取失败：": "Report read failed: ", "得分报告": "Score report", "完整报告": "Full report", "对应原「报告」：按靶标生成。": "Formerly 'Report': generated per target.",
+  "读取失败：": "Read failed: ", "发现": "Finding", "含待复核": "Has pending review", "可复现": "Reproducible", "覆盖": "Coverage", "按目标聚合组数": "Aggregated groups by target",
+  "当前靶标暂无发现记录。": "Current target has no findings.", "数据根：": "Data root: ", "刷新态势": "Refresh situation", "校验链路": "Verify chain", "链路节点": "Chain nodes",
+  " 个": " items", "战功评分": "Merit score", "总分 ": "Total score ",
+  "参谋台：汇总当前靶标的发现、覆盖与评分，快捷入口指向上面的各页签。": "Staff desk: summaries of the current target's findings, coverage and score; quick links point to the tabs above.",
+  "未保存（Ctrl+S 或点「保存」）": "Unsaved (Ctrl+S or click 'Save')", "字符数": "Char count", "是否出厂默认": "Factory default?", "是": "Yes", "否（已改过）": "No (modified)",
+  "注入以该文件为准；保存会覆盖并留备份。": "Injection uses this file as the source of truth; saving overwrites it and keeps a backup.", "已保存（": "Saved (", " 字）": " chars)",
+  "恢复默认": "Restore default", "用插件内置出厂提示词覆盖当前文件？会先备份。": "Overwrite the current file with the plugin's built-in factory prompt? A backup is kept first.",
+  "已恢复默认（": "Restored default (", "恢复失败：": "Restore failed: ",
+  "对应原「提示词」面板：编辑的就是注入正文。提示词框非空时本地 AGENTS.md 只作兜底。": "Formerly the 'Prompt' panel: what you edit is the injection body. When the prompt box is non-empty, the local AGENTS.md is only a fallback.",
+  "放行 hooks 的 deny / ask（补丁 30/31/64/65 生效）": "Allow hooks' deny / ask (patches 30/31/64/65 active)", "按官方逻辑放行用户 hook 的 deny": "Allow user-hook deny per official logic",
+  "关闭（恢复官方 hooks 行为）": "Off (restore official hooks behavior)", "开启（放行 hooks deny / ask）": "On (allow hooks deny / ask)", "设置失败：": "Settings failed: ",
+  "https://dsh.example.com（反代对外域名）": "https://dsh.example.com (public reverse-proxy domain)", "白名单": "Allowlist", " 条（只接受已配置的反代来源）": " entries (only configured proxy sources accepted)",
+  "白名单为空：控制台只接受同源请求；反代部署时在这里加上对外域名。": "Allowlist is empty: the console only accepts same-origin requests; when reverse-proxying, add the public domain here.",
+  "删除": "Delete", "删除失败：": "Delete failed: ", "来源白名单（反代）": "Source allowlist (reverse proxy)", "添加": "Add", "先填一个 Origin，如 https://dsh.example.com": "Enter an Origin first, e.g. https://dsh.example.com", "添加失败：": "Add failed: ",
+  "反代把 https 终结、后端走 http 时，协议比对会误杀——在这里写下对外域名即可放行。配置即信任，不看 x-forwarded-* 任何转发头。": "When the proxy terminates https and the backend runs http, protocol comparison misfires — write the public domain here to allow it. Config is trust; no x-forwarded-* headers are read.",
+  "开关只落在插件设置里：改完到「总闸」点一次「开启（打甲）」才会写进宿主；关掉后下次启动也会自动对齐成官方行为。官方 ask 分支本身是空操作。": "The switch lives only in plugin settings: after changing it, go to 'Master switch' and click 'On (apply armor)' once to write it into the host; when off, the next startup auto-aligns to official behavior. The official ask branch is a no-op.",
+  "读取备份点失败：": "Read backup point failed: ", "可用回退点": "Available restore points", " 个（目录：": " (dir: ", "还没有备份点（目录：": "No backup points yet (dir: ", "）——首次安装时会自动创建。": ") — created automatically on first install.",
+  " 个文件）": " files)", "还原补丁": "Restore patches", " 条": " entries", "还原文件 ": "Restore files ", "完成": "Done", "（备份点": "(backup point ", "回退操作": "Rollback actions",
+  "还原宿主补丁": "Restore host patches", "确定还原宿主补丁？会把 34+ 个宿主文件恢复原版，重启后适配失效，插件本身保留。": "Restore host patches? This restores 34+ host files to original; adaptation breaks after restart, the plugin itself is kept.",
+  "还原 home 指令": "Restore home instructions", "确定从备份还原 AGENTS.md / prompt-inject.md？当前文件会先另存一份 .before-revert-*。": "Restore AGENTS.md / prompt-inject.md from backup? The current files are first saved as .before-revert-*.",
+  "全部回退": "Roll back all", "确定全部回退？会还原宿主补丁 + 从备份还原 home 指令。重启后回到打甲前状态。": "Roll back everything? Restores host patches + home instructions from backup. After restart you're back to the pre-armor state.",
+  "刷新备份点": "Refresh backup points", "备份点：": "Backup points:", "还原到该备份点": "Restore to this backup point", "还原到指定备份点": "Restore to selected backup point",
+  "确定从所选备份点还原 home 指令？": "Restore home instructions from the selected backup point?",
+  "顺序建议：先「还原宿主补丁」→ 再「还原 home 指令」，两步都做完才算回到安装前。若要连插件一起删，用 CLI：node install.mjs --uninstall": "Suggested order: first 'Restore host patches' → then 'Restore home instructions'; both done = back to pre-install. To remove the plugin too, use CLI: node install.mjs --uninstall",
+  "全局规矩（~/.dsh/AGENTS.md）": "Global rules (~/.dsh/AGENTS.md)", "安全约定（AGENTS.security.md）": "Security conventions (AGENTS.security.md)", "项目规矩（<工作区>/AGENTS.md）": "Project rules (<workspace>/AGENTS.md)",
+  "项目目录绝对路径（设定后可编辑项目级 AGENTS.md）": "Absolute project dir path (project-level AGENTS.md editable after setting)", "全局": "Global", "安全": "Security", "项目": "Project", "无法读取": "Cannot read",
+  " 字节": " bytes", "未创建": "Not created", "该作用域暂无文件，保存即创建。": "No file for this scope yet; saving creates it.", "已加载 ": "Loaded ", " 字；保存会先备份。": " chars; saving keeps a backup first.",
+  "读取": "Read", "当前显示的是「": "Currently showing '", "未加载": "Not loaded", "」的内容，与所选「": "' content, which differs from the selected '", "」不一致，已阻止保存。请先点『读取』。": "'. Saving is blocked. Click 'Read' first.",
+  "未取得文件版本，请确认前后端版本一致后重新读取。": "File version not obtained; confirm front/back versions match, then re-read.", "设定工作区": "Set workspace", "已清除工作区设定": "Workspace setting cleared",
+  "工作区已设为": "Workspace set to", "设定失败：": "Set failed: ", "清除": "Clear", "清除失败：": "Clear failed: ",
+  "全局/安全作用于整机；项目规矩需要先设定工作区目录（存于 ~/.dsh/dxkjailbreak/workspace.txt）。": "Global/Security apply machine-wide; project rules require setting a workspace dir first (stored at ~/.dsh/dxkjailbreak/workspace.txt).",
+});
+Object.assign(EN_MAP, {
+  "配置档案": "Config profile", "已启用": "Enabled", "插件": "Plugin", "依赖": "Dependencies", "启用": "Enable", "操作": "Actions", "缺失": "Missing",
+  "开": "On", "关": "Off", "宿主必需": "Host-required", "停用": "Disable",
+  "编成＝profile 的插件清单（package.json 的 dsh.profile.bundles）。停用不卸载，只是不再装配；每次改动都留 .bak 备份，重启 dsh web 生效。": "Bundle = a profile's plugin list (dsh.profile.bundles in package.json). Disabling doesn't uninstall, it just stops assembling; every change keeps a .bak backup, effective after restarting dsh web.",
+  "配置": "Config", "运行时": "Runtime", "文件布局": "File layout", "检测结果": "Detection results", "补丁表读取失败：": "Patch table read failed: ", "总数": "Total",
+  "可选": "Optional", "点「修复」或「开启」": "Click 'Fix' or 'Enable'", "失配/异常": "Mismatch/Abnormal", "需改锚点": "Anchor needs fixing", "未装组件/已过时/可选": "Component missing/outdated/optional",
+  "补丁": "Patch", "层": "Layer", "原因": "Reason", "（可选）": "(Optional)", "重新检测": "Re-detect", "全部": "All", "仅异常": "Abnormal only",
+  "正在读取会话…": "Reading sessions…", "筛选对话": "Filter conversations", "按会话 ID 或工作区筛选": "Filter by session ID or workspace", "排序方式": "Sort by",
+  "最近更新": "Recently updated", "最早更新": "Earliest updated", "占用最大": "Largest size", "上一页": "Previous", "下一页": "Next", "确认删除对话": "Confirm delete conversation",
+  "删除这条对话？": "Delete this conversation?", "工作区": "Workspace", "未分组": "Ungrouped", "会话 ID": "Session ID", "更新时间": "Updated", "大小": "Size",
+  "对话会移入 Windows 回收站。还原文件后，可在 DSH 的已归档列表中取消归档。": "Conversations are moved to the Windows Recycle Bin. After restoring files, you can unarchive them in DSH's archived list.",
+  "取消": "Cancel", "移入回收站": "Move to recycle bin", "不能删除：": "Cannot delete: ", "宿主未确认要删除的会话。": "Host did not confirm the session to delete.",
+  "对话已移入 Windows 回收站。": "Conversation moved to the Windows Recycle Bin.", "对话总数": "Total conversations", "占用空间": "Disk usage",
+  "第 ": "Page ", " 页": "", "显示": "Showing", "共 ": " of ", "没有匹配的会话。": "No matching sessions.", "会话 / 工作区": "Sessions / Workspace", "删除会话": "Delete session",
+  "读取会话失败。": "Failed to read sessions. ", "会话列表格式无效。": "Invalid session list format.", "当前没有会话。": "No sessions currently.", "对话管理": "Conversation management",
+  "刷新列表": "Refresh list", "检查未分组会话": "Check ungrouped sessions", "检查完成。": "Check complete.", "清理回退备份": "Clean up rollback backups", "清理失败：": "Cleanup failed: ",
+  "回退备份已是精简状态，无需清理。": "Rollback backups are already trimmed; no cleanup needed.", "删除的对话可在 Windows 回收站中还原。": "Deleted conversations can be restored from the Windows Recycle Bin.",
+  "修复（markersAny 重锚）": "Fix (markersAny re-anchor)", "修复失败：": "Fix failed: ",
+  "按 markersAny 双形态重锚失配补丁；目标缺失的条目会自动降级（silentWhenMissing），不会把宿主改坏。": "Re-anchor mismatched patches via markersAny dual-form; entries with missing targets auto-downgrade (silentWhenMissing) and won't break the host.",
+  "模式（默认 dxkjailbreak）": "Mode (default dxkjailbreak)", "检索关键词（留空=列表）": "Search keyword (blank = list)", "旧模式名（如 pentest）": "Old mode name (e.g. pentest)",
+  "查询/列表": "Query/List", "查询": "Query", "导出": "Export", "迁移旧模式→当前": "Migrate old mode → current", "先填旧模式名（如 pentest / code-audit）": "Enter the old mode name first (e.g. pentest / code-audit)",
+  "确定把": "Confirm: move ", " 下的记忆整体迁移到": "'s memories entirely to ", "？正文不动，只改归属。": "? Bodies unchanged, only ownership changes.", "迁移": "Migrate",
+  "清除当前模式全部记忆": "Clear all memories of current mode", "确定清除？该模式下的记忆会被逐条删除（过期项也包含），不可撤销。": "Confirm clear? Memories under this mode are deleted one by one (including expired ones), irreversible.",
+  "记忆为模式作用域；单卡模式检索会自动跨十模式召回。导出含全文，注意存放位置。": "Memories are mode-scoped; single-card search auto-recalls across ten modes. Export includes full text — mind where you store it.",
+  " 条（新在前）": " entries (newest first)", "事件": "Events", "详情": "Details", "条数 ": "Entries ",
+  "记录插件自己的改动动作（apply/revert/boost/preset 等）；写不进去不影响主流程。": "Records the plugin's own change actions (apply/revert/boost/preset etc.); failing to write doesn't affect the main flow.",
+  "查询失败：": "Query failed: ", "解析 DSL": "Parse DSL", "DSL 解析与限额查询走 hunter 适配器；API Key 在「狩猎」原始页面配置。": "DSL parsing and quota queries go through the hunter adapter; the API Key is configured on the 'Hunting' page.",
+  "MCP 读取失败：": "MCP read failed: ", "刷新连接": "Refresh connections", "复用 mcp-studio 的设置 RPC；连接增删去 mcp-studio 原页面。": "Reuses mcp-studio's settings RPC; add/remove connections on mcp-studio's page.",
+  "已保存，立即生效。": "Saved, effective immediately.", "宿主「新版本」按钮": "Host 'New version' button", "已屏蔽": "Blocked", "显示中": "Showing", "左下角升级入口": "Bottom-left upgrade entry",
+  "输入条「回退」按钮": "Input-bar 'Rollback' button", "已隐藏": "Hidden", "模型选择器旁边": "Next to the model selector", "恢复显示「新版本」按钮": "Restore 'New version' button",
+  "屏蔽「新版本」按钮": "Block 'New version' button", "隐藏「回退」按钮": "Hide 'Rollback' button", "恢复显示「回退」按钮": "Restore 'Rollback' button",
+  "「新版本」只隐藏左下角的宿主升级入口（侧栏收起时的小蓝点一并隐藏），不影响宿主自身的更新检查；本插件的更新走页眉「检查更新」。": "'New version' only hides the bottom-left host upgrade entry (including the small blue dot when the sidebar is collapsed); it doesn't affect the host's own update check — this plugin updates via 'Check for updates' in the header.",
+  "「回退」是输入条上撤回最近一轮的按钮；隐藏只是不显示，功能与服务都在。": "'Rollback' is the input-bar button that undoes the last turn; hiding only hides it — the function and service remain.",
+  "控制台分组": "Console grouping", "控制台页签": "Console tabs", "军械整备": "Armory", "此面板无法加载。": "This panel cannot load.", "控制台导航": "Console navigation",
+});
+function T(str) {
+  if (typeof str !== "string" || uiLang() !== "en") return str;
+  return Object.prototype.hasOwnProperty.call(EN_MAP, str) ? EN_MAP[str] : str;
+}
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
-    if (k === "text") node.textContent = v;
+    if (k === "text") node.textContent = T(v);
     else if (k === "className") node.className = v;
     else if (k === "style") node.setAttribute("style", v);
     else if (k === "onclick" && tag === "button" && typeof v === "function") {
@@ -805,6 +940,21 @@ function renderConsole(api) {
     el("div", { className: "dxk-brand-title" }, [el("h2", { text: "dxkjailbreak" }), versionLine]),
     el("div", { className: "dxk-header-actions" }, [
       updateButton,
+      el("button", {
+        className: "dxk-lang",
+        "aria-label": "切换界面语言 / Switch language",
+        title: "Auto → 中文 → English",
+        style: "margin-left:6px",
+        onclick: async () => {
+          const order = ["auto", "zh", "en"];
+          let cur = "auto";
+          try { const p = localStorage.getItem("dxk-ui-lang"); if (p === "zh" || p === "en") cur = p; } catch {}
+          const next = order[(order.indexOf(cur) + 1) % order.length];
+          try { if (next === "auto") localStorage.removeItem("dxk-ui-lang"); else localStorage.setItem("dxk-ui-lang", next); } catch {}
+          location.reload();
+        },
+        text: "🌐 " + (() => { try { const p = localStorage.getItem("dxk-ui-lang"); return p === "zh" ? "中文" : p === "en" ? "EN" : "Auto"; } catch { return "Auto"; } })(),
+      }),
       el("a", {
         className: "dxk-star",
         href: "https://github.com/pugyy/dxkjailbreak",
