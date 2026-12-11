@@ -2110,7 +2110,7 @@ async function apply(ctx, config) {
 			const frame = payload?.frame;
 			if (!frame) return;
 			const attemptId = String(frame.attemptId ?? "");
-			if (frame.type === "end" || frame.type === "abandoned") { streamBuf.delete(attemptId); streamMeta.delete(attemptId); streamAbortedTries.delete(attemptId); return; }
+			if (frame.type === "end" || frame.type === "abandoned") { streamBuf.delete(attemptId); streamMeta.delete(attemptId); streamAbortedTries.add(attemptId); return; } // 标记已结束而非清除：cancel 的异步尾帧再进来会被「一次性」护栏挡住，不会二次触发
 			if (frame.type !== "chunk") return;
 			const chunk = frame.chunk ?? {};
 			// 宿主真实形状（独立审计实测 pi-ai）：{ type: "text_delta"|"thinking_delta", delta: "字符串" }。

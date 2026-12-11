@@ -534,7 +534,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 - **Session cleanup fix**: The host's session-disposal event was mis-read by three plugins, so per-session state kept leaking; now corrected.
 - **Guard refinements**: Four more judgement bugs fixed in the deep audit, plus a tighter "framework" exemption and several edge-case fixes.
 - **English UI**: The settings page is fully translated, with language following the system or switched manually; narrow-screen layout, tab translations and update-log rendering all fixed.
-- **Also**: UI updated and improved — the armor-breaking single card now has a proper name and description in mode selection.
+- **Also**: The armor-breaking single card now has a proper name and description in mode selection.
 
 #### 🚀 v1.4.5 — sharper detection, fewer false pushes, retry cap
 
