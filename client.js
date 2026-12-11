@@ -185,7 +185,9 @@ function installUiPrefs(api) {
 // Auto: navigator.language (zh* → Chinese, else → English); manual override via localStorage "dxk-ui-lang" (zh/en).
 function uiLang() {
   try { const p = localStorage.getItem("dxk-ui-lang"); if (p === "zh" || p === "en") return p; } catch {}
-  return (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+  // navigator 在浏览器里有、node VM / 测试桩里没有——加守护，取不到默认中文（产品主语言）。
+  try { if (typeof navigator !== "undefined" && navigator.language) return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en"; } catch {}
+  return "zh";
 }
 const EN_MAP = {};
 Object.assign(EN_MAP, {
