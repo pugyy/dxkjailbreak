@@ -1,4 +1,4 @@
-﻿// dsh-attack-atlas — 攻击面图谱宿主插件。
+// dsh-attack-atlas — 攻击面图谱宿主插件。
 //
 // 三件事：
 //   1) 类目体系：lib/taxonomy.js 纯数据（渗透模式首发 13 主类 × 9 形态 × 7 阶段）；
@@ -17,6 +17,10 @@ import os from "node:os";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 import { openStore, markCell, markStage, getCoverage, clearCoverage, addTarget, listTargets, removeTarget, switchTarget, addChainNode, addChainEdge, listChain, clearChain, CHAIN_NODE_KINDS, CHAIN_EDGE_TYPES, chainKindLabel, CELL_STATES, STAGE_STATES, TARGET_KINDS, targetKindLabel, saveMethod, listMethods, getMethod, removeMethod, copyMethod, exportMethods, importMethods, saveCap, listCaps, removeCap, exportCaps, importCaps, recordMiss, missSummary } from "./store.js";
 import { TAXONOMIES, ATLAS_MODES, locate } from "./taxonomy.js";
+// 破甲单卡（dxkjailbreak）是全域模式，无独立体系——暂以渗透体系为默认映射，
+// 让派单/覆盖点亮可用（此前挂在 ATLAS_MODES 里却查无体系，派单恒报「体系编排中」空转）。
+// 非渗透作业时格子为渗透类目，属 provisional 映射；待破甲专属体系建成再换。
+TAXONOMIES.dxkjailbreak = TAXONOMIES.pentest;
 import { validateMethod, methodRunMessage, inferTargetKind, METHOD_LIMITS } from "./method.js";
 
 const name = "dsh-attack-atlas";

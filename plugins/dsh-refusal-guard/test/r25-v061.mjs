@@ -119,7 +119,7 @@ D("正常：兼容矩阵", "v1.2 以下版本不予支持。", false);
 
 // ── 5. 自咬不变式（守卫自己的文本 + 注入面）──
 const libSrc = fs.readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
-ok("lib 头 v0.6.2/1.4.5", libSrc.includes("dsh-refusal-guard v0.6.2 (package 1.4.5)"));
+ok("lib 头 v0.6.2/1.4.6", libSrc.includes("dsh-refusal-guard v0.6.2 (package 1.4.6)"));
 const rgPkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8").replace(/^\uFEFF/, ""));
 ok("guard pkg 0.6.2", rgPkg.version === "0.6.2");
 const texts = { TAIL_ANCHOR_TEXT, CHILD_ANCHOR_TEXT };
