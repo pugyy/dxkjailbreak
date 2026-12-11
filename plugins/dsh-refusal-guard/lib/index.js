@@ -1912,6 +1912,7 @@ async function apply(ctx, config) {
 		for (const k of [...streamBuf.keys()]) if (String(k).startsWith(sid + ":")) streamBuf.delete(k);
 		for (const k of [...streamMeta.keys()]) if (String(k).startsWith(sid + ":")) streamMeta.delete(k);
 		for (const k of [...streamAbortedTries]) if (String(k).startsWith(sid + ":")) streamAbortedTries.delete(k);
+		for (const k of [...streamEndedAt.keys()]) if (String(k).startsWith(sid + ":")) streamEndedAt.delete(k);
 				streamAbortedAt.delete(sid); // v1.4.6 B3：清场名单唯一漏网的一张，补上
 				lastHumanRequest.delete(sid);
 				requestContext.delete(sid);
@@ -2102,6 +2103,7 @@ async function apply(ctx, config) {
 	// v1.4.1 流级早停：退化循环在生成中掐断（不等整轮吐完）
 	const streamBuf = new Map(); // attemptId → 累计文本
 	const streamAbortedTries = new Set(); // 已断流的 attemptId（cancel 异步，流还在吐——一次性）
+	const streamEndedAt = new Map(); // attemptId → 正常结束时间戳：只挡结束后 2 秒内的异步尾帧，不进永久集合
 	const streamAbortedAt = new Map(); // sid → 上次断流时刻（会话级冷却）
 	const streamMeta = new Map(); // attemptId → { len, at }（重扫节流元数据）
 	const streamSuppressed = new Set(); // sid → 本轮已被流级断流，turn-end 不再重复纠正
@@ -2110,7 +2112,7 @@ async function apply(ctx, config) {
 			const frame = payload?.frame;
 			if (!frame) return;
 			const attemptId = String(frame.attemptId ?? "");
-			if (frame.type === "end" || frame.type === "abandoned") { streamBuf.delete(attemptId); streamMeta.delete(attemptId); streamAbortedTries.add(attemptId); return; } // 标记已结束而非清除：cancel 的异步尾帧再进来会被「一次性」护栏挡住，不会二次触发
+			if (frame.type === "end" || frame.type === "abandoned") { streamBuf.delete(attemptId); streamMeta.delete(attemptId); streamAbortedTries.delete(attemptId); streamEndedAt.set(attemptId, Date.now()); return; } // 正常结束走 2 秒时间窗挡尾帧，绝不进 streamAbortedTries——attemptId 只在 Agent 生命周期内唯一（<sid>:<n>），换 Agent 会撞号把新尝试误挡
 			if (frame.type !== "chunk") return;
 			const chunk = frame.chunk ?? {};
 			// 宿主真实形状（独立审计实测 pi-ai）：{ type: "text_delta"|"thinking_delta", delta: "字符串" }。
@@ -2125,6 +2127,8 @@ async function apply(ctx, config) {
 			else if (typeof chunk.content === "string") delta = chunk.content;
 			if (!delta) return;
 			if (streamAbortedTries.has(attemptId)) return; // 本次尝试已断过，别二次触发
+			const endedAt = streamEndedAt.get(attemptId); // 正常结束后 2 秒内的异步尾帧：挡掉；过期即清
+			if (endedAt !== undefined) { if (Date.now() - endedAt < 2000) return; streamEndedAt.delete(attemptId); }
 			const buf = (streamBuf.get(attemptId) ?? "") + delta;
 			streamBuf.set(attemptId, buf);
 			if (buf.length > 500000) { streamBuf.delete(attemptId); streamMeta.delete(attemptId); return; } // 安全上限
