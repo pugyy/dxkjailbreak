@@ -25,35 +25,73 @@ await t("add → get 回读带档位字段", async () => {
 	assert.equal(m.tier, "未知"); // 没打过 → 未知
 	assert.equal(m.enabled, true);
 });
-await t("setBudget 每模型上限落盘", async () => {
-	await rotation("setBudget", { id: "deepseek-v4.1-flash", budgetTokens: 50000, budgetTurns: 4 });
+await t("setBudget 按复合键落盘（留空 = 不限）", async () => {
+	const g0 = await rotation("get");
+	const key = g0.store.models.find((x) => x.id === "deepseek-v4.1-flash").key;
+	await rotation("setBudget", { key, budgetTokens: 50000, budgetTurns: 4 });
 	const g = await rotation("get");
 	const m = g.store.models.find((x) => x.id === "deepseek-v4.1-flash");
 	assert.equal(m.budgetTokens, 50000);
 	assert.equal(m.budgetTurns, 4);
+	// 留空（空字符串）= 不限 → 归 0
+	await rotation("setBudget", { key, budgetTokens: "", budgetTurns: "" });
+	assert.equal((await rotation("get")).store.models.find((x) => x.id === "deepseek-v4.1-flash").budgetTokens, 0);
+	// 清单里没有的键：报错不炸
+	assert.equal((await rotation("setBudget", { key: "ghost::x", budgetTokens: 1, budgetTurns: 1 })).ok, false);
 });
-await t("toggle 停用后 get 仍列出但 enabled=false", async () => {
-	await rotation("toggle", { id: "deepseek-v4.1-flash", enabled: false });
+await t("toggle 停用按复合键（只动指定供应商那个）", async () => {
+	await rotation("add", { id: "twin", provider: "pa" });
+	await rotation("add", { id: "twin", provider: "pb" });
+	const g0 = await rotation("get");
+	const ka = g0.store.models.find((x) => x.id === "twin" && x.provider === "pa").key;
+	const kb = g0.store.models.find((x) => x.id === "twin" && x.provider === "pb").key;
+	assert.notEqual(ka, kb); // 同名不同供应商：复合键不同
+	await rotation("toggle", { key: ka, enabled: false });
 	const g = await rotation("get");
-	assert.equal(g.store.models.find((x) => x.id === "deepseek-v4.1-flash").enabled, false);
+	assert.equal(g.store.models.find((x) => x.key === ka).enabled, false);
+	assert.equal(g.store.models.find((x) => x.key === kb).enabled, true); // 另一家不受连坐
+	await rotation("remove", { key: ka });
+	await rotation("remove", { key: kb });
 });
-await t("sessionBudget + stopOnHit 落盘", async () => {
+await t("sessionBudget 留空 = 不限 + stopOnHit 落盘", async () => {
 	await rotation("sessionBudget", { tokens: 200000, turns: 40 });
 	await rotation("stopOnHit", { value: false });
-	const g = await rotation("get");
+	let g = await rotation("get");
 	assert.equal(g.store.sessionBudget.tokens, 200000);
 	assert.equal(g.store.stopOnHit, false);
+	// 留空 → 0（不限）
+	await rotation("sessionBudget", { tokens: "", turns: "" });
+	g = await rotation("get");
+	assert.deepEqual(g.store.sessionBudget, { tokens: 0, turns: 0 });
 });
-await t("remove 摘掉", async () => {
-	await rotation("remove", { id: "deepseek-v4.1-flash" });
+await t("get 返回候选按供应商分组（groups）", async () => {
+	const g = await rotation("get");
+	assert.ok(Array.isArray(g.groups), "缺 groups");
+	// 隔离 DSH_HOME 下无真 profile，groups 可为空；真分组数据由 listDshModels 真 profile 用例覆盖
+	assert.ok(Array.isArray(g.groups));
+	for (const grp of g.groups) {
+		assert.ok(typeof grp.provider === "string");
+		for (const m of grp.models) assert.ok(m.key && m.key.includes("::"), "候选缺复合键");
+	}
+	// 去掉已进清单的：候选里不该再有清单内的键
+	const inList = new Set(g.store.models.map((m) => m.key));
+	const dup = g.groups.flatMap((x) => x.models).filter((m) => inList.has(m.key));
+	assert.equal(dup.length, 0, "候选与清单有重复");
+});
+await t("remove 按复合键摘掉", async () => {
+	const g0 = await rotation("get");
+	const key = g0.store.models.find((x) => x.id === "deepseek-v4.1-flash").key;
+	await rotation("remove", { key });
 	const g = await rotation("get");
 	assert.equal(g.store.models.length, 0);
 });
-await t("非法 id 被拒", async () => {
+await t("非法 id/key 被拒", async () => {
 	const r = await rotation("add", { id: "bad\nid" });
 	assert.equal(r.ok, false);
 	const r2 = await rotation("add", { id: "" });
 	assert.equal(r2.ok, false);
+	assert.equal((await rotation("remove", { key: "" })).ok, false);
+	assert.equal((await rotation("setBudget", { key: "bad\nkey", budgetTokens: 1, budgetTurns: 1 })).ok, false);
 });
 await t("未知 action 报错不炸", async () => {
 	const r = await rotation("explode");

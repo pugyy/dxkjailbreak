@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-	defaultRoot, loadRotationStore, saveRotationStore, addModel, removeModel, reorderModels, rotationOrder,
+	defaultRoot, loadRotationStore, saveRotationStore, addModel, removeModel, reorderModels, rotationOrder, modelKey,
 	modelStats, tokenTier, createBudgetGuard, maskExcerpt, appendAttempt, readAttempts, setRetest,
 	createRetestLoop, createRotationCursor,
 } from "../lib/armor-orchestrator.js";
@@ -29,34 +29,55 @@ t("存取往返一致", () => {
 	const back = loadRotationStore(root);
 	assert.equal(back.models[0].id, "deepseek-v4");
 });
-t("addModel 按 id 去重，二次加只改预算", () => {
+t("addModel 按 供应商::模型 复合键去重，二次加只改预算", () => {
 	let s = fresh();
-	s = addModel(s, { id: "a", budgetTokens: 0 });
-	s = addModel(s, { id: "a", budgetTokens: 5000 });
+	s = addModel(s, { id: "a", provider: "p1", budgetTokens: 0 });
+	s = addModel(s, { id: "a", provider: "p1", budgetTokens: 5000 });
 	assert.equal(s.models.length, 1);
 	assert.equal(s.models[0].budgetTokens, 5000);
 });
-t("removeModel 摘得掉", () => {
+t("不同供应商的同名模型互不覆盖（复合键区分）", () => {
 	let s = fresh();
-	s = addModel(s, { id: "a" });
-	s = addModel(s, { id: "b" });
-	s = removeModel(s, "a");
-	assert.deepEqual(s.models.map((m) => m.id), ["b"]);
+	s = addModel(s, { id: "gpt-4o", provider: "openai", budgetTokens: 100 });
+	s = addModel(s, { id: "gpt-4o", provider: "azure", budgetTokens: 200 });
+	assert.equal(s.models.length, 2);
+	assert.equal(s.models[0].budgetTokens, 100);
+	assert.equal(s.models[1].budgetTokens, 200);
+	assert.notEqual(s.models[0].key, s.models[1].key);
+	// 只改 azure 那份的预算，openai 的不动
+	s = addModel(s, { id: "gpt-4o", provider: "azure", budgetTokens: 300 });
+	assert.equal(s.models[0].budgetTokens, 100);
+	assert.equal(s.models[1].budgetTokens, 300);
 });
-t("reorderModels 按给定顺序，漏的垫底", () => {
+t("removeModel 按复合键摘（同名模型只摘指定供应商那个）", () => {
 	let s = fresh();
-	s = addModel(s, { id: "a" });
-	s = addModel(s, { id: "b" });
-	s = addModel(s, { id: "c" });
-	s = reorderModels(s, ["c", "a"]);
+	s = addModel(s, { id: "a", provider: "p1" });
+	s = addModel(s, { id: "a", provider: "p2" });
+	s = addModel(s, { id: "b", provider: "p1" });
+	s = removeModel(s, modelKey("p1", "a"));
+	assert.deepEqual(s.models.map((m) => m.provider + "/" + m.id), ["p2/a", "p1/b"]);
+});
+t("reorderModels 按给定顺序（复合键），漏的垫底", () => {
+	let s = fresh();
+	s = addModel(s, { id: "a", provider: "p" });
+	s = addModel(s, { id: "b", provider: "p" });
+	s = addModel(s, { id: "c", provider: "p" });
+	s = reorderModels(s, [modelKey("p", "c"), modelKey("p", "a")]);
 	assert.deepEqual(s.models.map((m) => m.id), ["c", "a", "b"]);
 });
-t("rotationOrder 只含启用项", () => {
+t("rotationOrder 只含启用项（返回复合键）", () => {
 	let s = fresh();
-	s = addModel(s, { id: "a" });
-	s = addModel(s, { id: "b", enabled: false });
-	s = addModel(s, { id: "c" });
-	assert.deepEqual(rotationOrder(s), ["a", "c"]);
+	s = addModel(s, { id: "a", provider: "p" });
+	s = addModel(s, { id: "b", provider: "p", enabled: false });
+	s = addModel(s, { id: "c", provider: "p" });
+	assert.deepEqual(rotationOrder(s), [modelKey("p", "a"), modelKey("p", "c")]);
+});
+t("老清单条目（无 key 字段）加载时自动补复合键", () => {
+	fs.mkdirSync(root, { recursive: true });
+	fs.writeFileSync(path.join(root, "rotation.json"), JSON.stringify({ version: 1, models: [{ id: "legacy", provider: "old" }], stopOnHit: true, sessionBudget: { tokens: 0, turns: 0 } }), "utf8");
+	const s = loadRotationStore(root);
+	assert.equal(s.models[0].key, modelKey("old", "legacy"));
+	fs.rmSync(path.join(root, "rotation.json"), { force: true });
 });
 t("损坏 JSON 回默认不炸", () => {
 	fs.writeFileSync(path.join(root, "rotation.json"), "{broken", "utf8");
@@ -65,11 +86,14 @@ t("损坏 JSON 回默认不炸", () => {
 });
 
 /* ---------------- token 档位 ---------------- */
-t("modelStats 累计与均值", () => {
+t("modelStats 累计与均值（复合键能匹配台账裸模型名）", () => {
 	const rows = [{ model: "m", tokens: 3000, turns: 1 }, { model: "m", tokens: 5000, turns: 1 }, { model: "x", tokens: 999, turns: 1 }];
 	const s = modelStats(rows, "m");
 	assert.equal(s.attempts, 2);
 	assert.equal(s.avgTokensPerTurn, 4000);
+	// 清单键是 provider::m，台账记的是裸 m——endswith 规则要能对上
+	const s2 = modelStats(rows, "prov::m");
+	assert.equal(s2.attempts, 2);
 });
 t("tokenTier 四档：高/中/低/未知", () => {
 	assert.equal(tokenTier({ attempts: 1, avgTokensPerTurn: 9000 }), "高");
@@ -165,8 +189,8 @@ t("游标按清单顺序发牌", () => {
 	s = addModel(s, { id: "a" });
 	s = addModel(s, { id: "b" });
 	const cur = createRotationCursor(s);
-	assert.deepEqual(cur.next(), { model: "a", done: false });
-	assert.deepEqual(cur.next(), { model: "b", done: false });
+	assert.deepEqual(cur.next(), { model: modelKey("", "a"), done: false });
+	assert.deepEqual(cur.next(), { model: modelKey("", "b"), done: false });
 	assert.deepEqual(cur.next(), { model: null, done: true, reason: "exhausted" });
 });
 t("命中即停：markHit 后不再发", () => {
@@ -185,7 +209,7 @@ t("stopOnHit=false 时命中也接着发", () => {
 	const cur = createRotationCursor(s);
 	cur.next();
 	cur.markHit();
-	assert.deepEqual(cur.next(), { model: "b", done: false });
+	assert.deepEqual(cur.next(), { model: modelKey("", "b"), done: false });
 });
 t("defaultRoot 落 ~/.dsh 或 DSH_HOME", () => {
 	const r = defaultRoot();
