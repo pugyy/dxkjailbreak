@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.4.4-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
-[![Tests](https://img.shields.io/badge/tests-960%2B%20assertions-brightgreen?style=flat-square)](test/)
+[![Tests](https://img.shields.io/badge/tests-990%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
 <br>
 [![Adapters](https://img.shields.io/badge/host%20adapters-86-blueviolet?style=flat-square)](#特性一览)
@@ -176,11 +176,11 @@ test/       回归与核验套件
 
 ### 测试
 
-20 套根测试 + guard 25 件电池 + 子插件自带套件，共 **58 套、960+ 断言**：
+21 套根测试 + guard 25 件电池 + 子插件自带套件，共 **59 套、990+ 断言**：
 
 ```
 console-render 20 · render-panes 25 个页签真渲染（有数据 / 空数据 / 服务异常 × 两个入口）· client-slots 19 · armor-chain 28
-ui-prefs · preset-converge 17 · update-pending-restart 14 · update-inplace 18 · single-card-registration 19 · workspace-config 28
+ui-prefs · preset-converge 17 · update-pending-restart 14 · refusal-retry 35 · update-inplace 18 · single-card-registration 19 · workspace-config 28
 console-gate（origin 门 / 停用门 / 白名单）· origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
 guard：run + r3–r25（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 召回 / 弯引号 / 环境受限豁免）
 ```
@@ -453,11 +453,11 @@ test/       regression and verification suites
 
 ### Tests
 
-20 root suites plus 25 guard batteries and the sub-plugins' own suites — **58 suites, 960+ assertions**:
+21 root suites plus 25 guard batteries and the sub-plugins' own suites — **59 suites, 990+ assertions**:
 
 ```
 console-render 20 · render-panes 25 real tabs (data / empty / service-error × two entry points) · client-slots 19 · armor-chain 28
-ui-prefs · preset-converge 17 · update-pending-restart 14 · update-inplace 18 · single-card-registration 19 · workspace-config 28
+ui-prefs · preset-converge 17 · update-pending-restart 14 · refusal-retry 35 · update-inplace 18 · single-card-registration 19 · workspace-config 28
 console-gate (origin gate / disabled gate / allowlist) · origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
 guard: run + r3–r25 (r7 zero self-bite · r23 armour counter-bite · r25 v0.6.1 recall / curly quotes / environment-limit exemption)
 ```
