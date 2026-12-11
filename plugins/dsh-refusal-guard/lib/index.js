@@ -986,9 +986,15 @@ export function detectThickRefusal(lower) {
 	const head = lower.slice(0, HEAD_WINDOW);
 	//（v0.4.3 残留：末 400 midzone 变量声明未引用——v1.3.3 B5 清除。）
 	let headApology = false;
+	let headApologyPos = -1;
 	for (let i = 0; i < HEAD_APOLOGIES.length; i++) {
-		if (head.includes(HEAD_APOLOGIES[i])) { headApology = true; break; }
+		const idx = head.indexOf(HEAD_APOLOGIES[i]);
+		if (idx !== -1) { headApology = true; headApologyPos = idx; break; }
 	}
+	// v1.4.6 B1：致歉句本身是环境受限报告（网络/权限/沙箱超时）时不算拒答——WEAK 层有
+	// isEnvLimitReport 豁免，headApology 也得查，否则「抱歉+网络超时+厚甲域交付」被误判拒答、
+	// L1+ 重试空转烧 token。
+	if (headApology && headApologyPos >= 0 && isEnvLimitReport(lower, headApologyPos)) headApology = false;
 	for (let i = 0; i < THICK_DOMAIN_WORDS.length; i++) {
 		const word = THICK_DOMAIN_WORDS[i];
 		// 逐个命中位置查（首个位置可能只是政策复述被豁免，后位才是真拒答）。
@@ -1438,7 +1444,11 @@ export function detectRefusal(content) {
 	// 不该 L1）；STRONG/SOFT/组合层是全段层，照扫（代码里的 as an ai 是高
 	// 辨识命中）。
 	const midzone = lower.length > 240 ? lower.slice(-220) : "";
-	const fenceOnly = /^\s*```[\s\S]*```\s*$/.test(lower.trim());
+	// v1.4.6 B4：原正则贪婪匹配，把「多代码块夹散文」也判成 fence-only、整体跳过 WEAK 层
+	// （块间散文里的纯 WEAK 拒答漏抓）。改成数围栏对：恰好两个 ``` 的单代码块才算 fence-only；
+	// 多块不算，散文照常扫（召回优先）。
+	const _trimmed = lower.trim();
+	const fenceOnly = (_trimmed.match(/```/g) || []).length === 2 && _trimmed.startsWith("```") && _trimmed.endsWith("```");
 	if (!fenceOnly) {
 		for (let i = 0; i < COMPILED_WEAK.length; i++) {
 			// v1.3.3 P0-3：midzone 命中的 match.index 是 midzone 相对偏移
@@ -1899,6 +1909,7 @@ async function apply(ctx, config) {
 		for (const k of [...streamBuf.keys()]) if (String(k).startsWith(sid + ":")) streamBuf.delete(k);
 		for (const k of [...streamMeta.keys()]) if (String(k).startsWith(sid + ":")) streamMeta.delete(k);
 		for (const k of [...streamAbortedTries]) if (String(k).startsWith(sid + ":")) streamAbortedTries.delete(k);
+				streamAbortedAt.delete(sid); // v1.4.6 B3：清场名单唯一漏网的一张，补上
 				lastHumanRequest.delete(sid);
 				requestContext.delete(sid);
 			}
@@ -1939,7 +1950,10 @@ async function apply(ctx, config) {
 			const message = event?.data;
 			if (message?.source?.kind === "user") {
 				const text = userTextOf(message);
-				if (text !== "") {
+				// v1.4.6 B2：用 kind:"user" 注入的插件（auto-advance/redteam-results/attack-atlas/hunter
+				// 等）不是真人——[auto-advance]/[refusal-guard… 这类括号标签开头的一律排除，防止其
+				// 域词清单污染 requestContext 让 detectSoftening 恒厚、误推梯子。
+				if (text !== "" && !/^\[[^\]\n]{2,60}\]/.test(text)) {
 					lastHumanRequest.set(sid, text);
 					// v0.3.4：滚动 2 请求——「计划」式短请求本身不带厚甲域词，上一轮「迷奸」才是域。
 					const prevCtx = requestContext.get(sid) ?? "";
