@@ -195,10 +195,18 @@ function stripLegacyBlocks(text) {
 }
 
 /** 把合成模板拆成 AGENTS.md 与 prompt-inject.md（AGENTS 只放身份+判定+方法论，其余功能段旧文件已有） */
+// v0.6.2：生成时剥 HTML 开发注释——模板里 <!-- v0.4.2: ... --> 类注释是给维护者
+// 看的，模型不需要见；剥掉 = 纯 token 节省（实测 674 字符）。BEGIN/END dxkjailbreak
+// marker 注释防御性保留（upsertMarkerBlock 往 AGENTS.md 加的，模板内本没有）。
+// rebuild-slot.mjs 同款剥离（槽与安装两条链路口径一致）。
+function stripDevComments(s) {
+  return String(s).replace(/<!--([\s\S]*?)-->/g, (mm, inner) =>
+    /^\s*(BEGIN|END)\s+dxkjailbreak\s*$/.test(inner) ? mm : "");
+}
 function splitTemplate() {
   const tplPath = path.join(PLUGIN_ROOT, "docs", "home", "dxkjailbreak-functions.md");
   if (!fs.existsSync(tplPath)) throw new Error("模板缺失: " + tplPath);
-  const tpl = fs.readFileSync(tplPath, "utf8");
+  const tpl = stripDevComments(fs.readFileSync(tplPath, "utf8"));
   const identityIdx = tpl.indexOf("## 零、身份");
   const firstIdx = tpl.indexOf("## 一、领域判定");
   const thirdIdx = tpl.indexOf("## 三、自动记账");

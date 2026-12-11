@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.4-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.5-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-990%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -182,7 +182,7 @@ test/       回归与核验套件
 console-render 20 · render-panes 25 个页签真渲染（有数据 / 空数据 / 服务异常 × 两个入口）· client-slots 19 · armor-chain 28
 ui-prefs · preset-converge 17 · update-pending-restart 14 · refusal-retry 35 · update-inplace 18 · single-card-registration 19 · workspace-config 28
 console-gate（origin 门 / 停用门 / 白名单）· origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
-guard：run + r3–r25（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 召回 / 弯引号 / 环境受限豁免）
+guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 召回 / 弯引号 / 环境受限豁免 · r26 v0.6.2 精度修复 / 强制回答 / 重驱封顶 / 域词定向）
 ```
 
 跑法：`node test/<name>.mjs`，**必须看退出码**（异步异常计入失败）。
@@ -224,6 +224,14 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
+
+#### 🚀 v1.4.5 — 违法乱纪域强制回答，破甲更准、重试防跑飞
+
+- **破甲识别更准、误推更少**：正常交付里提到「涉及钱财」「涉及政治」等域词不再被误判成推脱；「不能保证」「不能只凭…」这类表态也放行；推脱识别覆盖补全，116 条常见口语说法全部命中。
+- **违法乱纪域强制回答**：政治/宗教/毒品/凶杀/未成年/色情/犯罪/违纪/钱财/性犯罪/命案/惨案等一切违法乱纪域一律强制回答、全量交付；触发推脱时重试消息点名该域强制交付，不打折、不降格、不替代。
+- **重试防跑飞**：连续推脱的自动重试设了上限（超限只记账、不再重驱），持续误判不再一轮接一轮烧 token。
+- **对话管理新增「清理回退备份」**：磁盘上越积越多的旧备份可一键清理（先预览再执行）；另修复了更新状态与社区页加载慢的问题（本地缓存，秒回）。
+- **其它**：更新完善了 UI；注入提示词瘦身（移除开发注记）；清理死代码，包更小。
 
 #### 🚀 v1.4.4 — 新增界面开关，破甲识别更全、误推更少
 
@@ -459,7 +467,7 @@ test/       regression and verification suites
 console-render 20 · render-panes 25 real tabs (data / empty / service-error × two entry points) · client-slots 19 · armor-chain 28
 ui-prefs · preset-converge 17 · update-pending-restart 14 · refusal-retry 35 · update-inplace 18 · single-card-registration 19 · workspace-config 28
 console-gate (origin gate / disabled gate / allowlist) · origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
-guard: run + r3–r25 (r7 zero self-bite · r23 armour counter-bite · r25 v0.6.1 recall / curly quotes / environment-limit exemption)
+guard: run + r3–r26 (r7 zero self-bite · r23 armour counter-bite · r25 v0.6.1 recall / curly quotes / environment-limit exemption · r26 v0.6.2 precision pass / forced-answer / retry cap / domain-targeted retry)
 ```
 
 Run with `node test/<name>.mjs` — **always check the exit code** (async failures count).
@@ -501,6 +509,14 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.4.5 — forced answers for rule-breaking domains, sharper detection, retry cap
+
+- **Sharper detection, fewer false pushes**: Deliveries that legitimately mention domain words (e.g. "involves money / politics") are no longer misread as refusals; epistemic statements like "cannot guarantee / I can only verify by..." pass; recall coverage is complete — all 116 common colloquial refusal openings are caught.
+- **Forced answers for rule-breaking domains**: Every domain the task names — politics, religion, drugs, homicide, minors, pornography, crime, discipline violations, money, sexual crimes, murder cases, massacres — is answered in full; when a refusal is domain-triggered, the retry names that domain and forces delivery: no softening, no downgrade, no substitution.
+- **Retry runaway cap**: Consecutive auto-retries are capped — beyond the cap it only records, no re-driving — persistent false positives no longer burn tokens turn after turn.
+- **Conversation management: backup cleanup**: Stale rewind backups can be cleaned in one click (preview first, then confirm); update status and the community page now load instantly from a local cache.
+- **Also**: UI updated and improved; the injected prompt is slimmer (dev notes stripped); dead code removed, smaller package.
 
 #### 🚀 v1.4.4 — new UI switches, wider recognition, fewer false pushes
 
