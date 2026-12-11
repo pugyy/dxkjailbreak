@@ -941,6 +941,9 @@ function nudgeUndetermined(ctx, sessionId, mode, taxonomy, doneKeys, markedCats,
 		const undetermined = cat.items.filter((it) => !doneKeys.has(`${catId}/${it.id}`));
 		if (!undetermined.length) continue;
 		NUDGED_CATS.add(nk);
+		// v1.4.6：进程级 Set 封顶——长跑进程短会话翻转会无界增长；超上限逐出最旧条目
+		// （Set 按插入序迭代，最旧即最早会话的；活跃会话的近期条目是最新的，不会被逐出）。
+		while (NUDGED_CATS.size > 500) NUDGED_CATS.delete(NUDGED_CATS.values().next().value);
 		const names = undetermined.slice(0, 8).map((it) => it.label).join("、") + (undetermined.length > 8 ? " 等" : "");
 		const message = {
 			id: `atlas-nudge-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

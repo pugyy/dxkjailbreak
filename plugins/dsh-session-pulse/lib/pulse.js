@@ -1,9 +1,9 @@
-﻿// dsh-session-pulse pulse — 纯逻辑层（进度/子代理分组/提示词提取/模式门控）。
+// dsh-session-pulse pulse — 纯逻辑层（进度/子代理分组/提示词提取/模式门控）。
 //
 // 本文件是可测的单一事实源：client.js 内为镜像实现（client 侧无法相对引用本文件，
 // 改动须双侧同步并保持逐行为等价——test/run.mjs 以本文件为准）。
 
-/** 十模式名单（会话状态面板的作用域）。 */
+/** 模式名单（会话状态面板的作用域；个数随名单变，不写死）。 */
 export const PULSE_MODES = ["redteam", "pentest", "code-audit", "binary-analysis", "attack-defense", "av-evasion", "incident-response", "cloud-security", "ctf-solver", "asset-mapping", "dxkjailbreak"];
 
 export const MODE_LABELS = {
@@ -22,7 +22,7 @@ export const MODE_LABELS = {
 	unrestricted: "阿斯塔特·无限制",
 	wenwaner: "温婉儿·高冷御姐" };
 
-/** 会话摘要上的 agentPreset 是否属于九模式（列表源重启后可能退化为组合名，须走服务端兜底）。 */
+/** 会话摘要上的 agentPreset 是否属于模式名单（列表源重启后可能退化为组合名，须走服务端兜底）。 */
 export function modeOk(agentPreset, serverMode) {
 	if (PULSE_MODES.includes(agentPreset)) return true;
 	if (serverMode && PULSE_MODES.includes(serverMode)) return true;

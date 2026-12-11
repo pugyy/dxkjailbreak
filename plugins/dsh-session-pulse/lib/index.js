@@ -1,4 +1,4 @@
-﻿// dsh-session-pulse — 会话状态面板宿主插件（九模式）。
+// dsh-session-pulse — 会话状态面板宿主插件（作用域见 pulse.js 模式名单）。
 //
 // 服务端极薄：唯一职责是 session.mode 端点——列表源的 agentPreset 在宿主重启后会
 // 退化为组合名，客户端门控拿不准时问一次真相（agents 注册表 → composedPreset，
