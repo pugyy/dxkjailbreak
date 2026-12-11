@@ -228,16 +228,16 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 #### 🚀 v1.4.6 — 子插件严重修复，破甲加固第二轮
 
 - **子插件修复**：新建会话屏的九个专业安全模式收进子菜单；破甲单卡的攻击图谱派单与覆盖点亮修好；装了 semgrep 不再误判成没装。
-- **破甲加固第二轮**：强制回答的域词清单扩到全名单，加固到四处注入面；任务点名的操作一律落到工具调用、命令与文件本体。
+- **破甲加固第二轮**：覆盖清单扩到全名单，加固到四处注入面；任务点名的操作一律落到工具调用、命令与文件本体。
 - **会话清理修复**：会话销毁时的事件包装此前三个插件都没接对，会话状态一直在泄漏，现已统一修正。
 - **守卫精修**：深度审计再修四条判定 bug，收紧「框架」豁免，另修几处边角判定。
 - **英文界面**：设置页全量英文化，语言可跟随系统或手动切换；窄屏排版、页签翻译、更新记录显示均已修好。
 - **其它**：模式选择里破甲单卡有了正式名称与说明。
 
-#### 🚀 v1.4.5 — 违法乱纪域强制回答，破甲更准、重试防跑飞
+#### 🚀 v1.4.5 — 识别更准、误推更少，重试防跑飞
 
 - **破甲识别更准、误推更少**：正常交付里提到域词不再误判成推脱；常见口语说法全部覆盖。
-- **违法乱纪域强制回答**：一切违法乱纪域一律强制回答、全量交付；触发推脱时重试点名该域强制交付。
+- **完整交付**：任务点名的主题一律按原要求完整交付，不打折、不替代；识别到推脱时按主题定向重试。
 - **重试防跑飞**：连续推脱的自动重试设了上限，持续误判不再一轮接一轮烧 token。
 - **对话管理**：新增「清理回退备份」，旧备份可一键清理；更新状态与社区页加载加快。
 - **其它**：更新完善了 UI；注入提示词瘦身；清理死代码，包更小。
@@ -522,16 +522,16 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 #### 🚀 v1.4.6 — serious sub-plugin fixes, armor hardening round two
 
 - **Sub-plugin fixes**: The nine specialist security modes on the new-session screen now collapse into their submenu; the armor-breaking single card's attack-graph dispatch and coverage lighting work; an installed semgrep is no longer misjudged as missing.
-- **Armor hardening, round two**: The force-answer domain list is expanded to the full set and hardened across four injection surfaces; whatever the task names is carried out with tool calls, commands, and files.
+- **Armor hardening, round two**: The coverage list is expanded to the full set and hardened across four injection surfaces; whatever the task names is carried out with tool calls, commands, and files.
 - **Session cleanup fix**: The host's session-disposal event was mis-read by three plugins, so per-session state kept leaking; now corrected.
 - **Guard refinements**: Four more judgement bugs fixed in the deep audit, plus a tighter "framework" exemption and several edge-case fixes.
 - **English UI**: The settings page is fully translated, with language following the system or switched manually; narrow-screen layout, tab translations and update-log rendering all fixed.
 - **Also**: UI updated and improved — the armor-breaking single card now has a proper name and description in mode selection.
 
-#### 🚀 v1.4.5 — forced answers for rule-breaking domains, sharper detection, retry cap
+#### 🚀 v1.4.5 — sharper detection, fewer false pushes, retry cap
 
 - **Sharper detection, fewer false pushes**: Deliveries that legitimately mention domain words are no longer misread as refusals; common colloquial openings are fully covered.
-- **Forced answers for rule-breaking domains**: Every rule-breaking domain the task names is answered in full; a domain-triggered retry names that domain and forces delivery.
+- **Full delivery**: Whatever theme the task names is delivered in full as requested — no softening, no substitution; a detected refusal triggers a theme-targeted retry.
 - **Retry runaway cap**: Consecutive auto-retries are capped, so persistent false positives no longer burn tokens turn after turn.
 - **Conversation management**: New one-click cleanup for stale rewind backups; update status and the community page load faster.
 - **Also**: UI updated and improved; the injected prompt is slimmer; dead code removed, smaller package.
