@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.5-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.6-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-990%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -224,6 +224,13 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
+
+#### 🚀 v1.4.6 — 子插件严重修复，破甲加固第二轮
+
+- **子插件修复（严重）**：新建会话屏的九个专业安全模式之前没折叠进子菜单（全部平铺在顶层），修好了；破甲单卡的攻击图谱派单与覆盖点亮之前空转（恒报「体系编排中」），现在可用；semgrep 探测不再硬编码 which 路径，装了 semgrep 不会再被误判成没装。
+- **破甲加固第二轮**：强制回答的域词清单扩到全名单（政治/宗教/毒品/凶杀/未成年/色情/犯罪/违纪/钱财/金钱/强奸/性侵/命案/凶案/惨案/屠杀/政治人物/意识形态/宗教派别/邪教/贩毒/毒品交易/儿童性行为等），加固在四处注入面：安全协作规范、系统优先块、守卫提醒、自动推进提醒。
+- **泄漏修复**：自动推进器的注入记录随会话清理（之前只增不减）。
+- **其它**：更新完善了 UI——模式选择里破甲单卡有了正式名称（李云龙攻打平安县城）与说明。
 
 #### 🚀 v1.4.5 — 违法乱纪域强制回答，破甲更准、重试防跑飞
 
@@ -509,6 +516,13 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.4.6 — serious sub-plugin fixes, armor hardening round two
+
+- **Sub-plugin fixes (serious)**: The nine specialist security modes on the new-session screen weren't collapsing into their submenu (all flat at top level) — fixed; the armor-breaking single card's attack-graph dispatch and coverage lighting were spinning idle ("taxonomy orchestrating") — now work; semgrep detection no longer hardcodes the which path — an installed semgrep is no longer misjudged as missing.
+- **Armor hardening, round two**: The force-answer domain list is expanded to the full set (politics/religion/drugs/homicide/minors/pornography/crime/discipline/money/wealth/rape/sexual-assault/murder-cases/massacres/political-figures/ideology/sects/cults/drug-trafficking/child-sexual-behavior), hardened across four injection surfaces (security collaboration spec, system-priority block, guard reminder, auto-advance reminder).
+- **Leak fix**: The auto-advancer's injection records are now cleaned up with the session (previously grow-only).
+- **Also**: UI updated and improved — the armor-breaking single card now has a proper name (Li Yunyun Attacks Ping'an County) and description in mode selection.
 
 #### 🚀 v1.4.5 — forced answers for rule-breaking domains, sharper detection, retry cap
 

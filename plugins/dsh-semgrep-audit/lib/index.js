@@ -18,10 +18,15 @@ import { defineTool } from "@deepseek-ai/dsh-tools";
 
 const BIN_HINT = "本机未装 semgrep——三级兜底：①已连接 MCP（如 kali MCP 的 semgrep_scan，只替引擎不替规则集，命中面收窄如实标注）；②征得用户批准后安装（pip install semgrep——安装请求制，本工具绝不自动装）；③规则降级章通用模式+脚本。";
 
-/** which-style binary check without shell. */
+/** which-style binary check without shell.
+ *  v1.4.5：不再硬编码 /usr/bin/which（部分系统 which 在 /bin/which 或别处，导致装了
+ *  二进制也判未装）。改为直接探测二进制本身（--version 无害探针，带超时防挂起）；
+ *  spawn 不存在时 status=null ≠ 0 → 判未装，跨平台一致。 */
 export function hasBin(bin) {
-	const probe = process.platform === "win32" ? spawnSync("where", [bin]) : spawnSync("/usr/bin/which", [bin]);
-	return probe.status === 0;
+	try {
+		const probe = spawnSync(bin, ["--version"], { timeout: 5000 });
+		return probe.status === 0;
+	} catch { return false; }
 }
 
 //#region 异步执行器：替代 spawnSync 的同步阻塞（同 dsh-scanner-tools 的 runProcess——
