@@ -2110,7 +2110,7 @@ async function apply(ctx, config) {
 			const frame = payload?.frame;
 			if (!frame) return;
 			const attemptId = String(frame.attemptId ?? "");
-			if (frame.type === "end" || frame.type === "abandoned") { streamBuf.delete(attemptId); return; }
+			if (frame.type === "end" || frame.type === "abandoned") { streamBuf.delete(attemptId); streamMeta.delete(attemptId); streamAbortedTries.delete(attemptId); return; }
 			if (frame.type !== "chunk") return;
 			const chunk = frame.chunk ?? {};
 			// 宿主真实形状（独立审计实测 pi-ai）：{ type: "text_delta"|"thinking_delta", delta: "字符串" }。

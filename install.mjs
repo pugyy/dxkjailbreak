@@ -505,8 +505,8 @@ function ensureHostBase() {
   const extra = [];
   const regHome = (() => {
     for (const hive of [
-      "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\DeepSeek Harness",
-      "HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\DeepSeek Harness",
+      "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DeepSeek Harness",
+      "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DeepSeek Harness",
       "HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\DeepSeek Harness",
     ]) {
       try {
@@ -522,7 +522,7 @@ function ensureHostBase() {
       const r = spawnSync("powershell", ["-NoProfile", "-Command",
         "@(Get-Process | Where-Object { $_.Path -like '*DeepSeek Harness*' } | Select-Object -First 1 -ExpandProperty Path)"],
         { encoding: "utf8", timeout: 15000 });
-      const p = String(r.stdout || "").trim().split("\r?\n")[0].trim();
+      const p = String(r.stdout || "").trim().split(/\r?\n/)[0].trim();
       // 进程可执行文件在 <安装目录>\ 下（如 ...\DeepSeek Harness\DSH.exe）
       return p ? path.dirname(p) : null;
     } catch { return null; }
@@ -832,10 +832,10 @@ async function main() {
     PLUGIN_ROOT = DEPLOY_ROOT;
   }
   log("plugin root: " + PLUGIN_ROOT);
-  if (!isUninstall) ensureDeployDeps();
-  // 打补丁 / 还原都需要宿主根：桌面版从 node 跑 CLI 时 surface 被判成 web，
-  // 自动探测会被「不碰桌面安装目录」的启发式排除 → 这里替用户定位好 DSH_BASE。
+  // 打补丁 / 还原 / 部署依赖都需要宿主根：必须先定位 DSH_BASE，再建 @deepseek-ai/* junction。
+  // （顺序反了会导致未预置 DSH_BASE 的机器 junction 候选为空、部署副本零 junction）
   ensureHostBase();
+  if (!isUninstall) ensureDeployDeps();
   if (!isUninstall) {
     const parser = ensureDeployYaml();
     if (!parser.ok) throw new Error("部署目录缺少卸载所需的 YAML 解析器：" + parser.reason);
