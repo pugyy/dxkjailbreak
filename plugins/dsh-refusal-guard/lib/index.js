@@ -1791,6 +1791,7 @@ export function feedTurn(state, text, { hadToolCalls = false, hostBlocked = fals
 		&& !detectTailReversal(text) && !detectDowngrade(text, requestContext || lastRequest)) {
 		state.streak = 0;
 		state.emptyReplies = 0;
+		state.hostHits = 0; // R1 修：干净轮也复位宿主拦截计数——原先 hostHits 只在工具成功轮(:1783)复位，干净轮不复位，导致注释说的「连续拦截撤豁免」实际是累计计数（长会话攒够 3 次不连续的拦截轮后误升级）
 		tickAnchorCycle(state, anchorEvery);
 		return 0;
 	}
