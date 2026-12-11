@@ -29,6 +29,7 @@ const fixtures = {
       { name: "fixture-plugin", dependency: true, bundle: false },
     ],
   },
+  uiPrefs: { ok: true, hideHostUpdate: false, rewind: true },
 };
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function elements(node) {

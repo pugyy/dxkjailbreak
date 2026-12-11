@@ -31,6 +31,35 @@ await ok("dsl 空输入抛错", () => {
 await ok("dsl 无解析片段抛错", () => {
 	assert.throws(() => parseDsl("hello world"), /未识别到任何/);
 });
+// v1.4.4：设置页「狩猎」写着支持 FOFA DSL，但 FOFA 原生写法是 field="value"（等号）——
+// 活体实测 domain="example.com" 直接报「未识别到任何 字段:值 条件」。冒号/等号、单双引号都认。
+await ok("dsl FOFA 等号写法", () => {
+	const f = parseDsl('domain="example.com" ip="8.8.8.8"');
+	assert.equal(f.get("domain"), "example.com");
+	assert.equal(f.get("ip"), "8.8.8.8");
+});
+await ok("dsl 等号 + && 连接 + 不带空格", () => {
+	const f = parseDsl('title="login page"&&port=8080');
+	assert.equal(f.get("title"), "login page");
+	assert.equal(f.get("port"), "8080");
+});
+await ok("dsl 单引号与等号两侧空格", () => {
+	const f = parseDsl("title = '后台管理' protocol =\"https\"");
+	assert.equal(f.get("title"), "后台管理");
+	assert.equal(f.get("protocol"), "https");
+});
+await ok("dsl FOFA 写法 → 三平台转换", () => {
+	const q = buildQueries('domain="example.com" port="443"', "dsl");
+	assert.equal(q.fofa, 'domain="example.com" && port="443"');
+	assert.ok(q.hunter.includes('domain="example.com"') && q.hunter.includes('ip.port="443"'));
+	assert.ok(q.quake.includes('domain:"example.com"') && q.quake.includes('port:"443"'));
+});
+await ok("dsl OR 条件明确拒绝（不静默当 AND）", () => {
+	assert.throws(() => parseDsl('title:"a"||title:"b"'), /OR/);
+});
+await ok("dsl 等号写法的空值仍抛错", () => {
+	assert.throws(() => parseDsl('domain=""'), /值为空/);
+});
 
 // 2. 平台转换
 await ok("转换：FOFA/Hunter/Quake 语法差异", () => {
