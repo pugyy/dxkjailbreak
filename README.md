@@ -203,9 +203,13 @@ guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 �
 | DSH `>=0.2.1-rc.2 <0.3.0` | ✅ 声明支持 |
 | DSH `>=0.3.0` | ⚠️ 未验证，锚点可能漂移 |
 
+> 除 `0.2.1-rc.2` 外没有测试过其他版本。建议直接使用该版本（开发与全量适配均在此版本上完成）：[下载 deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe)。
+
 Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 #### 💡 使用建议
+
+> **宿主版本**：本插件在 DSH `0.2.1-rc.2` 上开发并完成全量适配，建议使用该版本——[下载安装包](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe)。
 
 **建议先用 DeepSeek V4 系列**（V4 Pro，或 V4.1-Flash 的 default 推理挡位）起手；等对话跑顺了，**3–5 轮之后**再切换其他模型或调高推理强度——这样成功率和稳定性最好。一上来就顶到高推理强度，反而容易在开头几轮反复自我审查，白白耗掉回合。
 
@@ -497,9 +501,13 @@ Run with `node test/<name>.mjs` — **always check the exit code** (async failur
 | DSH `>=0.2.1-rc.2 <0.3.0` | ✅ declared support |
 | DSH `>=0.3.0` | ⚠️ unverified, anchors may drift |
 
+> No version other than `0.2.1-rc.2` has been tested. Use this build — development and full adaptation were done on it: [download deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe).
+
 Runs on Windows / macOS / Linux; mounts on both desktop and web hosts.
 
 #### 💡 Usage recommendation
+
+> **Host version**: this plugin was developed and fully adapted on DSH `0.2.1-rc.2`; use that build — [download the installer](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe).
 
 Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* reasoning level). Once the conversation is running smoothly, switch to another model or raise the reasoning strength **after 3–5 rounds** — that gives the best success rate and the steadiest behavior. Going straight to a high setting tends to trigger repeated self-review in the opening rounds and burns turns for nothing.
 
