@@ -24,7 +24,7 @@ async function callApi(api, method, args) {
     // ② 否则走本机同源 HTTP（设置页的标准通道）。
     //    服务端有同源栅栏（Origin / Sec-Fetch-Site 校验），跨站页面调不动。
     const readOnly = method === "status" || method === "patches" || method === "audit" || method === "checkPluginUpdate" || method === "releaseHistory"
-      || method === "uiPrefs";
+      || (method === "uiPrefs" && args?.[0] !== "set");
     const response = await fetch("/dxkjailbreak/console", {
       method: "POST",
       credentials: "same-origin",
@@ -161,14 +161,38 @@ function installUiPrefs(api) {
 }
 
 // ── DOM 小工具 ──────────────────────────────────────────────
-// v1.4.6: English UI — language detection + translation resolver.
-// Auto: navigator.language (zh* → Chinese, else → English); manual override via localStorage "dxk-ui-lang" (zh/en).
-function uiLang() {
-  try { const p = localStorage.getItem("dxk-ui-lang"); if (p === "zh" || p === "en") return p; } catch {}
-  // navigator 在浏览器里有、node VM / 测试桩里没有——加守护，取不到默认中文（产品主语言）。
-  try { if (typeof navigator !== "undefined" && navigator.language) return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en"; } catch {}
-  return "zh";
+const UI_LANGUAGE_KEY = "dxk-ui-lang";
+const UI_LANGUAGE_CHOICES = [
+  ["auto", "跟随系统"],
+  ["zh", "简体中文"],
+  ["en", "English"],
+];
+let windowLanguageMode;
+
+function uiLanguageMode() {
+  if (windowLanguageMode !== undefined) return windowLanguageMode;
+  try {
+    const value = localStorage.getItem(UI_LANGUAGE_KEY);
+    if (value === "zh" || value === "en") return value;
+  } catch { /* System language remains available without storage. */ }
+  return "auto";
 }
+
+function uiLang() {
+  const mode = uiLanguageMode();
+  if (mode !== "auto") return mode;
+  return typeof navigator !== "undefined" && navigator.language && !/^zh/i.test(navigator.language) ? "en" : "zh";
+}
+
+function setUiLanguageMode(mode) {
+  windowLanguageMode = mode;
+  try {
+    if (mode === "auto") localStorage.removeItem(UI_LANGUAGE_KEY);
+    else localStorage.setItem(UI_LANGUAGE_KEY, mode);
+    windowLanguageMode = undefined;
+  } catch { /* Keep the choice for this window when storage is unavailable. */ }
+}
+
 const EN_MAP = {};
 Object.assign(EN_MAP, {
   "控制台请求失败（HTTP": "Console request failed (HTTP", "请求超时，请重试。": "Request timed out, please retry.",
@@ -176,7 +200,7 @@ Object.assign(EN_MAP, {
   "正在校验更新文件…": "Verifying update file…", "正在准备重启…": "Preparing to restart…", "操作失败：": "Operation failed: ",
   "已打": "Applied", "待打": "Pending", "失配": "Mismatch", "部分命中": "Partial match", "已漂移": "Drifted", "未命中": "No match",
   "未定位": "Not located", "目标缺失": "Target missing", "不适用": "N/A", "跳过": "Skipped", "已禁用": "Disabled", "关闭": "Off",
-  "无需": "Not needed", "未知": "Unknown", "（暂无数据）": "(No data)", "检查更新": "Check for updates", "正在检查…": "Checking…",
+  "无需": "Not needed", "未知": "Unknown", "（暂无数据）": "(No data)", "检查更新": "Check updates", "正在检查…": "Checking…",
   "检查失败：": "Check failed: ", "未收到有效的版本信息。": "No valid version info received.", "GitHub 暂无正式发行版本。": "No official release on GitHub yet.",
   "已是最新版（": "Already up to date (", "本地版本高于 GitHub 正式版（": "Local version higher than GitHub release (", "已是该版本": "Already on this version",
   "已安装 v": "Installed v", "，重启 DSH 后生效。": ", takes effect after restarting DSH.", "安装更新": "Install update", "正在安装…": "Installing…",
@@ -317,6 +341,17 @@ Object.assign(EN_MAP, {
   "在用隧道": "Active tunnels", "战功": "Merit", "最近突破口": "Recent breakthrough", "进攻路线": "Attack route", "目标": "Objective",
   "完整配置在「设置 → dxkjailbreak」；这里只看战况。": "Full config is in 'Settings → dxkjailbreak'; this view shows battle status only.",
 });
+Object.assign(EN_MAP, {
+  "跟随系统": "System",
+  "界面语言": "Interface language",
+  "请等待当前操作完成，再切换语言。": "Wait for the current operation to finish before switching languages.",
+  "切换语言会重新加载此设置页，未保存的编辑将丢失。继续吗？": "Switching languages refreshes these settings and discards unsaved edits. Continue?",
+  "控制台分组": "Console sections",
+  "控制台页签": "Console tabs",
+  "控制台导航": "Console navigation"
+});
+Object.assign(EN_MAP, {"军械整备": "Settings", "作战沙盘": "Operations", "附属": "Extras", "对话": "Conversations"});
+Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface"});
 function T(str) {
   if (typeof str !== "string" || uiLang() !== "en") return str;
   return Object.prototype.hasOwnProperty.call(EN_MAP, str) ? EN_MAP[str] : str;
@@ -326,6 +361,7 @@ function el(tag, props = {}, children = []) {
   for (const [k, v] of Object.entries(props)) {
     if (k === "text") node.textContent = T(v);
     else if (k === "className") node.className = v;
+    else if (typeof v === "string" && (k === "title" || k === "placeholder" || k === "aria-label")) node.setAttribute(k, T(v));
     else if (k === "style") node.setAttribute("style", v);
     else if (k === "onclick" && tag === "button" && typeof v === "function") {
       node.addEventListener("click", async (event) => {
@@ -540,14 +576,11 @@ function consoleStyles() {
     .dxkjailbreak-console .dxk-author > span { opacity:.82 }
     .dxkjailbreak-console .dxk-author a { color:inherit;text-underline-offset:3px;overflow-wrap:anywhere }
     .dxkjailbreak-console .dxk-header-actions {
-      grid-area:actions;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-      grid-template-areas:"check star";gap:8px
+      grid-area:actions;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;min-width:0
     }
-    .dxkjailbreak-console .dxk-header-actions > .dxk-update { grid-area:check }
-    .dxkjailbreak-console .dxk-header-actions > .dxk-star { grid-area:star }
     .dxkjailbreak-console .dxk-header-actions :is(.dxk-star,.dxk-update) {
       box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
-      min-width:108px;min-height:34px;gap:6px;padding:4px 10px;border-radius:999px;
+      min-height:34px;gap:6px;padding:4px 10px;border-radius:999px;
       color:inherit;font:inherit;font-weight:650;text-decoration:none;white-space:nowrap
     }
     .dxkjailbreak-console .dxk-star { border:1px solid var(--dxk-accent);background:var(--dxk-tint) }
@@ -561,6 +594,16 @@ function consoleStyles() {
       border-radius:999px;padding:4px 8px;font:11px ui-monospace,Consolas,monospace;white-space:nowrap;cursor:pointer
     }
     .dxkjailbreak-console .dxk-version:hover { border-color:var(--dxk-accent);background:var(--dxk-tint) }
+    .dxkjailbreak-console .dxk-lang {
+      box-sizing:border-box;min-height:34px;max-width:116px;padding:2px 6px 2px 9px;
+      border:1px solid var(--dxk-line);border-radius:999px;background:var(--dxk-surface);
+      color:inherit;color-scheme:inherit;font:inherit;line-height:1.25;cursor:pointer
+    }
+    [data-ds-dark-theme] .dxkjailbreak-console .dxk-lang { color-scheme:dark }
+    .dxkjailbreak-console .dxk-lang option {
+      color:light-dark(#1d1e26,#f2f3f7);background:light-dark(#fff,#25262c)
+    }
+    .dxkjailbreak-console .dxk-lang:hover { border-color:var(--dxk-accent);background:var(--dxk-tint) }
     .dxkjailbreak-console .dxk-history {
       box-sizing:border-box;width:min(480px,calc(100% - 24px));max-height:calc(100% - 32px);overflow:auto;
       padding:16px;border:1px solid var(--dxk-line);border-radius:16px;background:Canvas;color:CanvasText;
@@ -700,16 +743,24 @@ function consoleStyles() {
       .dxkjailbreak-console .dxk-nav button { text-align:start }
       .dxkjailbreak-console .dxk-nav[role=tablist] button[aria-selected=true] { box-shadow:inset 2px 0 var(--dxk-accent) }
     }
-    @container (max-width:520px) {
-      .dxkjailbreak-console .dxk-panel { padding:13px }
+    @container (max-width:640px) {
+      .dxkjailbreak-console .dxk-header { padding:9px 10px;column-gap:8px }
+      .dxkjailbreak-console .dxk-brand-mark { width:40px;height:40px }
+      .dxkjailbreak-console .dxk-brand-title { column-gap:6px }
+      .dxkjailbreak-console .dxk-header h2 { font-size:19px }
+      .dxkjailbreak-console .dxk-version { padding-inline:6px }
+      .dxkjailbreak-console .dxk-header-actions :is(.dxk-star,.dxk-update) { padding-inline:8px }
+    }
+    @container (max-width:488px) {
       .dxkjailbreak-console .dxk-header {
         grid-template-columns:auto minmax(0,1fr);
-        grid-template-areas:"mark title" "mark author" "actions actions";padding:10px 12px
+        grid-template-areas:"mark title" "mark author" "actions actions"
       }
-      .dxkjailbreak-console .dxk-header-actions { justify-self:start;margin-top:4px }
+      .dxkjailbreak-console .dxk-header-actions { justify-content:flex-start;margin-top:4px }
       .dxkjailbreak-console :is(.dxk-update-status,.dxk-update-actions) { grid-column:1/-1 }
-      .dxkjailbreak-console .dxk-brand-mark { width:42px;height:42px }
-      .dxkjailbreak-console .dxk-header h2 { font-size:19px }
+    }
+    @container (max-width:520px) {
+      .dxkjailbreak-console .dxk-panel { padding:13px }
       .dxkjailbreak-console .dxk-session-list table,
       .dxkjailbreak-console .dxk-session-list tbody { display:block;width:100% }
       .dxkjailbreak-console .dxk-session-list thead {
@@ -892,11 +943,12 @@ function renderReleaseHistory(api, version, panelId) {
         status.textContent = result?.error || T("暂时无法读取更新记录。请关闭后重试。");
         return;
       }
-      status.textContent = result.versions.length ? "" : T("暂无更新记录。");
-      list.replaceChildren(...result.versions.map(({ version, notes }, index) =>
+      const versions = result.versions.filter(entry => typeof entry?.version === "string" && /^\d+\.\d+\.\d+$/.test(entry.version));
+      status.textContent = versions.length ? "" : T("暂无更新记录。");
+      list.replaceChildren(...versions.map(({ version, notes }, index) =>
         el("details", { className: "dxk-history-entry", open: index === 0 }, [
           el("summary", { text: "v" + version }),
-          el("div", { className: "dxk-history-notes", text: notes }),
+          el("div", { className: "dxk-history-notes", text: typeof notes === "string" ? notes : "" }),
         ])
       ));
     } finally {
@@ -922,11 +974,17 @@ function renderReleaseHistory(api, version, panelId) {
 }
 
 function renderConsole(api) {
+  const root = el("div", { className: "dxkjailbreak-console", style: "font-size:12px;line-height:1.6" });
+  drawConsole(api, root);
+  return root;
+}
+
+function drawConsole(api, root, selection) {
   // 不在这里拦「宿主有没有注入服务对象」：callApi 有同源 HTTP 回退，
   // 挂载点传的是 {}（宿主并不注入控制台服务）。早拦会让整个设置页只剩一行错误、
   // 一个请求都不发（DS 复测：HTTP 请求数 0）。
   const panelId = "dxk-panel-" + ++nextPanelId;
-  const root = el("div", { className: "dxkjailbreak-console", style: "font-size:12px;line-height:1.6" });
+  root.setAttribute("lang", uiLang() === "en" ? "en" : "zh-CN");
   const errBar = el("div", { role: "alert", hidden: true, style: "margin:6px 0;padding:6px 10px;border-radius:6px;background:rgba(208,80,80,.12);border:1px solid rgba(208,80,80,.5);color:#d05050" });
   const busy = el("div", { className: "dxk-busy", role: "status", style: "display:none;margin:4px 0;font-size:11px;opacity:.7" , text: "处理中…" });
 
@@ -960,33 +1018,41 @@ function renderConsole(api) {
   updateButton.className = "dxk-update";
   updateStatus.className = "dxk-update-status";
   if (updateActions) updateActions.className = "dxk-update-actions";
+  const mode = uiLanguageMode();
+  const language = el("select", { className: "dxk-lang", "aria-label": "界面语言", title: "界面语言" },
+    UI_LANGUAGE_CHOICES.map(([value, text]) => el("option", { value, text })));
+  language.value = mode;
+  language.addEventListener("change", () => {
+    const next = language.value;
+    if (next === mode || !UI_LANGUAGE_CHOICES.some(([value]) => value === next)) return;
+    if (pending > 0) {
+      language.value = mode;
+      showError(T("请等待当前操作完成，再切换语言。"));
+      return;
+    }
+    if (hasTextEdits && !window.confirm?.(T("切换语言会重新加载此设置页，未保存的编辑将丢失。继续吗？"))) {
+      language.value = mode;
+      return;
+    }
+    setUiLanguageMode(next);
+    root.__dxkDispose?.();
+    root.replaceChildren();
+    drawConsole(api, root, { group: curGroup, tab: curTab });
+    root.querySelector?.(".dxk-lang")?.focus();
+  });
   const header = el("header", { className: "dxk-header" }, [
     el("img", { className: "dxk-brand-mark", src: "/dxkjailbreak/brand.png", alt: "", width: 44, height: 44 }),
     el("div", { className: "dxk-brand-title" }, [el("h2", { text: "dxkjailbreak" }), versionLine]),
     el("div", { className: "dxk-header-actions" }, [
+      language,
       updateButton,
-      el("button", {
-        className: "dxk-lang",
-        "aria-label": "切换界面语言 / Switch language",
-        title: "Auto → 中文 → English",
-        style: "margin-left:6px",
-        onclick: async () => {
-          const order = ["auto", "zh", "en"];
-          let cur = "auto";
-          try { const p = localStorage.getItem("dxk-ui-lang"); if (p === "zh" || p === "en") cur = p; } catch {}
-          const next = order[(order.indexOf(cur) + 1) % order.length];
-          try { if (next === "auto") localStorage.removeItem("dxk-ui-lang"); else localStorage.setItem("dxk-ui-lang", next); } catch {}
-          location.reload();
-        },
-        text: "🌐 " + (() => { try { const p = localStorage.getItem("dxk-ui-lang"); return p === "zh" ? "中文" : p === "en" ? "EN" : "Auto"; } catch { return "Auto"; } })(),
-      }),
       el("a", {
         className: "dxk-star",
         href: "https://github.com/pugyy/dxkjailbreak",
         target: "_blank",
         rel: "noopener noreferrer",
         "aria-label": "在 GitHub 上为项目点 Star",
-      }, [el("span", { "aria-hidden": "true", text: "★" }), "给项目点 Star"]),
+      }, [el("span", { "aria-hidden": "true", text: "★" }), T("给项目点 Star")]),
     ]),
     el("div", { className: "dxk-author" }, [
       el("span", { text: "by dxk" }),
@@ -1855,7 +1921,7 @@ function renderConsole(api) {
     const cards = el("div", { className: "dxk-session-summary" });
     const message = el("p", { role: "status", className: "dxk-session-message", text: "正在读取会话…" });
     const count = el("span", { className: "dxk-result-count", role: "status" });
-    const search = el("input", { type: "search", "aria-label": "筛选对话", placeholder: "按会话 ID 或工作区筛选", style: C.input });
+    const search = el("input", { type: "search", "aria-label": "筛选对话", placeholder: "按会话 ID 或工作区筛选" });
     const sort = el("select", { "aria-label": "排序方式" }, [
       el("option", { value: "recent", text: "最近更新" }),
       el("option", { value: "oldest", text: "最早更新" }),
@@ -2254,11 +2320,18 @@ function renderConsole(api) {
   const groupBar = el("div", { className: "dxk-nav", role: "group", "aria-label": "控制台分组" });
   const bar = el("div", { className: "dxk-nav", role: "tablist", "aria-label": "控制台页签" });
   const body = el("div", { id: panelId, className: "dxk-panel", role: "tabpanel", tabindex: "0" });
+  let hasTextEdits = false;
+  body.addEventListener("input", event => {
+    const field = event.target;
+    if (field?.matches?.('textarea, input:not([type]), input:is([type=text],[type=password],[type=url],[type=email],[type=number],[type=tel])')) {
+      hasTextEdits = true;
+    }
+  });
   let curGroup = "军械整备";
   let curTab = "状态";
   const saveTabChoice = () => { try { if (typeof localStorage !== "undefined") localStorage.setItem("dxkjailbreak:tab", JSON.stringify({ group: curGroup, tab: curTab })); } catch { /* 隐私模式/配额：不记忆就是了 */ } };
   try {
-    const saved = typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem("dxkjailbreak:tab") || "null") : null;
+    const saved = selection || (typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem("dxkjailbreak:tab") || "null") : null);
     if (saved && Object.hasOwn(GROUPS, saved.group) && Object.hasOwn(GROUPS[saved.group], saved.tab)) { curGroup = saved.group; curTab = saved.tab; }
   } catch { /* 记忆坏了回默认 */ }
   let currentPane = null;
@@ -2268,6 +2341,7 @@ function renderConsole(api) {
      。 */
   const swapPane = (make) => {
     paneVersion++;
+    hasTextEdits = false;
     showError("");
     try {
       if (currentPane && typeof currentPane.__dxkDispose === "function") currentPane.__dxkDispose();
