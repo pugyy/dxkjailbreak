@@ -227,8 +227,6 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 ### 🏆 特别鸣谢
 
-感谢以下支持者——这个项目能一直更新下去，靠的就是这些具体的支持：
-
 - **BaiYangJove**
 
 （按支持时间排序，持续更新）
@@ -532,8 +530,6 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 **Leave your name when donating** (just put it in the transfer memo) and you'll be credited by name in the acknowledgements of a future release. **Thank you to everyone who supports this project** — these concrete contributions are what keep it shipping. All donations go into maintenance, testing and documentation.
 
 ### 🏆 Special thanks
-
-Thanks to the supporters below — these concrete contributions are what keep this project shipping:
 
 - **BaiYangJove**
 
