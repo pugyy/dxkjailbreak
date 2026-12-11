@@ -360,7 +360,7 @@ Object.assign(EN_MAP, {
   "暂无模型。从下方 DSH 已配置模型里勾选添加，或手动输入 id。": "No models yet. Add from the DSH-configured models below, or enter an id manually.",
   "档位": "Tier", "战绩": "Record", "次尝试": "attempts", "移除": "Remove", "存": "Save",
   "DSH 已配置模型（勾选加入清单）": "DSH-configured models (add to list)", "解析不到配置？手动输入 id 一样能加。": "Config not parsed? Enter an id manually instead.",
-  "添加": "Add", "手动添加": "Add manually", "模型 id": "Model id", "操作失败：": "Operation failed: ", "读取失败：": "Read failed: ",
+  "添加": "Add", "操作失败：": "Operation failed: ", "读取失败：": "Read failed: ",
   "高": "High", "中": "Medium", "低": "Low", "未知": "Unknown",
   "导出 JSON": "Export JSON", "导出 MD": "Export MD", "复验通过": "retest passed", "待复验": "retest pending", "成功率前三": "top success rate",
   "留空 = 不限": "leave blank = unlimited", "不限": "unlimited",
