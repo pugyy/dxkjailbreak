@@ -1,4 +1,4 @@
-﻿// dsh-redteam-results — 会话隔离的 redteam 成果登记（九模式）宿主插件。
+// dsh-redteam-results — 会话隔离的 redteam 成果登记（九模式）宿主插件。
 //
 // 三件事：
 //   1) 模型侧工具：redteam_finding_register / update / delete——执行时从 exec.agent
@@ -302,7 +302,7 @@ function apply(ctx) {
 			severity: { type: "string", enum: SEVERITIES, description: "等级（漏洞型模式必填；免杀/CTF/二进制等产物型模式不展示等级，可省略默认 medium，分类标签走 type）" },
 			target: { type: "string", required: true, description: "地址/目标/位置" },
 			summary: { type: "string", required: true, description: "一句话简介" },
-			type: { type: "string", description: "分类标签（按模式本体词表：渗透=漏洞类可含 CWE；代审=RCE 主线（任意上传RCE/未授权RCE/组合RCE/硬编码前端绕过/zip自解压RCE/深度反序列化/溢出RCE/其他）或漏洞类可含 CWE；攻防=战果类型：入口点/数据读取成果/凭据·密码本/哈希集(hash map)/横向立足点/域控成果/Webshell 部署/持久化项/内网资产/检测gap；免杀=交付物语言/形态如 jsp/aspx/powershell/nim/加载器/内存马；CTF=题目模块（web/pwn/reverse/crypto/misc/forensics/ai-ml/osint/malware/mobile/ad-domain/cloud/supply——与图谱自动点亮对齐；难度写入标题或 summary）；应急=链节点类型（入口点/执行/持久化/横向/数据外传/影响/处置清理/其他——与图谱自动点亮对齐；自然事件词如 webshell/勒索病毒/横向移动亦可点亮）；二进制=产物类型（脱壳还原二进制/反编译源码/提取配置/提取密钥(Key)/C2 配置/提取载荷/修复样本/脚本工具/IOC 集/YARA 规则——type 与图谱自动点亮对齐）；云安全=路径类型（凭证泄露利用/元数据服务/对象存储/云数据库/权限提升/容器逃逸/K8s 集群/Serverless/CI-CD/横向/持久化/其他——与图谱自动点亮对齐）；其余=各模式类型词表）" },
+			type: { type: "string", description: "分类标签（按模式本体词表，与图谱自动点亮对齐；全词表见 shared/refs/finding-fields.md：渗透=漏洞类可含 CWE；代审=RCE 主线（任意上传RCE/未授权RCE/组合RCE/硬编码前端绕过/zip自解压RCE/深度反序列化/溢出RCE/其他）或漏洞类可含 CWE；攻防=战果类型（入口点/数据读取成果/凭据·密码本/哈希集/横向立足点/域控成果/Webshell 部署/持久化项/内网资产/检测gap）；免杀=交付物语言/形态（jsp/aspx/powershell/nim/加载器/内存马）；CTF=题目模块（web/pwn/reverse/crypto/misc/forensics/ai-ml/osint/malware/mobile/ad-domain/cloud/supply，难度写入标题或 summary）；应急=链节点类型（入口点/执行/持久化/横向/数据外传/影响/处置清理/其他，自然事件词如 webshell/勒索病毒/横向移动亦可点亮）；二进制=产物类型（脱壳还原二进制/反编译源码/提取配置/提取密钥/C2 配置/提取载荷/修复样本/脚本工具/IOC 集/YARA 规则）；云安全=路径类型（凭证泄露利用/元数据服务/对象存储/云数据库/权限提升/容器逃逸/K8s 集群/Serverless/CI-CD/横向/持久化/其他））" },
 			description: { type: "string", description: "描述（影响与成因）" },
 			poc: { type: "string", description: "测试过程+完整EXP：复杂=exp/<id>.py 脚本；简单=可直接复现的请求/命令" },
 			chain: { type: "string", description: "调用链 entry→sink（审计双链之一，每行一链）" },
@@ -360,7 +360,7 @@ function apply(ctx) {
 		description: "按 id 更新一条 finding：状态流转（verified/false-positive/fixed）、字段修订、verifyNote 记复核结论、retestNote 记复测结论。语义全集见 shared/refs/finding-fields.md。",
 		parameters: {
 			id: { type: "string", required: true, description: "finding id（如 pentest-3）" },
-			status: { type: "string", enum: ALL_STATUSES, description: "新状态（按模式子集：漏洞型=pending/code-reviewed/verified/false-positive/fixed，verified=验证成功且可再复现，fixed=仅限此前已验证后修复复测不成功；免杀=pending 在验/verified 过检/detected 被检出；CTF=pending 未解/stuck 卡点/verified 已解；二进制=pending 分析中/suspect 疑似/verified 已定论）" },
+			status: { type: "string", enum: ALL_STATUSES, description: "新状态（按模式子集：漏洞型=pending/code-reviewed/verified/false-positive/fixed；免杀=pending/verified/detected；CTF=pending/stuck/verified；二进制=pending/suspect/verified——verified=验证成功且可再复现，fixed 仅限此前已验证后修复复测不成功）" },
 			verifyNote: { type: "string", description: "复核注记（结论+依据，简短）" },
 			severity: { type: "string", enum: SEVERITIES },
 			title: { type: "string" },

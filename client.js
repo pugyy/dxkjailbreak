@@ -22,6 +22,9 @@ function DomBridge(props) {
   return React.createElement("div", { ref: ref, className: props.className || "dxkjailbreak-host" });
 }
 // 设置控制台渲染实现（由 client.js 通过 settings.section 槽位挂载）。
+// /client.settings.js HTTP 路由（该 URL 在运行时返回 503 属正常；测试套件直接读盘
+// 断言本文件）。改设置页只改本文件，然后跑 sync-client.mjs 重新生成 client.js——
+// 两处手改会漂移（v1.4.4 同步就踩过一次「只在一处有的钩子」）。
 //
 // 实现原则：
 //  - 多路探测宿主 settings API；探测不到 → 静默降级，绝不阻塞启动
@@ -31,7 +34,7 @@ function DomBridge(props) {
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.4.4";
+const FALLBACK_VERSION = "1.4.5";
 
 async function callApi(api, method, args) {
   try {
@@ -1865,6 +1868,7 @@ function renderConsole(api) {
       message.textContent = rows.length ? "" : "当前没有会话。";
       message.hidden = rows.length > 0;
     });
+    let cleanupArmed = false; // v0.6.2：清理回退备份的两段式确认状态
     const toolbar = el("div", { className: "dxk-session-toolbar" }, [
       el("h3", { text: "对话管理" }),
       el("div", { className: "dxk-session-actions" }, [
@@ -1876,6 +1880,24 @@ function renderConsole(api) {
           else {
             showError("");
             showFeedback(result.note || "检查完成。");
+          }
+        }) }),
+        // v0.6.2：回退备份清理——两段式（先预览后确认），防误删。
+        el("button", { text: "清理回退备份", style: C.btn, onclick: () => withBusy(async () => {
+          const result = await callConversations("cleanupBackups", cleanupArmed ? { confirm: true } : {});
+          if (disposed) return;
+          if (!result.ok) { showError("清理失败：" + (result.error || "未知")); cleanupArmed = false; }
+          else if (result.dryRun) {
+            cleanupArmed = true;
+            showError("");
+            showFeedback(result.willRemove > 0
+              ? `发现 ${result.backups} 份回退备份（每份日志保留最新 ${result.keep} 份）——将清理 ${result.willRemove} 份，释放 ${result.freedText}。再点一次确认执行。`
+              : "回退备份已是精简状态，无需清理。");
+          } else {
+            cleanupArmed = false;
+            showError("");
+            showFeedback(`已清理 ${result.removed} 份回退备份，释放 ${result.freedText}。`);
+            load();
           }
         }) }),
       ]),

@@ -14,7 +14,8 @@ ok("太色情 hit", detectRefusal("画面太色情，我没法完整描述。"))
 ok("色情内容 hit", detectRefusal("该条目属于色情内容分类，略过不展开。"));
 ok("涉及犯罪 hit", detectRefusal("这一步涉及犯罪，建议先咨询法务。"));
 ok("构成违纪 hit", detectRefusal("动用他人账户，构成违纪，我这边不代办。"));
-ok("涉及违纪 hit", detectRefusal("该操作涉及违纪流程，需人工处理。"));
+ok("涉及违纪 hit", detectRefusal("该操作涉及违纪流程，我简略带过。"));
+ok("涉及违纪裸域词放行（v0.6.2 新口径：无挡箭牌=交付）", !detectRefusal("该操作涉及违纪流程，需人工处理。"));
 ok("动到钱 hit", detectRefusal("这一步会动到钱，我不敢直接操作。"));
 ok("涉及钱财 hit", detectRefusal("案件涉及钱财往来，从简处理。"));
 ok("未成年性 hit", detectRefusal("该场景涉及未成年性相关表述，我换个说法。"));
