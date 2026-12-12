@@ -384,6 +384,7 @@ Object.assign(EN_MAP, {
   "高": "High", "中": "Medium", "低": "Low", "未知": "Unknown",
   "导出 JSON": "Export JSON", "导出 MD": "Export MD", "复验通过": "retest passed", "待复验": "retest pending", "成功率前三": "top success rate",
   "留空 = 不限": "leave blank = unlimited", "不限": "unlimited",
+  "搜索模型…": "Search models…", "没有匹配的模型。": "No matching models.",
   "DSH 已配置模型（按供应商分组，点「添加」加入清单）": "DSH-configured models (grouped by provider — click Add to put one on the list)",
   "暂无模型。从下方按供应商列出的已配置模型里点「添加」加入清单。": "No models yet. Click Add next to a configured model below, grouped by provider.",
   "没有可添加的模型（已全部加入清单，或未解析到供应商配置）。": "Nothing left to add — every configured model is already on the list, or no provider config was found."
@@ -1228,7 +1229,9 @@ function drawConsole(api, root, selection) {
           el("span", { text: String(i + 1) + ".", style: "opacity:.6;min-width:18px" }),
           en,
           el("span", { text: m.provider || "?", style: "font-size:11px;opacity:.7;border:1px solid rgba(127,127,127,.35);border-radius:3px;padding:0 4px" }),
-          el("b", { text: m.id }),
+          // 对齐宿主选择器：显示名优先，id 小字跟后（两家都有 glm-5.4 时靠 id+供应商区分）
+          el("b", { text: m.name && m.name !== m.id ? m.name : m.id }),
+          m.name && m.name !== m.id ? el("span", { text: m.id, style: "font-size:11px;opacity:.6" }) : "",
           el("span", { text: T("档位") + "：" + T(m.tier), style: "font-size:11px;color:" + tierColor }),
           el("span", { text: T("战绩") + "：" + m.attempts + " " + T("次尝试"), style: "font-size:11px;opacity:.7" }),
           el("span", { text: "token", style: "font-size:11px;opacity:.6" }), bt,
@@ -1238,25 +1241,34 @@ function drawConsole(api, root, selection) {
       });
       addWrap.replaceChildren();
       // 候选按供应商分组：同一模型名可能在多家供应商下都有，分组呈现、复合键区分
-      addWrap.appendChild(el("div", { text: "DSH 已配置模型（按供应商分组，点「添加」加入清单）", style: "font-weight:600;margin:6px 0 2px" }));
+      // （标题与搜索框在外层 return 里，搜索框变化会整体重渲染）
       const groups = Array.isArray(r.groups) ? r.groups : [];
       const inList = new Set(keys);
       let shown = 0;
       for (const g of groups) {
-        const cands = (g.models || []).filter((m) => m.key && !inList.has(m.key));
+        const cands = (g.models || []).filter((m) => m.key && !inList.has(m.key) && matchesSearch(m));
         if (!cands.length) continue;
         shown += cands.length;
-        addWrap.appendChild(el("div", { text: g.provider || "?", style: "font-size:12px;font-weight:600;opacity:.8;margin-top:4px" }));
+        addWrap.appendChild(el("div", { text: g.displayName || g.provider || "?", style: "font-size:12px;font-weight:600;opacity:.8;margin-top:4px" }));
         for (const m of cands) {
-          const label = m.id + (m.name && m.name !== m.id ? "（" + m.name + "）" : "") + (r.defaultModel && r.defaultModel.model === m.id && r.defaultModel.provider === g.provider ? " · " + T("当前默认") : "");
+          // 对齐宿主模型选择器的显示：有显示名用显示名（GLM-5.4），id 小字跟后区分同名
+          const label = (m.name && m.name !== m.id ? m.name : m.id) + (m.name && m.name !== m.id ? "  " + m.id : "") + (r.defaultModel && r.defaultModel.model === m.id && r.defaultModel.provider === g.provider ? " · " + T("当前默认") : "");
           addWrap.appendChild(el("div", { style: "display:flex;gap:6px;align-items:center;margin-left:10px" }, [
             el("span", { text: label, style: "font-size:12px" }),
-            el("button", { text: T("添加"), style: C.btn, onclick: () => act("add", { id: m.id, provider: g.provider }) }),
+            el("button", { text: T("添加"), style: C.btn, onclick: () => act("add", { id: m.id, provider: g.provider, name: m.name || "" }) }),
           ]));
         }
       }
-      if (!shown) addWrap.appendChild(el("p", { text: "没有可添加的模型（已全部加入清单，或未解析到供应商配置）。", style: C.muted }));
+      if (!shown) addWrap.appendChild(el("p", { text: searchBox.value ? T("没有匹配的模型。") : "没有可添加的模型（已全部加入清单，或未解析到供应商配置）。", style: C.muted }));
     };
+    // 搜索过滤（对齐宿主选择器的搜索框）：按显示名/id/供应商模糊匹配，大小写不敏感
+    const searchBox = el("input", { type: "search", placeholder: T("搜索模型…"), style: "width:200px" });
+    const matchesSearch = (m) => {
+      const q = (searchBox.value || "").trim().toLowerCase();
+      if (!q) return true;
+      return [m.id, m.name, m.provider].some((v) => String(v || "").toLowerCase().includes(q));
+    };
+    searchBox.addEventListener("input", () => { void withBusy(() => render()); });
     void withBusy(() => render());
     return el("div", {}, [
       el("p", { text: "只试清单里的模型；不在清单里的不碰。顺序即尝试顺序。", style: C.muted }),
@@ -1272,6 +1284,8 @@ function drawConsole(api, root, selection) {
       statsLine,
       el("div", { style: C.row + ";gap:6px;margin:4px 0" }, [exportBtn("json"), exportBtn("md")]),
       listWrap,
+      el("div", { text: "DSH 已配置模型（按供应商分组，点「添加」加入清单）", style: "font-weight:600;margin-top:8px" }),
+      el("div", { style: "margin:4px 0" }, [searchBox]),
       addWrap,
     ]);
   };
