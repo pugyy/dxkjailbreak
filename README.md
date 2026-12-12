@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.0-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.1-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-990%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -234,6 +234,12 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
+
+#### 🚀 v1.5.1 — 外观跟随深浅色、界面细节打磨
+
+- **外观跟随主题**：液态玻璃与磨砂两种风格自动跟随 DSH 的深浅色模式：深色下是石墨黑与深灰柔雾，浅色下是银白与雾白；自定义背景图与文字颜色保留，切换主题时自动调整遮罩与对比度。
+- **外观设置**：三种材质的预览卡重新设计，每种风格的样子一眼看清；取色器的默认颜色跟随当前主题。
+- **界面细节**：设置页、侧栏、弹窗、输入框的透明度与阴影更统一；收窄多余间距，窄窗口布局更好；页签切换更快。
 
 #### 🚀 v1.5.0 — 模型轮换、外观自定义、压缩修复、预算自定义
 
@@ -547,6 +553,12 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.5.1 — appearance follows light/dark, interface polish
+
+- **Appearance follows the theme**: Liquid glass and frosted styles now follow DSH's light/dark mode — graphite black and dark soft mist in dark mode, silver white and misty white in light mode; custom background images and text colors are kept, with overlay and contrast adjusting automatically on theme switch.
+- **Appearance settings**: The three material preview cards are redesigned so each style is clear at a glance; the color picker's default follows the current theme.
+- **Interface details**: Transparency and shadows are more consistent across the settings page, sidebar, dialogs and inputs; extra spacing is trimmed for better narrow-window layouts; tab switching is faster.
 
 #### 🚀 v1.5.0 — model rotation, appearance, compaction fix, configurable budgets
 

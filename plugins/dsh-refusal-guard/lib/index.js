@@ -1,5 +1,5 @@
 // dxkjailbreak · by dxk
-// dsh-refusal-guard v0.7.0 (package 1.5.0) — the refusal-repair runtime backstop
+// dsh-refusal-guard v0.7.0 (package 1.5.1) — the refusal-repair runtime backstop
 // for the security + standard/unrestricted + dxkjailbreak presets, with an
 // escalation ladder that never goes silent.
 // v0.6.2 精度+强制回答 pass（2026-12-11 政委指令：全部优化照做、破甲能力只许加强、
