@@ -237,11 +237,12 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 #### 🚀 v1.5.1 — 外观跟随深浅色、在线更新修复、轮换清单生效
 
-- **在线更新修复**：修复 1.5.0 起「安装更新」下载被自家来源校验拒绝的问题；检查更新、下载、校验、解包整条链路恢复可用。
+- **在线更新修复**：修复 1.5.0 起「安装更新」下载被自家来源校验拒绝的问题；另修没有可覆盖目录时仍报「已应用」的假成功——现在会明确提示未做改动。
 - **外观跟随主题**：液态玻璃与磨砂两种风格自动跟随 DSH 的深浅色模式：深色下是石墨黑与深灰柔雾，浅色下是银白与雾白；自定义背景图与文字颜色保留，切换主题时自动调整遮罩与对比度。
 - **外观设置**：三种材质的预览卡重新设计，每种风格的样子一眼看清；取色器的默认颜色跟随当前主题；英文界面下外观面板完整翻译。
 - **轮换清单生效**：清单里的顺序现在真起作用——连续未交付时，重试消息按顺序点名下一个候选模型；每个模型单独设的 token 与轮数上限接入预算闸，花超即停。
-- **战绩与复验修复**：破甲成功后的恢复记录与复验此前未生效，现已修复；压缩被拒后的加强提示现在会在下一次压缩时真正落位；模型识别改读宿主运行路由，换模型后清单不再对不上号。
+- **战绩与复验修复**：破甲成功后的恢复记录与复验此前未生效，现已修复；工具被宿主拦下的轮次不再被误记为破甲成功；压缩被拒后的加强提示现在会在下一次压缩时真正落位；模型识别改读宿主运行路由，换模型后清单不再对不上号。
+- **输入识别修复**：以方括号开头的真人消息不再被误判成插件注入，重试时引用的原请求不会再指错。
 - **安装修复**：macOS 与 Linux 的宿主自动定位补全，`install.sh` 在未预设环境变量时也能找到安装目录；Windows 双击安装末尾不再多打一行误导提示；双击安装段注明需预装 Node.js。
 - **界面细节**：设置页、侧栏、弹窗、输入框的透明度与阴影更统一；收窄多余间距，窄窗口布局更好；页签切换更快；搜索与统计不再清掉正在编辑的预算输入。
 
@@ -560,11 +561,12 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 #### 🚀 v1.5.1 — appearance follows light/dark, online-update fix, rotation list now acts
 
-- **Online update fix**: Fixes the issue since 1.5.0 where "Install update" downloads were rejected by the plugin's own source check; check, download, verify and unpack work end to end again.
+- **Online update fix**: Fixes the issue since 1.5.0 where "Install update" downloads were rejected by the plugin's own source check; also fixes the false success that reported "applied" when there was no directory to overlay — it now says clearly that nothing was changed.
 - **Appearance follows the theme**: Liquid glass and frosted styles now follow DSH's light/dark mode — graphite black and dark soft mist in dark mode, silver white and misty white in light mode; custom backgrounds and text colors are kept, with overlay and contrast adjusting automatically.
 - **Appearance settings**: The three material preview cards are redesigned; the color picker's default follows the current theme; the appearance panel is fully translated in the English UI.
 - **Rotation list now acts**: The list order now matters — on repeated non-delivery, the retry message names the next candidate model in order; per-model token and turn caps feed the budget gate and stop the model once spent.
-- **Attempts and re-verification fixed**: Recovery records and re-verification after a successful break were not firing before and now work; the stronger compaction prompt after a refused compaction now actually lands on the next attempt; model identification now reads the host's live route, so the list keeps matching after a model switch.
+- **Attempts and re-verification fixed**: Recovery records and re-verification after a successful break were not firing before and now work; turns where the host blocked a tool are no longer logged as a successful break; the stronger compaction prompt after a refused compaction now actually lands on the next attempt; model identification now reads the host's live route, so the list keeps matching after a model switch.
+- **Input recognition fix**: Real user messages that start with a bracket tag are no longer mistaken for plugin injections, so retries quote the right original request.
 - **Install fixes**: Host auto-detection added for macOS and Linux, so install.sh locates the install directory without a preset env var; the Windows double-click installer no longer prints a misleading trailing line; the double-click section notes Node.js is required.
 - **Interface details**: More consistent transparency and shadows; trimmed spacing for narrow windows; faster tab switching; search and stats no longer clear budget inputs being edited.
 

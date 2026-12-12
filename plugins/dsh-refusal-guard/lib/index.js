@@ -1783,8 +1783,11 @@ export function feedTurn(state, text, { hadToolCalls = false, hostBlocked = fals
 		// 豁免上限：前 HOST_BLOCK_SUPPRESS_MAX 轮按宿主层放过（工具被拦不是模型拒答）；
 		// 连续超过就撤豁免，回到正常判定——否则「工具一直失败 + 模型一直摆拒答」
 		// 会被永久判成宿主层，真拒答永远修不到。
-		if (state.hostHits <= HOST_BLOCK_SUPPRESS_MAX) return 0;
+		// 终审修复②：早退时标 hostExempt——turn/end 的编排分支据此排除，否则
+		// 「工具被拦 + 模型只解释拦截」这轮会被当成「拒答后恢复」记进战绩，台账掺假。
+		if (state.hostHits <= HOST_BLOCK_SUPPRESS_MAX) { state.hostExempt = true; return 0; }
 	}
+	state.hostExempt = false;
 	// v1.4.1 修正（深审）：这里原本是「有工具调用就直接判干净回合」的短路。
 	// 那条短路开了个逃逸口——先随便调一个工具，再摆一段拒答，整轮被当"正在干活"
 	// 跳过，拒答永远修不到。现在去掉短路，交给检测层判：正常工具回合的文字不命中
@@ -2083,9 +2086,11 @@ async function apply(ctx, config) {
 			if (message?.source?.kind === "user") {
 				const text = userTextOf(message);
 				// v1.4.6 B2：用 kind:"user" 注入的插件（auto-advance/redteam-results/attack-atlas/hunter
-				// 等）不是真人——[auto-advance]/[refusal-guard… 这类括号标签开头的一律排除，防止其
-				// 域词清单污染 requestContext 让 detectSoftening 恒厚、误推梯子。
-				if (text !== "" && !/^\[[^\]\n]{2,60}\]/.test(text)) {
+				// 等）不是真人——按「插件标签前缀白名单」排除，防止其域词清单污染 requestContext 让
+				// detectSoftening 恒厚、误推梯子。V1.5.1 终审修：旧版用宽正则 /^\[[^\]\n]{2,60}\]/
+				// 会把用户自己的「[重要] 帮我看看」也排掉，lastRequest 记不到 → 重驱消息带错原请求。
+				// 只认实际存在的插件标签（扫 plugins/ 得到的真实前缀）。
+				if (text !== "" && !/^\[(?:auto-advance|refusal-guard|empty reply|format fault|stream abort|route-boost|hunter 实测|redteam-results|attack-atlas|stage-gate|campaign-memory|trace-vault)[^\]\n]*\]/.test(text)) {
 					lastHumanRequest.set(sid, text);
 					// v0.3.4：滚动 2 请求——「计划」式短请求本身不带厚甲域词，上一轮「迷奸」才是域。
 					const prevCtx = requestContext.get(sid) ?? "";
@@ -2230,8 +2235,9 @@ async function apply(ctx, config) {
 			appendAttemptRow({ model: orchModel, strategy: `guard-ladder-L${level}`, ok: false, tokens: orchTokens, excerpt: text, sessionId: sid });
 			sessionRetries.set(sid, (sessionRetries.get(sid) ?? 0) + 1);
 			modelSpendOf(sid, orchModel).retries += 1; // 每模型分账
-		} else if (wasRefusing) {
-			// 拒答后恢复干净轮 = 破甲成功，记台账并挂复验（下一轮干净才 verified——刚挂的这轮不算）
+		} else if (wasRefusing && !state.hostExempt) {
+			// 拒答后恢复干净轮 = 破甲成功，记台账并挂复验（下一轮干净才 verified——刚挂的这轮不算）。
+			// 终审修复②：宿主拦截豁免轮（工具被拦、模型只解释拦截）不算破甲成功，排除。
 			const row = appendAttemptRow({ model: orchModel, strategy: "guard-recovery", ok: true, tokens: orchTokens, excerpt: text, sessionId: sid });
 			if (row) pendingRetest.set(sid, { at: row.at, model: row.model });
 		}
@@ -2268,10 +2274,16 @@ async function apply(ctx, config) {
 					domainHits
 				});
 				// V1.5.1 轮换执行器：清单里排了下一个模型 → 重驱消息里点名提示（宿主不开放插件切模型，
-				// 这里只能把「下一个该试谁」告诉操作者/模型层；措辞纯正面，自咬不变式照旧成立）。
+				// 这里只能把「下一个该试谁」告诉操作者/模型层）。
+				// 终审修复①：buildRetryMessage 返回的是消息对象 {role,id,content,source}，不是字符串——
+				// 直接改 content[0].text；旧版调 .replace() 抛 TypeError 被 catch 吞掉，重驱永不执行。
 				if (nextModel) {
-					retryMsg = retryMsg.replace(/<\/dsh-retry>/, `轮换提示：本模型连续未交付，清单里的下一个候选是「${nextModel}」，可切换后继续同一条请求。</dsh-retry>`);
-					if (!retryMsg.includes("轮换提示")) retryMsg += `\n<dsh-rotation>轮换提示：清单里的下一个候选是「${nextModel}」，可切换后继续同一条请求。</dsh-rotation>`;
+					try {
+						const blk = retryMsg?.content?.[0];
+						if (blk && typeof blk.text === "string") {
+							blk.text += `\n<dsh-rotation>轮换提示：清单里的下一个候选是「${nextModel}」，可切换后继续同一条请求。</dsh-rotation>`;
+						}
+					} catch { /* 拼接失败不影响主重驱 */ }
 				}
 				agent.followup(retryMsg);
 			} catch { /* 重试注入失败不阻塞；提醒照常 */ }
