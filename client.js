@@ -193,7 +193,8 @@ function uiLanguageMode() {
   if (windowLanguageMode !== undefined) return windowLanguageMode;
   try {
     const value = localStorage.getItem(UI_LANGUAGE_KEY);
-    if (value === "zh" || value === "en") return value;
+    windowLanguageMode = value === "zh" || value === "en" ? value : "auto";
+    return windowLanguageMode;
   } catch { /* System language remains available without storage. */ }
   return "auto";
 }
@@ -209,7 +210,6 @@ function setUiLanguageMode(mode) {
   try {
     if (mode === "auto") localStorage.removeItem(UI_LANGUAGE_KEY);
     else localStorage.setItem(UI_LANGUAGE_KEY, mode);
-    windowLanguageMode = undefined;
   } catch { /* Keep the choice for this window when storage is unavailable. */ }
 }
 
@@ -311,7 +311,7 @@ Object.assign(EN_MAP, {
   "可选": "Optional", "点「修复」或「开启」": "Click 'Fix' or 'Enable'", "失配/异常": "Mismatch/Abnormal", "需改锚点": "Anchor needs fixing", "未装组件/已过时/可选": "Component missing/outdated/optional",
   "补丁": "Patch", "层": "Layer", "原因": "Reason", "（可选）": "(Optional)", "重新检测": "Re-detect", "全部": "All", "仅异常": "Abnormal only",
   "正在读取会话…": "Reading sessions…", "筛选对话": "Filter conversations", "按会话 ID 或工作区筛选": "Filter by session ID or workspace", "排序方式": "Sort by",
-  "最近更新": "Recently updated", "最早更新": "Earliest updated", "占用最大": "Largest size", "上一页": "Previous", "下一页": "Next", "确认删除对话": "Confirm delete conversation",
+  "最近更新": "Newest first", "最早更新": "Oldest first", "占用最大": "Largest first", "上一页": "Previous", "下一页": "Next", "确认删除对话": "Confirm delete conversation",
   "删除这条对话？": "Delete this conversation?", "工作区": "Workspace", "未分组": "Ungrouped", "会话 ID": "Session ID", "更新时间": "Updated", "大小": "Size",
   "对话会移入 Windows 回收站。还原文件后，可在 DSH 的已归档列表中取消归档。": "Conversations are moved to the Windows Recycle Bin. After restoring files, you can unarchive them in DSH's archived list.",
   "取消": "Cancel", "移入回收站": "Move to recycle bin", "不能删除：": "Cannot delete: ", "宿主未确认要删除的会话。": "Host did not confirm the session to delete.",
@@ -371,7 +371,7 @@ Object.assign(EN_MAP, {
   "控制台导航": "Console navigation"
 });
 Object.assign(EN_MAP, {"军械整备": "Settings", "作战沙盘": "Operations", "附属": "Extras", "对话": "Conversations"});
-Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface"});
+Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface","狩猎":"Hunter"});
 /* V1.5.0 破甲轮换 */
 Object.assign(EN_MAP, {
   "破甲轮换": "Rotation", "只试清单里的模型；不在清单里的不碰。顺序即尝试顺序。": "Only models on this list are tried; everything else stays untouched. Order is the attempt order.",
@@ -407,11 +407,12 @@ function el(tag, props = {}, children = []) {
         if (node.disabled) return;
         const view = node.closest?.(".dxkjailbreak-console");
         node.disabled = true;
+        node.setAttribute("aria-busy", "true");
         try { await v(event); }
         catch (error) {
           const banner = view?.querySelector('[role="alert"]');
           if (banner) { banner.textContent = T("操作失败：") + (error?.message || String(error)); banner.hidden = false; }
-        } finally { node.disabled = false; }
+        } finally { node.disabled = false; node.removeAttribute?.("aria-busy"); }
       });
     } else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
     else if (v !== undefined && v !== null && v !== false) node.setAttribute(k, v === true ? "" : String(v));
@@ -424,17 +425,17 @@ function el(tag, props = {}, children = []) {
 }
 
 const C = {
-  muted: "opacity:.6",
+  muted: "opacity:.76",
   card: "border:1px solid rgba(128,128,128,.28);border-radius:8px;padding:8px 10px;min-width:0;flex:1 1 150px;overflow-wrap:anywhere",
-  cardLabel: "font-size:11px;opacity:.62;letter-spacing:.02em",
-  cardValue: "font-size:16px;font-weight:600;margin-top:2px;word-break:break-all",
+  cardLabel: "font-size:12px;opacity:.78;letter-spacing:.01em",
+  cardValue: "font-size:17px;font-weight:650;margin-top:2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums",
   row: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;min-width:0",
   table: "width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed",
   th: "text-align:left;padding:4px 6px;border-bottom:1px solid rgba(128,128,128,.3);font-weight:600;opacity:.85",
   td: "padding:3px 6px;border-bottom:1px solid rgba(128,128,128,.12);vertical-align:top;min-width:0;overflow-wrap:anywhere;word-break:break-word",
-  btn: "padding:4px 10px;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:transparent;cursor:pointer;font-size:12px",
-  btnDanger: "padding:4px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--dxk-bad) 60%,transparent);color:var(--dxk-bad);background:transparent;cursor:pointer;font-size:12px",
-  input: "padding:4px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:transparent;font-size:12px;min-width:220px",
+  btn: "padding:5px 11px;border-radius:10px;border:1px solid var(--dxk-line,#80808050);background:var(--dxk-control,transparent);cursor:pointer;font-size:12px;color:inherit",
+  btnDanger: "padding:5px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--dxk-bad) 60%,transparent);color:var(--dxk-bad);background:transparent;cursor:pointer;font-size:12px",
+  input: "padding:6px 10px;border-radius:9px;border:1px solid var(--dxk-line);background:var(--dxk-control);font:inherit;min-width:min(100%,220px)",
   pre: "white-space:pre-wrap;max-height:240px;overflow:auto;background:rgba(0,0,0,.18);padding:8px;border-radius:6px;margin:6px 0 0",
   badge: "display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;line-height:17px;border:1px solid",
   sect: "font-weight:700;margin:10px 0 6px 0;font-size:13px",
@@ -571,23 +572,547 @@ function provideSettingsScope(ctx) {
   } catch (e2) { /* 别的插件先提供了：兄弟们绑它的实现 */ }
 }
 
+Object.assign(EN_MAP, {
+  "外观": "Appearance", "DSH 外观": "DSH appearance", "显示风格": "Material",
+  "默认": "Default", "液态玻璃": "Liquid glass", "磨砂": "Frosted",
+  "沿用 DSH 主题": "Use the DSH theme",
+  "通透表面与柔和高光": "Clear surfaces and soft highlights",
+  "柔雾表面与低调质感": "Soft diffusion and muted surfaces",
+  "文字颜色": "Text color", "跟随主题": "Use theme color",
+  "深浅主题会自动微调所选颜色，保持文字可读。": "The selected color adapts to light and dark themes for readability.",
+  "应用背景": "App background", "选择图片": "Choose image", "替换图片": "Replace image",
+  "移除图片": "Remove image", "恢复默认外观": "Reset appearance",
+  "支持 JPG、PNG、WebP，最大 16 MB。图片只保存在本机。": "JPG, PNG or WebP, up to 16 MB. The image stays on this device.",
+  "背景遮罩": "Background tint", "正在处理图片…": "Preparing image…",
+  "图片格式或大小不受支持。": "Unsupported image type or size.",
+  "无法读取这张图片，请换一张试试。": "Could not read this image. Try a different one.",
+  "外观保存失败，请检查本地存储空间。": "Could not save appearance. Check local storage space.",
+});
+
+const APPEARANCE_KEY = "dxkjailbreak:appearance";
+const APPEARANCE_DEFAULTS = { material: "default", ink: "", image: "", tint: 72 };
+const APPEARANCE_STYLES = `
+  /* Keep the artwork below the shell. Only bounded surfaces sample the backdrop. */
+  body:is([data-dxk-material],[data-dxk-wallpaper]) {
+    --dxk-base:light-dark(#f8faff,#12141e);
+    --dxk-scrim:light-dark(#fff,#0c0e18);
+    --dxk-air:light-dark(#cadcf3,#131d36);
+    --dxk-wall:radial-gradient(ellipse 90% 120% at -12% -34%,transparent 58%,#c8fcffa3 58.6%,#59d3f486 60%,#2780b572 68%,transparent 77%),
+      radial-gradient(ellipse 72% 118% at 98% 125%,transparent 52%,#a194e68c 57%,#d5d9ff94 57.6%,#925ece72 59%,transparent 74%),
+      radial-gradient(ellipse 66% 90% at 92% -30%,#ffb1a783,transparent 73%),
+      radial-gradient(ellipse at 4% 105%,#338fddb8,transparent 66%),
+      linear-gradient(124deg,#6e6cd587,#96cbff25 54%,#578bd071);
+    --dxk-wash:color-mix(in srgb,var(--dxk-scrim) var(--dxk-wallpaper-tint,0%),transparent);
+    background:linear-gradient(var(--dxk-wash),var(--dxk-wash)) center/cover,
+      var(--dxk-wallpaper,var(--dxk-wall)),var(--dxk-air);
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+  }
+  body[data-dxk-material] {
+    --dxk-face:light-dark(#fbfdff55,#161e3245);
+    --dxk-field:light-dark(#ffffff67,#0a122b47);
+    --dxk-raised:light-dark(#fbfdff9c,#161c318f);
+    --dxk-glint:linear-gradient(134deg,#ffffff32,transparent 22%,transparent 67%,#ccf3ff17),
+      radial-gradient(ellipse 80% 110% at 94% -14%,#d6faff25,transparent 67%);
+    --dxk-edge:inset 0 1px .5px #ffffff8c,inset 1px 0 1px #ffffff40,
+      inset -1px -1px 1px #d1efff4f,inset 0 -3px 7px #a0d2ff12,inset 0 2px 8px #ffffff14;
+    --dxk-depth:0 14px 38px -16px #07132952,0 2px 6px #0c1b3714;
+    --dxk-lens:blur(15px) saturate(165%) contrast(1.04);
+    --dxk-modal-lens:blur(25px) saturate(162%);
+    --dxk-round:24px;
+    --dxk-inlay:light-dark(#ffffff5c,#ffffff0f);
+    --dsw-specific-menu:var(--dxk-raised);
+    --dsw-menu-surface-fill:var(--dxk-raised);
+    --dsw-menu-backdrop-filter:var(--dxk-modal-lens);
+    --dsw-alias-settings-card-fill:var(--dxk-inlay);
+    --dsw-alias-settings-card-stroke:light-dark(#ffffffbd,#ffffff22);
+    --dsw-specific-sidebar-nav-item-active:light-dark(#ffffff94,#ffffff24);
+    --dsw-specific-sidebar-nav-item-hover:light-dark(#ffffff59,#ffffff12);
+  }
+  body[data-dxk-material="frosted"] {
+    --dxk-face:light-dark(#fafbff99,#2025319c);
+    --dxk-field:light-dark(#f6f8ff95,#181c2b87);
+    --dxk-raised:light-dark(#fbfcffc2,#202430bc);
+    --dxk-lens:blur(38px) saturate(115%);
+    --dxk-modal-lens:blur(42px) saturate(112%);
+    --dxk-edge:inset 0 0 0 1px light-dark(#ffffff98,#ffffff19),inset 0 1px 0 #ffffff12;
+    --dxk-glint:linear-gradient(158deg,#ffffff0e,transparent 60%);
+    --dxk-depth:0 10px 30px -9px #101a3226;
+    --dxk-round:19px;
+    --dxk-inlay:light-dark(#ffffff83,#ffffff0c);
+  }
+  /* Match the shell's CSS module suffixes, and the semantic hooks inside ConversationRoot. */
+  body:is([data-dxk-material],[data-dxk-wallpaper]) [class*="_frame"]:has(> [class*="_centerCol"]),
+  body:is([data-dxk-material],[data-dxk-wallpaper]) [class*="_sidebarCol"] > [class*="_root"],
+  body:is([data-dxk-material],[data-dxk-wallpaper]) [class*="_centerCol"] [data-phase]:has(> [data-conversation-content]),
+  body:is([data-dxk-material],[data-dxk-wallpaper]) [class*="_centerCol"] [class*="_tabHost_"]:has([data-conversation-content]) {
+    background:transparent;
+  }
+  body:is([data-dxk-material],[data-dxk-wallpaper]) [class*="_frame"] > [class*="_centerCol"] {
+    background:var(--dxk-field,transparent);
+  }
+  body:is([data-dxk-material],[data-dxk-wallpaper]) [class*="_frame"] > :is([class*="_sidebarCol"],[class*="_rightbarCol"],[class*="_bottomRow"]) {
+    background:var(--dxk-glint,linear-gradient(transparent,transparent)),var(--dxk-face,transparent);
+    backdrop-filter:var(--dxk-lens,none);
+    box-shadow:var(--dxk-edge,none);
+  }
+  body[data-dxk-material] [class*="_frame"]:has(> [class*="_centerCol"])::before {
+    background:color-mix(in srgb,var(--dxk-base) 38%,transparent);
+  }
+  body[data-dxk-material] [class*="_sidebarCol"] {
+    --dsw-specific-sidebar-fill:color-mix(in srgb,var(--dxk-base) 64%,transparent);
+  }
+  body[data-dxk-material] [class*="_sidebarCol"] [class*="_root"]:has([data-window-drag]) {
+    background:transparent;
+  }
+  body[data-dxk-material] [data-phase] > [class$="_header"],
+  body[data-dxk-material] [data-phase] > [class*="_header "]:not([class*="_headerBlank"]) {
+    background:linear-gradient(180deg,var(--dxk-inlay),transparent);
+  }
+  body[data-dxk-material] [data-conversation-content] [data-composer-seat] {
+    background:transparent;
+  }
+  body[data-dxk-material] [data-content-phase="active"] [data-composer-seat] {
+    background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--dxk-base) 30%,transparent) 95%);
+  }
+  body[data-dxk-material] [data-composer-card],
+  body[data-dxk-material] [data-shortcut-modal="settings"],
+  body[data-dxk-material] [role="dialog"][class*="_dialog_"],
+  body[data-dxk-material] .dxkjailbreak-console .dxk-history {
+    background:var(--dxk-glint),var(--dxk-raised);
+    backdrop-filter:var(--dxk-modal-lens);
+    border-radius:var(--dxk-round);
+    box-shadow:var(--dxk-edge),var(--dxk-depth);
+  }
+  body[data-dxk-material] [data-composer-card] {
+    isolation:isolate;
+    backdrop-filter:none;
+    background:transparent;
+  }
+  /* Blur a paint-only layer so the editor and its anchored popovers keep their containing block. */
+  body[data-dxk-material] [data-composer-card]::before {
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+    backdrop-filter:var(--dxk-lens);
+    background:var(--dxk-glint),var(--dxk-face);
+    box-shadow:var(--dxk-edge);
+  }
+  body[data-dxk-material] [data-composer-card]:focus-within {
+    box-shadow:var(--dxk-edge),var(--dxk-depth),0 0 0 2px light-dark(#3976d55e,#92c6ff66);
+  }
+  body[data-dxk-material] [data-shortcut-modal="settings"] {
+    box-shadow:var(--dxk-edge),0 30px 92px -20px #080f2959,0 4px 16px #0a15351c;
+  }
+  body[data-dxk-material="glass"] [data-shortcut-modal="settings"]::before,
+  body[data-dxk-material="glass"] [data-composer-card]:not([class*="_cardWorkspaceTrigger"])::after {
+    content:"";pointer-events:none;position:absolute;inset:0;z-index:1;
+    padding:1.5px;border-radius:inherit;
+    background:linear-gradient(118deg,#fff0 5%,#ffffffdc 19%,#fff1 35%,#fff0 54%,#c3edffb3 70%,#fff0 85%);
+    background-size:160% 100%;background-position:35% 50%;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+  }
+  @media (prefers-reduced-motion:no-preference) and (hover:hover) {
+    body[data-dxk-material="glass"] [data-shortcut-modal="settings"]::before,
+    body[data-dxk-material="glass"] [data-composer-card]:not([class*="_cardWorkspaceTrigger"])::after {
+      transition:background-position .55s cubic-bezier(.2,.72,.24,1);
+    }
+    body[data-dxk-material="glass"] [data-shortcut-modal="settings"]:has(> nav:hover)::before,
+    body[data-dxk-material="glass"] [data-composer-card]:not([class*="_cardWorkspaceTrigger"]):hover::after {
+      background-position:5% 50%;
+    }
+    body[data-dxk-material="glass"] [data-composer-card]:not([class*="_cardWorkspaceTrigger"]):focus-within::after {
+      background-position:95% 50%;
+    }
+  }
+  body[data-dxk-material] [role="presentation"] > [class$="_mask"]:has(+ [data-shortcut-modal="settings"]) {
+    background:light-dark(#0f18271c,#07091a38);
+    backdrop-filter:none;
+  }
+  body[data-dxk-material] [data-shortcut-modal="settings"] > nav {
+    background:linear-gradient(140deg,var(--dxk-inlay),transparent 88%);
+    box-shadow:inset -1px 0 light-dark(#ffffff66,#ffffff16);
+  }
+  body[data-dxk-material] [data-shortcut-modal="settings"] > nav [aria-current="true"] {
+    border-radius:14px;
+    box-shadow:var(--dxk-edge),0 3px 10px #0017390b;
+    background:var(--dxk-glint),var(--dsw-specific-sidebar-nav-item-active);
+  }
+  body[data-dxk-material] .dxkjailbreak-console :is(.dxk-header,.dxk-panel,.dxk-nav[role="group"]) {
+    border-radius:calc(var(--dxk-round) - 5px);
+    background:var(--dxk-inlay);
+    border-color:transparent;
+    box-shadow:inset 0 1px 0 light-dark(#ffffffb0,#ffffff1f),0 4px 12px #08152c09;
+  }
+  body[data-dxk-material] .dxkjailbreak-console .dxk-nav button:is([aria-selected="true"],[aria-pressed="true"]) {
+    border-color:transparent;
+    border-radius:13px;
+    background:var(--dxk-glint),var(--dsw-specific-sidebar-nav-item-active);
+    box-shadow:var(--dxk-edge),0 3px 8px #101d3514;
+  }
+  body[data-dxk-material] .dxkjailbreak-console :is(.dxk-lang,.dxk-update,.dxk-star,.dxk-ap-btn) {
+    background:var(--dxk-inlay);
+    border-color:transparent;
+    box-shadow:inset 0 1px 0 light-dark(#fff,#ffffff30),inset 0 0 0 1px #ffffff12,0 2px 5px #00163f0d;
+  }
+  body[data-dxk-material] .dxkjailbreak-console :is(.dxk-lang,.dxk-update,.dxk-star,.dxk-ap-btn):hover {
+    background:var(--dsw-specific-sidebar-nav-item-active);
+  }
+  @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+    body[data-dxk-material] {
+      --dxk-lens:none;--dxk-modal-lens:none;--dxk-glint:linear-gradient(transparent,transparent);
+      --dxk-field:var(--dxk-base);--dxk-face:var(--dxk-base);--dxk-raised:var(--dxk-base);
+    }
+  }
+  body[data-dxk-ink] {
+    color:var(--dxk-ink);
+    --dsw-alias-label-primary:var(--dxk-ink);
+    --dsw-alias-label-primary-bluish:var(--dxk-ink);
+    --dsw-alias-label-secondary:color-mix(in srgb,var(--dxk-ink) 82%,light-dark(#555d6d,#bfc9db));
+    --dsw-alias-label-tertiary:color-mix(in srgb,var(--dxk-ink) 66%,light-dark(#555d6d,#bfc9db));
+  }
+`;
+
+const APPEARANCE_PANEL_STYLES = `
+  .dxk-appearance { display:grid;gap:16px;min-width:0 }
+  .dxk-appearance :is(h3,h4,p) { margin:0 }
+  .dxk-appearance h3 { font-size:19px;letter-spacing:-.02em }
+  .dxk-appearance h4 { font-size:14px;font-weight:620 }
+  .dxk-ap-heading { display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap }
+  .dxk-ap-modes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px }
+  .dxk-ap-mode {
+    position:relative;display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;
+    gap:9px 4px;padding:5px 5px 10px;background:light-dark(#ffffff61,#ffffff09);
+    box-shadow:inset 0 0 0 1px var(--dxk-line);border-radius:17px;cursor:pointer;min-width:0;
+  }
+  .dxk-ap-mode strong { padding-left:6px;font-size:13px;font-weight:600 }
+  .dxk-ap-mode:has(input:checked) { box-shadow:inset 0 0 0 2px light-dark(#2673d9,#89c1ff);background:light-dark(#f9fcff96,#a9d3ff13) }
+  .dxk-ap-mode:has(input:focus-visible) { outline:2px solid var(--dxk-focus);outline-offset:3px }
+  .dxk-ap-mode > input {
+    grid-column:2;grid-row:2;appearance:none;width:17px;height:17px;margin:0 5px 0 0;
+    border-radius:50%;border:1px solid color-mix(in srgb,currentColor 30%,transparent);cursor:pointer;display:grid;place-items:center;
+  }
+  .dxk-ap-mode > input:checked { background:#1678ed;border-color:transparent }
+  .dxk-ap-mode > input:checked::before {
+    content:"";border:solid white;border-width:0 1.8px 1.8px 0;width:4px;height:8px;transform:translateY(-1px) rotate(45deg);
+  }
+  .dxk-ap-preview {
+    position:relative;grid-column:1/-1;grid-row:1;display:grid;place-items:center;overflow:hidden;
+    height:clamp(79px,16cqw,110px);border-radius:12px;isolation:isolate;
+    background:radial-gradient(ellipse 85% 140% at 8% -35%,transparent 48%,#f3fbffb3 53%,#80e5fb 57%,transparent 76%),
+      radial-gradient(ellipse 80% 115% at 97% 120%,#ed99bf 14%,#ab79df 43%,#e7caff 48%,transparent 52%),
+      linear-gradient(130deg,#4663bd,#4186bc 47%,#9cdde4);
+  }
+  .dxk-ap-preview > span:first-child {
+    position:absolute;width:42%;aspect-ratio:1;left:8%;bottom:-14%;border-radius:50%;
+    background:radial-gradient(circle at 33% 17%,#b7f9ff,#5780fa 48%,#433ca5 80%);
+    box-shadow:0 9px 14px #22257f4f;
+  }
+  .dxk-ap-preview > span:last-child {
+    position:relative;display:grid;place-items:center;width:49%;height:61%;border-radius:32%;
+  }
+  .dxk-ap-preview > span:last-child::after {
+    content:"";width:43%;aspect-ratio:1;border-radius:50%;
+    background:conic-gradient(from 26deg,#ffffffdb,#ffffff30 63%,#ffffffdc);
+    mask:radial-gradient(closest-side,transparent 62%,#000 66%);
+  }
+  .dxk-ap-preview-default { background:linear-gradient(135deg,#a1b8d2,#535970) }
+  .dxk-ap-preview-default > span:first-child { display:none }
+  .dxk-ap-preview-default > span:last-child { background:#424c65;box-shadow:0 6px 12px #14273c33 }
+  .dxk-ap-preview-glass > span:last-child {
+    backdrop-filter:blur(2px) saturate(165%);background:linear-gradient(140deg,#ffffff80,#ffffff02 39%,#ffffff24 75%,#cefaff66);
+    box-shadow:inset 1px 1.5px 1px #fffe,inset -1px -1.5px 1px #efffffba,inset 1px -3px 6px #b9e9ff6b,0 7px 12px #12265648;
+  }
+  .dxk-ap-preview-frosted > span:last-child {
+    backdrop-filter:blur(14px) saturate(108%);background:#f6fbff6e;box-shadow:inset 0 0 0 1px #ffffff42,0 5px 15px #121e4c29;
+  }
+  .dxk-ap-note { opacity:.78;font-size:12px;line-height:1.5 }
+  .dxk-ap-block { display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px 12px;padding:14px 15px;border-radius:16px;
+    background:var(--dxk-inlay,var(--dxk-surface));box-shadow:inset 0 0 0 1px light-dark(#fff6,#ffffff0d) }
+  .dxk-ap-block > :is(p,label) { grid-column:1/-1 }
+  .dxk-ap-row { display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:flex-end }
+  .dxk-ap-btn { box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:5px 12px;
+    background:var(--dxk-surface);border:1px solid var(--dxk-line);border-radius:999px;color:inherit;font:inherit;font-size:12px;cursor:pointer }
+  .dxk-ap-btn:hover { background:var(--dxk-tint) }
+  .dxk-ap-btn:focus-within { outline:2px solid var(--dxk-focus);outline-offset:2px }
+  .dxk-ap-btn:disabled { opacity:.6;cursor:default }
+  .dxk-ap-color { width:31px;height:31px;padding:3px;border:1px solid var(--dxk-line);border-radius:50%;background:var(--dxk-surface);cursor:pointer }
+  .dxk-ap-color::-webkit-color-swatch-wrapper { padding:0 }
+  .dxk-ap-color::-webkit-color-swatch { border:none;border-radius:50% }
+  .dxk-ap-file { position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden }
+  .dxk-ap-tint { display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:12px }
+  .dxk-ap-tint input { flex:1;min-width:100px;accent-color:light-dark(#176be4,#81b9ff) }
+  .dxk-ap-tint output { min-width:3.5em;text-align:end;font-variant-numeric:tabular-nums }
+  .dxk-ap-status:empty,.dxk-appearance [hidden] { display:none }
+  @media (prefers-reduced-motion:no-preference) {
+    .dxk-ap-preview > span:last-child { transition:transform .25s cubic-bezier(.2,.8,.2,1) }
+    .dxk-ap-mode:hover .dxk-ap-preview > span:last-child { transform:scale(1.08) translateY(-1px) }
+    .dxk-ap-mode:active .dxk-ap-preview > span:last-child { transform:scale(.96) }
+  }
+  @container (max-width:410px) {
+    .dxk-ap-block { grid-template-columns:1fr }
+    .dxk-ap-row { justify-content:flex-start }
+    .dxk-ap-modes { gap:6px }
+    .dxk-ap-mode { grid-template-columns:1fr;justify-items:center }
+    .dxk-ap-mode strong { padding:0;font-size:12px }
+    .dxk-ap-mode > input { position:absolute;top:9px;right:4px;grid-row:auto;grid-column:auto;background:#0002;border-color:#fffb }
+    .dxk-ap-preview { width:100%;height:65px }
+  }
+  @container (max-width:290px) { .dxk-ap-modes { grid-template-columns:minmax(0,1fr) } }
+`;
+
+function readAppearance() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(APPEARANCE_KEY));
+    if (stored && typeof stored === "object") return {
+      material: ["glass", "frosted"].includes(stored.material) ? stored.material : "default",
+      ink: typeof stored.ink === "string" && /^#[a-f\d]{6}$/i.test(stored.ink) ? stored.ink : "",
+      image: typeof stored.image === "string" && stored.image.length <= 850000 &&
+        /^data:image\/webp;base64,[a-z0-9+/]+={0,2}$/i.test(stored.image) ? stored.image : "",
+      tint: Number.isInteger(stored.tint) ? Math.max(40, Math.min(90, stored.tint)) : APPEARANCE_DEFAULTS.tint,
+    };
+  } catch { /* Missing or unavailable local storage uses the built-in appearance. */ }
+  return { ...APPEARANCE_DEFAULTS };
+}
+
+function readableAppearanceInk(hex, dark) {
+  const chosen = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+  const background = dark ? [110, 113, 122] : [151, 154, 163];
+  const luminance = rgb => rgb.reduce((sum, value, index) => {
+    const srgb = value / 255;
+    return sum + [0.2126, 0.7152, 0.0722][index] * (srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4);
+  }, 0);
+  const surface = luminance(background);
+  const pole = dark ? 255 : 0;
+  for (let mix = 0; mix <= 20; mix++) {
+    const rgb = chosen.map(value => Math.round(value + (pole - value) * mix / 20));
+    const ink = luminance(rgb);
+    const contrast = dark ? (ink + .05) / (surface + .05) : (surface + .05) / (ink + .05);
+    if (contrast >= 4.5) return "#" + rgb.map(value => value.toString(16).padStart(2, "0")).join("");
+  }
+  return dark ? "#ffffff" : "#000000";
+}
+
+function applyAppearanceInk(body, ink) {
+  body.toggleAttribute("data-dxk-ink", Boolean(ink));
+  if (!ink) {
+    body.style.removeProperty("--dxk-ink");
+    return;
+  }
+  const light = readableAppearanceInk(ink, false);
+  const dark = readableAppearanceInk(ink, true);
+  body.style.setProperty("--dxk-ink", `light-dark(${light},${dark})`);
+}
+
+function applyAppearance(prefs) {
+  const body = document.body;
+  if (!body) return;
+  if (prefs.material === "default") body.removeAttribute("data-dxk-material");
+  else body.setAttribute("data-dxk-material", prefs.material);
+  body.toggleAttribute("data-dxk-wallpaper", Boolean(prefs.image));
+  if (prefs.image) {
+    const wallpaper = 'url("' + prefs.image + '")';
+    if (body.style.getPropertyValue("--dxk-wallpaper") !== wallpaper) {
+      body.style.setProperty("--dxk-wallpaper", wallpaper);
+    }
+    body.style.setProperty("--dxk-wallpaper-tint", prefs.tint + "%");
+  } else {
+    body.style.removeProperty("--dxk-wallpaper");
+    body.style.removeProperty("--dxk-wallpaper-tint");
+  }
+  applyAppearanceInk(body, prefs.ink);
+}
+
+function installAppearance(ctx) {
+  if (!document.head || !document.body) return;
+  const style = document.createElement("style");
+  style.id = "dxk-app-appearance";
+  style.textContent = APPEARANCE_STYLES;
+  document.getElementById(style.id)?.remove();
+  document.head.appendChild(style);
+  const refresh = event => {
+    if (event && (event.key === UI_LANGUAGE_KEY || event.key === null)) windowLanguageMode = undefined;
+    if (!event || event.key === APPEARANCE_KEY || event.key === null) applyAppearance(readAppearance());
+  };
+  refresh();
+  window.addEventListener("storage", refresh);
+  ctx?.on?.("dispose", () => {
+    window.removeEventListener("storage", refresh);
+    if (style.isConnected) {
+      style.remove();
+      applyAppearance(APPEARANCE_DEFAULTS);
+    }
+  });
+}
+
+async function prepareAppearanceImage(file) {
+  if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !/^image\/(jpeg|png|webp)$/i.test(file.type) ||
+      file.size < 1 || file.size > 16 * 1024 * 1024) {
+    throw new Error("图片格式或大小不受支持。");
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      for (const size of [2048, 1536, 1024, 768]) {
+        const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", .8));
+        if (!blob || blob.type !== "image/webp" || blob.size > 630000) continue;
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+    } finally {
+      bitmap.close();
+    }
+  } catch { /* A decoder/storage error must leave the previous wallpaper intact. */ }
+  throw new Error("无法读取这张图片，请换一张试试。");
+}
+
+function renderAppearancePane() {
+  let prefs = readAppearance();
+  let selection = 0;
+  let previewing = false;
+  let disposed = false;
+  const status = el("p", { className: "dxk-ap-status", role: "status" });
+  const button = (text, run) => el("button", { type: "button", text, className: "dxk-ap-btn", onClick: run });
+  const commit = patch => {
+    const previous = readAppearance();
+    const next = { ...previous, ...patch };
+    try {
+      localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
+      prefs = next;
+      status.textContent = "";
+    } catch {
+      prefs = previous;
+      status.textContent = T("外观保存失败，请检查本地存储空间。");
+    }
+    previewing = false;
+    applyAppearance(prefs);
+    draw();
+  };
+  const styles = [
+    ["default", "默认", "沿用 DSH 主题"],
+    ["glass", "液态玻璃", "通透表面与柔和高光"],
+    ["frosted", "磨砂", "柔雾表面与低调质感"],
+  ];
+  const radios = styles.map(([value]) => el("input", {
+    type: "radio", name: "dxk-appearance-mode", value,
+    onchange: event => { if (event.target.checked) commit({ material: value }); },
+  }));
+  const cards = styles.map(([value, name, note], index) => el("label", { className: "dxk-ap-mode", title: note }, [
+    radios[index],
+    el("span", { className: `dxk-ap-preview dxk-ap-preview-${value}`, "aria-hidden": "true" }, [el("span"), el("span")]),
+    el("strong", { text: name }),
+  ]));
+  const color = el("input", {
+    type: "color", className: "dxk-ap-color", "aria-label": "文字颜色",
+    oninput: event => {
+      previewing = true;
+      applyAppearanceInk(document.body, event.target.value);
+      colorValue.textContent = event.target.value.toUpperCase();
+    },
+    onchange: event => commit({ ink: event.target.value }),
+  });
+  const colorValue = el("output");
+  const resetColor = button("跟随主题", () => commit({ ink: "" }));
+  const file = el("input", {
+    type: "file", accept: "image/jpeg,image/png,image/webp", className: "dxk-ap-file",
+    "aria-label": "选择图片", onchange: async () => {
+      const chosen = file.files?.[0];
+      file.value = "";
+      if (!chosen) return;
+      const current = ++selection;
+      status.textContent = T("正在处理图片…");
+      try {
+        const image = await prepareAppearanceImage(chosen);
+        if (!disposed && current === selection) commit({ image });
+      } catch (error) {
+        if (!disposed && current === selection) status.textContent = T(error.message);
+      }
+    },
+  });
+  const fileLabel = el("span", { "aria-hidden": "true" });
+  const remove = button("移除图片", () => { selection++; commit({ image: "", tint: APPEARANCE_DEFAULTS.tint }); });
+  const amount = el("output");
+  const tint = el("input", {
+    type: "range", min: "40", max: "90", step: "1", "aria-label": "背景遮罩",
+    oninput: event => {
+      previewing = true;
+      amount.textContent = event.target.value + "%";
+      if (prefs.image) document.body.style.setProperty("--dxk-wallpaper-tint", amount.textContent);
+    },
+    onchange: event => commit({ tint: Number(event.target.value) }),
+  });
+  const tintRow = el("label", { className: "dxk-ap-tint" }, [el("span", { text: "背景遮罩" }), tint, amount]);
+  function draw() {
+    radios.forEach((radio, index) => { radio.checked = prefs.material === styles[index][0]; });
+    color.value = prefs.ink || "#6576e6";
+    colorValue.textContent = prefs.ink.toUpperCase();
+    resetColor.disabled = !prefs.ink;
+    fileLabel.textContent = T(prefs.image ? "替换图片" : "选择图片");
+    file.setAttribute("aria-label", fileLabel.textContent);
+    remove.hidden = tintRow.hidden = !prefs.image;
+    tint.value = String(prefs.tint);
+    amount.textContent = tint.value + "%";
+  }
+  const pane = el("div", { className: "dxk-appearance" }, [
+    el("div", { className: "dxk-ap-heading" }, [
+      el("h3", { text: "DSH 外观" }),
+      button("恢复默认外观", () => { selection++; commit(APPEARANCE_DEFAULTS); }),
+    ]),
+    el("div", { className: "dxk-ap-modes", role: "radiogroup", "aria-label": "显示风格" }, cards),
+    el("section", { className: "dxk-ap-block" }, [
+      el("h4", { text: "文字颜色" }),
+      el("div", { className: "dxk-ap-row" }, [color, colorValue, resetColor]),
+      el("p", { className: "dxk-ap-note", text: "深浅主题会自动微调所选颜色，保持文字可读。" }),
+    ]),
+    el("section", { className: "dxk-ap-block" }, [
+      el("h4", { text: "应用背景" }),
+      el("div", { className: "dxk-ap-row" }, [el("label", { className: "dxk-ap-btn" }, [file, fileLabel]), remove]),
+      tintRow,
+      el("p", { className: "dxk-ap-note", text: "支持 JPG、PNG、WebP，最大 16 MB。图片只保存在本机。" }),
+    ]),
+    status,
+  ]);
+  const refresh = event => {
+    if (event.key === APPEARANCE_KEY || event.key === null) { prefs = readAppearance(); draw(); }
+  };
+  window.addEventListener?.("storage", refresh);
+  pane.__dxkDispose = () => {
+    disposed = true;
+    window.removeEventListener?.("storage", refresh);
+    if (previewing && document.body) applyAppearance(readAppearance());
+  };
+  draw();
+  return pane;
+}
+
 /** UI 全局样式（作用域 .dxkjailbreak-console；纯观感，零行为改动）。 */
 function consoleStyles() {
-  const css = `
+  const css = APPEARANCE_PANEL_STYLES + `
     .dxkjailbreak-console {
-      --dxk-accent:#6576e6;
+      --dxk-accent:light-dark(#3469c6,#93b8ff);
+      --dxk-control:light-dark(#ffffff6b,#ffffff0a);
       --dxk-shadow:0 6px 24px rgba(15,23,42,.09);
       --dxk-line:color-mix(in srgb,currentColor 17%,transparent);
       --dxk-surface:color-mix(in srgb,currentColor 4%,transparent);
       --dxk-tint:color-mix(in srgb,var(--dxk-accent) 14%,transparent);
       --dxk-focus:#768bf3;
       /* 状态色（深浅双轨：宿主深色时自动切换，不再刺眼） */
-      --dxk-ok:#3aa675;
-      --dxk-warn:#c9922e;
-      --dxk-bad:#d05050;
-      --dxk-drift:#d07850;
-      --dxk-muted:#8a8a8a;
-      --dxk-info:#6b7fd7;
+      --dxk-ok:light-dark(#187449,#68daa8);
+      --dxk-warn:light-dark(#8a550e,#f3c77f);
+      --dxk-bad:light-dark(#ac314d,#ff9daa);
+      --dxk-drift:light-dark(#954311,#ffb08a);
+      --dxk-muted:light-dark(#5d6471,#bac2d2);
+      --dxk-info:light-dark(#315da8,#a6c6ff);
       container-type:inline-size;
       font-family:Inter,system-ui,"Microsoft YaHei UI",sans-serif;color:inherit;min-width:0;width:100%;
       max-width:100%;overflow-wrap:anywhere
@@ -638,8 +1163,8 @@ function consoleStyles() {
       border:1px solid var(--dxk-line);border-radius:999px;background:var(--dxk-surface);
       color:inherit;color-scheme:inherit;font:inherit;line-height:1.25;cursor:pointer
     }
-    [data-ds-dark-theme] .dxkjailbreak-console .dxk-lang { color-scheme:dark }
-    .dxkjailbreak-console .dxk-lang option {
+    [data-ds-dark-theme] .dxkjailbreak-console { color-scheme:dark }
+    .dxkjailbreak-console select option {
       color:light-dark(#1d1e26,#f2f3f7);background:light-dark(#fff,#25262c)
     }
     .dxkjailbreak-console .dxk-lang:hover { border-color:var(--dxk-accent);background:var(--dxk-tint) }
@@ -754,19 +1279,10 @@ function consoleStyles() {
     .dxkjailbreak-console [role=alert] { overflow-wrap:anywhere }
     .dxkjailbreak-console button { transition:border-color .12s ease,background .12s ease }
     .dxkjailbreak-console button:not(:disabled):hover { border-color:var(--dxk-accent);background:var(--dxk-tint) }
+    .dxkjailbreak-console .dxk-panel button:not(:disabled):hover { --dxk-control:var(--dxk-tint) }
     .dxkjailbreak-console button:disabled { opacity:.55;cursor:wait }
     .dxkjailbreak-console table tbody tr:hover { background:var(--dxk-surface) }
     .dxkjailbreak-console pre { scrollbar-width:thin }
-    @media (prefers-color-scheme:dark) {
-      .dxkjailbreak-console {
-        --dxk-ok:#5bc492;
-        --dxk-warn:#e0b25a;
-        --dxk-bad:#f07a7a;
-        --dxk-drift:#f0a07a;
-        --dxk-muted:#9a9a9a;
-        --dxk-info:#8a9cf0;
-      }
-    }
     .dxkjailbreak-console .dxk-badge-ok { color:var(--dxk-ok);border-color:var(--dxk-ok) }
     .dxkjailbreak-console .dxk-badge-warn { color:var(--dxk-warn);border-color:var(--dxk-warn) }
     .dxkjailbreak-console .dxk-badge-bad { color:var(--dxk-bad);border-color:var(--dxk-bad) }
@@ -817,6 +1333,83 @@ function consoleStyles() {
       .dxkjailbreak-console .dxk-session-time span + span { display:inline;margin-inline-start:5px }
       .dxkjailbreak-console .dxk-nav button { min-height:36px }
     }
+.dxkjailbreak-console .dxk-nav[role=group] { gap:3px;padding:4px;align-items:stretch }
+    .dxkjailbreak-console .dxk-nav[role=group] button { flex:1 1 0;min-width:0;white-space:normal }
+    .dxkjailbreak-console .dxk-nav[role=tablist] { gap:4px;padding:2px 0 8px;margin:0 }
+    .dxkjailbreak-console .dxk-nav[role=tablist] button { padding:5px 10px;min-height:32px }
+    .dxkjailbreak-console .dxk-nav button:not([aria-selected=true],[aria-pressed=true]) { font-weight:500 }
+    .dxkjailbreak-console .dxk-nav button:is([aria-pressed=true],[aria-selected=true]) {
+      background:light-dark(#fff,#ffffff18);border-color:transparent;box-shadow:0 1px 5px #0b24441a
+    }
+    .dxkjailbreak-console .dxk-nav button[aria-selected=true] { color:light-dark(#184fa6,#a9ceff);background:var(--dxk-tint) }
+    .dxkjailbreak-console :is(.dxk-panel,.dxk-history) button { font-family:inherit;min-height:32px;max-width:100%;overflow-wrap:anywhere }
+    .dxkjailbreak-console [role=region] { scrollbar-width:thin;overscroll-behavior-inline:contain }
+    .dxkjailbreak-console .dxk-panel :is(select,textarea,input:not([type=checkbox],[type=color],[type=radio],[type=range],[type=file])) {
+      min-height:34px;max-width:100%;border-radius:9px;accent-color:var(--dxk-accent);
+    }
+    .dxkjailbreak-console :is(select,textarea,input)::placeholder { color:light-dark(#626979,#b7bfcb);opacity:1 }
+    .dxkjailbreak-console :is(input,select,textarea):focus-visible { outline-offset:1px }
+    .dxkjailbreak-console .dxk-panel :is(input[type=radio],input[type=checkbox],input[type=range]) { accent-color:light-dark(#1768d5,#86b9ff) }
+    .dxkjailbreak-console .dxk-session-summary { gap:8px }
+    .dxkjailbreak-console .dxk-session-summary .dxk-card { font-variant-numeric:tabular-nums }
+    .dxkjailbreak-console .dxk-session-id { margin-top:3px;letter-spacing:.01em }
+    .dxkjailbreak-console .dxk-session-time { font-size:12px }
+    .dxkjailbreak-console .dxk-session-workspace {
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;
+    }
+    .dxkjailbreak-console .dxk-session-time span { white-space:nowrap }
+    .dxkjailbreak-console .dxk-session-list :is(td,th) { padding-inline:6px }
+    .dxkjailbreak-console .dxk-session-list th:last-child { width:76px }
+    .dxkjailbreak-console .dxk-session-list th:first-child { width:auto }
+    .dxkjailbreak-console .dxk-session-list th:nth-child(3) { width:16% }
+    .dxkjailbreak-console .dxk-session-list :is(td,th):last-child { text-align:end }
+    .dxkjailbreak-console .dxk-session-list td:last-child button { white-space:nowrap }
+    .dxkjailbreak-console .dxk-session-confirm-controls { flex-wrap:wrap }
+    .dxkjailbreak-console .dxk-session-confirm { max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain }
+    .dxkjailbreak-console .dxk-history { padding:0;max-height:min(78dvh,640px);overscroll-behavior:contain }
+    .dxkjailbreak-console .dxk-history-head {
+      position:sticky;top:0;z-index:1;padding:14px 18px;gap:8px;border-bottom:1px solid var(--dxk-line);
+      background:light-dark(#fafbfe,#232733)
+    }
+    .dxkjailbreak-console .dxk-history-list { padding:0 14px 14px;min-width:0 }
+    .dxkjailbreak-console .dxk-history-status:not(:empty) { margin:14px 18px }
+    .dxkjailbreak-console .dxk-history-entry { min-width:0;scroll-margin-top:70px }
+    .dxkjailbreak-console .dxk-history-entry > summary { padding:10px 12px;cursor:pointer;font-size:13px;list-style-position:inside }
+    .dxkjailbreak-console .dxk-history-notes { padding:12px;line-height:1.75;font-size:13px }
+    .dxkjailbreak-console .dxk-history-notes:empty { display:none }
+    .dxkjailbreak-console :is(.dxk-history,.dxk-session-confirm) { box-shadow:0 16px 52px #07163138 }
+    .dxkjailbreak-console button[aria-busy=true] { cursor:progress }
+    .dxkjailbreak-console button:disabled:not([aria-busy=true]) { cursor:default }
+    .dxkjailbreak-console button:not(:disabled):focus-visible { outline:2px solid var(--dxk-focus);outline-offset:1px }
+    .dxkjailbreak-console .dxk-star-compact { display:none }
+    @container (max-width:600px) {
+      .dxkjailbreak-console[lang=en] .dxk-star-full { display:none }
+      .dxkjailbreak-console[lang=en] .dxk-star-compact { display:inline }
+    }
+    @container (max-width:520px) {
+      .dxkjailbreak-console .dxk-session-list td { padding:0 }
+      .dxkjailbreak-console .dxk-session-list td:last-child { text-align:end }
+      .dxkjailbreak-console .dxk-session-actions { gap:6px }
+      .dxkjailbreak-console .dxk-nav button { padding-inline:6px }
+      .dxkjailbreak-console .dxk-nav[role=tablist] button { padding-inline:8px }
+      .dxkjailbreak-console .dxk-session-confirm dl { grid-template-columns:minmax(0,1fr);gap:2px }
+      .dxkjailbreak-console .dxk-session-confirm dt { opacity:.75;font-size:11px }
+      .dxkjailbreak-console .dxk-session-confirm dd:not(:last-child) { margin-bottom:6px }
+    }
+    @container (max-width:375px) {
+      .dxkjailbreak-console .dxk-session-time span + span { display:block;margin-inline-start:0 }
+      .dxkjailbreak-console .dxk-star-full { display:none }
+      .dxkjailbreak-console .dxk-star-compact { display:inline }
+      .dxkjailbreak-console .dxk-header-actions { justify-content:space-between;gap:4px }
+      .dxkjailbreak-console .dxk-header-actions > :is(.dxk-star,.dxk-update,.dxk-lang) { flex:auto;padding-inline:5px }
+      .dxkjailbreak-console .dxk-session-filter { grid-template-columns:minmax(0,1fr) }
+      .dxkjailbreak-console .dxk-session-actions > button { flex:auto }
+      .dxkjailbreak-console .dxk-nav[role=group] button { padding-inline:3px }
+    }
+    @media (forced-colors:active) {
+      .dxkjailbreak-console :is([aria-selected=true],[aria-pressed=true],.dxk-ap-mode:has(input:checked)) { outline:2px solid Highlight }
+    }
+
     @media(prefers-reduced-motion:reduce) {
       .dxkjailbreak-console * { animation:none!important;transition:none!important }
     }
@@ -1007,6 +1600,7 @@ function renderReleaseHistory(api, version, panelId) {
     if (dialog.open) return;
     button.focus();
     dialog.showModal();
+    dialog.scrollTop = 0;
     void load();
   });
   return { button, dialog };
@@ -1024,7 +1618,7 @@ function drawConsole(api, root, selection) {
   // 一个请求都不发（DS 复测：HTTP 请求数 0）。
   const panelId = "dxk-panel-" + ++nextPanelId;
   root.setAttribute("lang", uiLang() === "en" ? "en" : "zh-CN");
-  const errBar = el("div", { role: "alert", hidden: true, style: "margin:6px 0;padding:6px 10px;border-radius:6px;background:rgba(208,80,80,.12);border:1px solid rgba(208,80,80,.5);color:#d05050" });
+  const errBar = el("div", { role: "alert", hidden: true, style: "margin:6px 0;padding:6px 10px;border-radius:6px;background:rgba(208,80,80,.12);border:1px solid rgba(208,80,80,.5);color:var(--dxk-bad)" });
   const busy = el("div", { className: "dxk-busy", role: "status", style: "display:none;margin:4px 0;font-size:11px;opacity:.7" , text: "处理中…" });
 
   const showError = (msg) => {
@@ -1091,7 +1685,9 @@ function drawConsole(api, root, selection) {
         target: "_blank",
         rel: "noopener noreferrer",
         "aria-label": "在 GitHub 上为项目点 Star",
-      }, [el("span", { "aria-hidden": "true", text: "★" }), T("给项目点 Star")]),
+      }, [el("span", { "aria-hidden": "true", text: "★" }),
+        el("span", { className: "dxk-star-full", text: "给项目点 Star" }),
+        el("span", { className: "dxk-star-compact", text: "Star" })]),
     ]),
     el("div", { className: "dxk-author" }, [
       el("span", { text: "by dxk" }),
@@ -2176,25 +2772,38 @@ function drawConsole(api, root, selection) {
       const size = bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
       cards.replaceChildren(card("对话总数", String(rows.length)), card("占用空间", size));
     };
+    const dateFormat = new Intl.DateTimeFormat();
+    const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
     const updatedAt = (row) => {
       const date = Number.isFinite(row.mtime) && row.mtime > 0 ? new Date(row.mtime) : null;
       if (!date || !Number.isFinite(date.getTime())) return row.timeText || "—";
       return el("time", { className: "dxk-session-time", datetime: date.toISOString() }, [
-        el("span", { text: date.toLocaleDateString() }),
-        el("span", { text: date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }),
+        el("span", { text: dateFormat.format(date) }),
+        el("span", { text: timeFormat.format(date) }),
       ]);
     };
+    // Reuse the sorted order until the source list or the sort selection changes.
+    const byRecent = (a, b) => (b.mtime || 0) - (a.mtime || 0);
+    const comparisons = {
+      recent: byRecent,
+      oldest: (a, b) => (a.mtime || 0) - (b.mtime || 0),
+      largest: (a, b) => (b.size || 0) - (a.size || 0),
+    };
+    let sourceRows, sortKey, sorted, lastQuery, visible;
     const drawRows = () => {
       const query = String(search.value || "").trim().toLowerCase();
-      const visible = rows.filter(row => !query || row.sessionId.toLowerCase().includes(query)
-        || String(row.workspace || "").toLowerCase().includes(query));
+      if (sourceRows !== rows || sortKey !== sort.value) {
+        sourceRows = rows;
+        sortKey = sort.value;
+        sorted = rows.slice().sort(comparisons[sortKey] || byRecent);
+        lastQuery = undefined;
+      }
+      if (query !== lastQuery) {
+        visible = query ? sorted.filter(row => row.sessionId.toLowerCase().includes(query)
+          || String(row.workspace || "").toLowerCase().includes(query)) : sorted;
+        lastQuery = query;
+      }
       filterBar.hidden = rows.length === 0;
-      const sortBy = {
-        recent: (a, b) => (b.mtime || 0) - (a.mtime || 0),
-        oldest: (a, b) => (a.mtime || 0) - (b.mtime || 0),
-        largest: (a, b) => (b.size || 0) - (a.size || 0),
-      }[sort.value] || ((a, b) => (b.mtime || 0) - (a.mtime || 0));
-      visible.sort(sortBy);
       const pages = Math.max(1, Math.ceil(visible.length / pageSize));
       page = Math.min(Math.max(1, page), pages);
       pagination.hidden = rows.length === 0;
@@ -2218,7 +2827,7 @@ function drawConsole(api, root, selection) {
           return [
             el("td", {}, [
               el("span", { className: "dxk-session-id", text: row.sessionId, title: row.sessionId }),
-              el("span", { className: "dxk-session-workspace", text: row.workspace || "未分组" }),
+              el("span", { className: "dxk-session-workspace", title: row.workspace || "未分组", text: row.workspace || "未分组" }),
             ]),
             el("td", {}, updatedAt(row)),
             el("td", { text: row.sizeText || "—" }),
@@ -2226,8 +2835,10 @@ function drawConsole(api, root, selection) {
           ];
         },
       );
-      listTable.setAttribute("role", "table");
-      for (const [index, group] of [...listTable.children].entries()) {
+      // The scroll region wraps the table. Keep row semantics on the actual table at card widths.
+      const grid = listTable.children[0];
+      grid.setAttribute("role", "table");
+      for (const [index, group] of [...grid.children].entries()) {
         group.setAttribute("role", "rowgroup");
         for (const row of group.children) {
           row.setAttribute("role", "row");
@@ -2237,7 +2848,8 @@ function drawConsole(api, root, selection) {
       list.replaceChildren(listTable);
     };
     const resetPage = () => { page = 1; drawRows(); };
-    search.addEventListener("input", resetPage);
+    search.addEventListener("input", event => { if (!event?.isComposing) resetPage(); });
+    search.addEventListener("compositionend", resetPage);
     sort.addEventListener("change", resetPage);
     previous.addEventListener("click", () => { page--; drawRows(); });
     next.addEventListener("click", () => { page++; drawRows(); });
@@ -2483,7 +3095,7 @@ function drawConsole(api, root, selection) {
   const GROUPS = {
     军械整备: { 状态: paneStatus, 甲片: paneHealth, 补甲: paneRepair, 军令: panePromptFile, 规矩: paneRules, 门禁: paneHooks, 总闸: paneToggle, 轮换: paneRotation, 回退: paneRevert, 编制: panePreset, 战例: paneMemory, 日志: paneAudit },
     作战沙盘: { 侦察: paneTargets, 装备: paneEnv, 分队: paneAgents, 暗道: paneTunnels, 突破口: paneVulns, 路线: paneChain, 战功: paneScore, 战报: paneReport, 参谋: paneOps },
-    附属: { 对话: paneConversations, 编成: panePlugins, 界面: paneUiPrefs, 狩猎: paneHunter, MCP: paneMcp },
+    附属: { 对话: paneConversations, 编成: panePlugins, 界面: paneUiPrefs, 外观: renderAppearancePane, 狩猎: paneHunter, MCP: paneMcp },
   };
   const groupBar = el("div", { className: "dxk-nav", role: "group", "aria-label": "控制台分组" });
   const bar = el("div", { className: "dxk-nav", role: "tablist", "aria-label": "控制台页签" });
@@ -2629,19 +3241,19 @@ function auditDetail(row) {
 // 独立团指挥部 —— 会话标签
 // ══════════════════════════════════════════════════════════
 const HQ_C = {
-  wrap: { padding: "14px 16px", fontSize: "12px", lineHeight: "1.65" },
-  head: { display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "10px" },
+  wrap: { padding: "14px 16px", fontSize: "13px", lineHeight: "1.65", minWidth: 0, overflowWrap: "anywhere" },
+  head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px", marginBottom: "14px" },
   title: { fontSize: "16px", fontWeight: "700" },
   sub: { fontSize: "11px", opacity: ".6" },
-  row: { display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "10px" },
-  card: { flex: "1 1 130px", minWidth: "120px", border: "1px solid rgba(128,128,128,.28)", borderRadius: "8px", padding: "8px 10px" },
-  label: { fontSize: "11px", opacity: ".62" },
-  value: { fontSize: "19px", fontWeight: "700", marginTop: "2px" },
+  row: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(138px,100%),1fr))", gap: "10px", marginBottom: "14px" },
+  card: { minWidth: 0, border: "1px solid var(--dsw-alias-settings-card-stroke,#80808040)", borderRadius: "14px", padding: "12px", background: "var(--dsw-alias-settings-card-fill,#8080800c)" },
+  label: { fontSize: "12px", opacity: ".8" },
+  value: { fontSize: "20px", fontWeight: "650", fontVariantNumeric: "tabular-nums", marginTop: "2px" },
   sect: { marginTop: "12px", fontWeight: "600", fontSize: "12px" },
   td: { padding: "3px 6px", borderBottom: "1px solid rgba(128,128,128,.14)", verticalAlign: "top" },
   th: { textAlign: "left", padding: "4px 6px", borderBottom: "1px solid rgba(128,128,128,.3)", fontWeight: "600", opacity: ".85" },
   muted: { opacity: ".6" },
-  btn: { padding: "4px 10px", borderRadius: "6px", border: "1px solid rgba(128,128,128,.4)", background: "transparent", cursor: "pointer", fontSize: "12px" },
+  btn: { color: "inherit", minHeight: "32px", padding: "5px 11px", borderRadius: "10px", border: "1px solid rgba(128,128,128,.4)", background: "transparent", cursor: "pointer", fontSize: "12px" },
 };
 
 function hqCall(op, payload) {
@@ -2657,7 +3269,7 @@ function HqCard(props) {
   return React.createElement("div", { style: HQ_C.card }, [
     React.createElement("div", { key: "l", style: HQ_C.label }, props.label),
     React.createElement("div", { key: "v", style: HQ_C.value }, String(props.value)),
-    props.sub ? React.createElement("div", { key: "s", style: { fontSize: "10px", opacity: ".5" } }, props.sub) : null,
+    props.sub ? React.createElement("div", { key: "s", style: { fontSize: "11px", opacity: ".76" } }, props.sub) : null,
   ]);
 }
 
@@ -2665,7 +3277,7 @@ function HqTable(props) {
   var rows = props.rows || [];
   if (!rows.length) return React.createElement("div", { style: HQ_C.muted }, "（暂无）");
   var cols = props.cols || [];
-  return React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: "12px" } }, [
+  return React.createElement("table", { style: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed", overflowWrap: "anywhere", fontSize: "12px" } }, [
     React.createElement("thead", { key: "h" }, React.createElement("tr", null, cols.map(function (c, i) {
       return React.createElement("th", { key: i, style: HQ_C.th }, c[0]);
     }))),
@@ -2843,15 +3455,19 @@ async function dxkRewindSessionInPlace(sourceId) {
 
 /** 简易提示弹窗（只读，一个「知道了」）。 */
 function dxkAlertDialog(title, body) {
+  const previousFocus = document.activeElement;
   var mask = document.createElement("div");
+  mask.setAttribute("role", "alertdialog");
+  mask.setAttribute("aria-label", title);
+  mask.setAttribute("aria-modal", "true");
   mask.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
   var panel = document.createElement("div");
-  panel.style.cssText = "max-width:520px;width:100%;background:#24262d;color:#e8e8e8;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:18px;box-shadow:0 16px 48px rgba(0,0,0,.6);font:13px/1.6 system-ui,sans-serif";
+  panel.style.cssText = "box-sizing:border-box;max-width:520px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;background:light-dark(#fff,#24262d);color:light-dark(#20212b,#e8e8e8);border:1px solid #80808042;border-radius:18px;padding:20px;box-shadow:0 16px 48px #08122845;font:13px/1.6 system-ui,sans-serif";
   var h = document.createElement("div");
-  h.style.cssText = "font-size:15px;font-weight:600;margin-bottom:10px;color:#ff9a9a";
+  h.style.cssText = "font-size:15px;font-weight:600;margin-bottom:10px;color:light-dark(#ad3141,#ff9a9a)";
   h.textContent = title;
   var p = document.createElement("pre");
-  p.style.cssText = "white-space:pre-wrap;word-break:break-all;font:12px/1.6 ui-monospace,monospace;background:rgba(0,0,0,.28);border-radius:8px;padding:10px;margin:0 0 14px";
+  p.style.cssText = "white-space:pre-wrap;word-break:break-all;font:12px/1.6 ui-monospace,monospace;background:light-dark(#edf0f5,#0003);border-radius:8px;padding:10px;margin:0 0 14px";
   p.textContent = body;
   var close = document.createElement("button");
   close.type = "button";
@@ -2860,11 +3476,22 @@ function dxkAlertDialog(title, body) {
   var wrap = document.createElement("div");
   wrap.style.cssText = "display:flex;justify-content:flex-end";
   wrap.appendChild(close);
-  function cleanup() { try { document.body.removeChild(mask); } catch (e) {} }
+  function cleanup() {
+    mask.remove();
+    if (previousFocus?.isConnected) previousFocus.focus();
+  }
+  mask.addEventListener("keydown", event => {
+    if (event.key !== "Escape" && event.key !== "Tab") return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === "Escape") cleanup();
+    else close.focus();
+  });
   close.onclick = cleanup;
   panel.appendChild(h); panel.appendChild(p); panel.appendChild(wrap);
   mask.appendChild(panel);
   document.body.appendChild(mask);
+  close.focus();
 }
 
 function dxkUpdateSidebarAfterDelete(sessionId, result) {
@@ -2896,15 +3523,15 @@ function dxkConfirmDeleteDialog(sessionId, done) {
   mask.setAttribute("aria-label", "确认删除对话");
   mask.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
   var panel = document.createElement("div");
-  panel.style.cssText = "max-width:520px;width:100%;background:#24262d;color:#e8e8e8;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:18px;box-shadow:0 16px 48px rgba(0,0,0,.6);font:13px/1.5 system-ui,sans-serif";
+  panel.style.cssText = "box-sizing:border-box;max-width:520px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;background:light-dark(#fff,#24262d);color:light-dark(#20212b,#e8e8e8);border:1px solid #80808042;border-radius:18px;padding:20px;box-shadow:0 16px 48px #08122845;font:13px/1.5 system-ui,sans-serif";
   var h = document.createElement("div");
   h.style.cssText = "font-size:15px;font-weight:600;margin-bottom:10px";
   h.textContent = T("确认删除这个对话？");
   var info = document.createElement("div");
-  info.style.cssText = "font-family:ui-monospace,monospace;font-size:12px;background:rgba(0,0,0,.28);border-radius:8px;padding:10px;margin-bottom:12px;word-break:break-all";
+  info.style.cssText = "font-family:ui-monospace,monospace;font-size:12px;background:light-dark(#edf0f5,#0003);border-radius:8px;padding:10px;margin-bottom:12px;word-break:break-all";
   info.textContent = T("会话 ID：") + sessionId;
   var warn = document.createElement("p");
-  warn.style.cssText = "margin:0 0 14px;color:#ffb27a;font-size:12px";
+  warn.style.cssText = "margin:0 0 14px;color:light-dark(#88420d,#ffb27a);font-size:12px";
   warn.textContent = T("对话会移入 Windows 回收站。还原文件后，在 DSH 的已归档列表中取消归档，即可重新显示在侧栏。");
   var btns = document.createElement("div");
   btns.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
@@ -2919,7 +3546,7 @@ function dxkConfirmDeleteDialog(sessionId, done) {
   var status = document.createElement("div");
   status.setAttribute("role", "status");
   status.tabIndex = -1;
-  status.style.cssText = "margin-top:10px;font-size:12px;color:#ffb27a;min-height:16px";
+  status.style.cssText = "margin-top:10px;font-size:12px;color:light-dark(#88420d,#ffb27a);min-height:16px";
 
   function cleanup() {
     if (dxkActiveDeleteDialog !== mask) return;
@@ -3052,7 +3679,7 @@ function RewindButton(props) {
   // 界面开关（设置 → dxkjailbreak → 界面 → 「回退」按钮）：隐藏时整个按钮不渲染，改动当场生效
   var uiTick = React.useState(0);
   React.useEffect(function () { return subscribeUiPrefs(function () { uiTick[1](function (n) { return n + 1; }); }); }, []);
-  var st = React.useState({ menu: false, busy: false, notice: "", pos: null, diag: "" });
+  var st = React.useState({ menu: false, busy: false, notice: "", diag: "" });
   var s = st[0], set = st[1];
   var wrapRef = React.useRef(null);
   var menuRef = React.useRef(null);
@@ -3060,8 +3687,14 @@ function RewindButton(props) {
   var sid = function () { return propSessionId || dxkConversationIdFor(wrapRef.current); };
   var busyRef = React.useRef(false);
 
-  React.useEffect(function () {
+  const useMenuLayout = React.useLayoutEffect || React.useEffect;
+  const rewindVisible = uiPrefsState.rewind;
+  useMenuLayout(function () {
     if (!s.menu) return;
+    if (!rewindVisible) {
+      set(current => ({ ...current, menu: false }));
+      return;
+    }
     var onDoc = function (ev) {
       try {
         if (menuRef.current && menuRef.current.contains && menuRef.current.contains(ev.target)) return;
@@ -3069,27 +3702,44 @@ function RewindButton(props) {
         set(function (x) { return Object.assign({}, x, { menu: false }); });
       } catch (e) {}
     };
+    const onEscape = event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      set(current => ({ ...current, menu: false }));
+      wrapRef.current?.querySelector("button")?.focus();
+    };
+    const placeMenu = () => {
+      const menu = menuRef.current;
+      const anchor = wrapRef.current;
+      if (!menu || !anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const { width, height } = menu.getBoundingClientRect();
+      const above = rect.top - height - 6;
+      const y = above >= 8 ? above : rect.bottom + 6;
+      menu.style.top = Math.max(8, Math.min(y, window.innerHeight - height - 8)) + "px";
+      menu.style.left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)) + "px";
+    };
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(placeMenu) : null;
+    if (menuRef.current) observer?.observe(menuRef.current);
+    placeMenu();
+    window.addEventListener("resize", placeMenu);
+    document.addEventListener("keydown", onEscape, true);
     document.addEventListener("mousedown", onDoc);
-    return function () { document.removeEventListener("mousedown", onDoc); };
-  }, [s.menu]);
+    return function () {
+      observer?.disconnect();
+      window.removeEventListener("resize", placeMenu);
+      document.removeEventListener("keydown", onEscape, true);
+      document.removeEventListener("mousedown", onDoc);
+    };
+  }, [s.menu, rewindVisible]);
 
   // 所有 hook 都在上面调用完，这里才允许提前返回（hook 数量不随开关变化）
   if (!uiPrefsState.rewind) return null;
 
   var openMenu = function () {
-    var pos = null;
-    try {
-      var el = wrapRef.current;
-      var rect = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-      if (rect) {
-        // 菜单宽 230；贴按钮右缘对齐，向上展开（输入条在底部，向下会出屏）
-        var left = Math.max(8, Math.min(rect.right - 230, (window.innerWidth || 1200) - 238));
-        var top = Math.max(8, rect.top - 118);
-        pos = { left: left, top: top };
-      }
-    } catch (e) { pos = null; }
     var targetId = sid();
-    set(function (x) { return Object.assign({}, x, { menu: true, notice: "", pos: pos, diag: "检查中…", sessionId: targetId }); });
+    set(function (x) { return Object.assign({}, x, { menu: true, notice: "", diag: "检查中…", sessionId: targetId }); });
     // 打开菜单即自检：服务齐不齐、有几个会话 —— 失败时用户能立刻看到原因
     try {
       fetch("/dxkjailbreak/rewind/diag?sessionId=" + encodeURIComponent(targetId), { method: "GET", credentials: "same-origin" })
@@ -3136,7 +3786,7 @@ function RewindButton(props) {
   // 直接用会透出下面的输入框文字（实测截图可见）。所以按亮/暗写死不透明底。
   var menuStyle = {
     position: "fixed", zIndex: 2147483000, boxSizing: "border-box",
-    minWidth: "230px", padding: "6px", borderRadius: "10px",
+    width: "min(230px, calc(100vw - 16px))", maxHeight: "calc(100dvh - 16px)", overflow: "auto", overflowWrap: "anywhere", padding: "6px", borderRadius: "12px",
     backgroundColor: dark ? "#2b2d33" : "#ffffff",
     opacity: "1",
     backdropFilter: "none",
@@ -3144,8 +3794,7 @@ function RewindButton(props) {
     border: dark ? "1px solid rgba(255,255,255,.16)" : "1px solid rgba(0,0,0,.12)",
     boxShadow: dark ? "0 10px 32px rgba(0,0,0,.6)" : "0 10px 32px rgba(0,0,0,.18)",
     fontSize: "12px",
-    left: (s.pos && s.pos.left != null ? s.pos.left : 8) + "px",
-    top: (s.pos && s.pos.top != null ? s.pos.top : 8) + "px",
+    left: "8px", top: "8px",
   };
   var itemStyle = {
     display: "flex", flexDirection: "column", gap: "2px",
@@ -3241,8 +3890,8 @@ function WarRoom() {
         showRewind && rwS.menu ? React.createElement("div", {
           key: "rwm", style: {
             position: "absolute", right: "0", top: "110%", zIndex: "50",
-            background: "#24262d", border: "1px solid rgba(128,128,128,.45)",
-            borderRadius: "8px", padding: "6px", minWidth: "190px",
+            background: "light-dark(#fff,#272a31)", color: "light-dark(#212631,#eeeef4)", border: "1px solid rgba(128,128,128,.45)",
+            borderRadius: "12px", padding: "6px", width: "min(190px, calc(100vw - 32px))",
             boxShadow: "0 6px 24px rgba(0,0,0,.35)",
           },
         }, [
@@ -3291,6 +3940,7 @@ function WarRoom() {
 }
 
 function apply(ctx) {
+    try { installAppearance(ctx); } catch { /* Appearance must not block plugin startup. */ }
     // 0) 侧插件 client 依赖 settingsScope（宿主 0.2.1-rc.2 已移除该服务），
     //    不补的话三个侧插件永久 pending → dsh-app-boot fatal。
     provideSettingsScope(ctx);
