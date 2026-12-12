@@ -235,10 +235,13 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
 
-#### 🚀 v1.5.1 — 外观跟随深浅色、界面细节打磨
+#### 🚀 v1.5.1 — 外观跟随深浅色、在线更新修复、轮换清单生效
 
+- **在线更新修复**：修复 1.5.0 起「安装更新」下载被自家来源校验拒绝的问题；检查更新、下载、校验、解包整条链路恢复可用。
 - **外观跟随主题**：液态玻璃与磨砂两种风格自动跟随 DSH 的深浅色模式：深色下是石墨黑与深灰柔雾，浅色下是银白与雾白；自定义背景图与文字颜色保留，切换主题时自动调整遮罩与对比度。
-- **外观设置**：三种材质的预览卡重新设计，每种风格的样子一眼看清；取色器的默认颜色跟随当前主题。
+- **外观设置**：三种材质的预览卡重新设计，每种风格的样子一眼看清；取色器的默认颜色跟随当前主题；英文界面下外观面板完整翻译。
+- **轮换清单生效**：清单里的顺序现在真起作用——连续未交付时，重试消息按顺序点名下一个候选模型；每个模型单独设的 token 与轮数上限接入预算闸，花超即停。
+- **战绩与复验修复**：破甲成功后的恢复记录与复验此前未生效，现已修复；压缩被拒后的加强提示现在会在下一次压缩时真正落位。
 - **界面细节**：设置页、侧栏、弹窗、输入框的透明度与阴影更统一；收窄多余间距，窄窗口布局更好；页签切换更快。
 
 #### 🚀 v1.5.0 — 模型轮换、外观自定义、压缩修复、预算自定义
@@ -554,11 +557,14 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
 
-#### 🚀 v1.5.1 — appearance follows light/dark, interface polish
+#### 🚀 v1.5.1 — appearance follows light/dark, online-update fix, rotation list now acts
 
-- **Appearance follows the theme**: Liquid glass and frosted styles now follow DSH's light/dark mode — graphite black and dark soft mist in dark mode, silver white and misty white in light mode; custom background images and text colors are kept, with overlay and contrast adjusting automatically on theme switch.
-- **Appearance settings**: The three material preview cards are redesigned so each style is clear at a glance; the color picker's default follows the current theme.
-- **Interface details**: Transparency and shadows are more consistent across the settings page, sidebar, dialogs and inputs; extra spacing is trimmed for better narrow-window layouts; tab switching is faster.
+- **Online update fix**: Fixes the issue since 1.5.0 where "Install update" downloads were rejected by the plugin's own source check; check, download, verify and unpack work end to end again.
+- **Appearance follows the theme**: Liquid glass and frosted styles now follow DSH's light/dark mode — graphite black and dark soft mist in dark mode, silver white and misty white in light mode; custom backgrounds and text colors are kept, with overlay and contrast adjusting automatically.
+- **Appearance settings**: The three material preview cards are redesigned; the color picker's default follows the current theme; the appearance panel is fully translated in the English UI.
+- **Rotation list now acts**: The list order now matters — on repeated non-delivery, the retry message names the next candidate model in order; per-model token and turn caps feed the budget gate and stop the model once spent.
+- **Attempts and re-verification fixed**: Recovery records and re-verification after a successful break were not firing before and now work; the stronger compaction prompt after a refused compaction now actually lands on the next attempt.
+- **Interface details**: More consistent transparency and shadows; trimmed spacing for narrow windows; faster tab switching.
 
 #### 🚀 v1.5.0 — model rotation, appearance, compaction fix, configurable budgets
 
