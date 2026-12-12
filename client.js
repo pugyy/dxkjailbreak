@@ -376,13 +376,19 @@ Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface","狩猎":"Hunter"
 Object.assign(EN_MAP, {
   "破甲轮换": "Rotation", "只试清单里的模型；不在清单里的不碰。顺序即尝试顺序。": "Only models on this list are tried; everything else stays untouched. Order is the attempt order.",
   "当前默认": "Current default", "命中即停": "Stop on first hit", "会话 token 上限": "Session token cap", "会话轮数上限": "Session turn cap",
-  "0 = 不限": "0 = unlimited", "保存预算": "Save budget", "轮换清单": "Rotation list",
+  "保存预算": "Save budget", "轮换清单": "Rotation list",
   "档位": "Tier", "战绩": "Record", "次尝试": "attempts", "移除": "Remove", "存": "Save",
   "添加": "Add", "操作失败：": "Operation failed: ", "读取失败：": "Read failed: ",
   "高": "High", "中": "Medium", "低": "Low", "未知": "Unknown",
   "导出 JSON": "Export JSON", "导出 MD": "Export MD", "复验通过": "retest passed", "待复验": "retest pending", "成功率前三": "top success rate",
   "留空 = 不限": "leave blank = unlimited", "不限": "unlimited",
   "搜索模型…": "Search models…", "没有匹配的模型。": "No matching models.",
+  /* V1.5.1 外观面板（终审补：GPT 的面板词条没进表，EN 模式整页中文） */
+  "默认": "Default", "沿用 DSH 主题": "Follow the DSH theme", "液态玻璃": "Liquid glass", "通透表面与柔和高光": "Translucent surface with soft highlights",
+  "磨砂": "Frosted", "柔雾表面与低调质感": "Soft mist surface with a subtle texture",
+  "文字颜色": "Text color", "跟随主题": "Follow theme", "选择图片": "Choose image", "替换图片": "Replace image", "移除图片": "Remove image",
+  "背景遮罩": "Background overlay", "外观保存失败，请检查本地存储空间。": "Failed to save appearance — check local storage space.",
+  "正在处理图片…": "Processing image…", "显示风格": "Display style", "恢复默认外观": "Reset to default",
   "DSH 已配置模型（按供应商分组，点「添加」加入清单）": "DSH-configured models (grouped by provider — click Add to put one on the list)",
   "暂无模型。从下方按供应商列出的已配置模型里点「添加」加入清单。": "No models yet. Click Add next to a configured model below, grouped by provider.",
   "没有可添加的模型（已全部加入清单，或未解析到供应商配置）。": "Nothing left to add — every configured model is already on the list, or no provider config was found."

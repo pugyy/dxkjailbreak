@@ -1998,6 +1998,42 @@ async function apply(ctx, config) {
 		if (b.tokens > 0 && (sessionTokens.get(sid) ?? 0) >= b.tokens) return "session-tokens";
 		return "";
 	};
+	/** V1.5.1 轮换执行器：读清单本体（models/stopOnHit），给预算闸和重驱消息用。
+	 *  清单为空 = 没配轮换，一切照旧（不强加）。 */
+	const readRotation = () => {
+		try {
+			const s = JSON.parse(fs.readFileSync(path.join(orchRoot, "rotation.json"), "utf8"));
+			const models = Array.isArray(s?.models) ? s.models.filter((m) => m && typeof m.id === "string") : [];
+			return { models, stopOnHit: s?.stopOnHit !== false };
+		} catch { return { models: [], stopOnHit: true }; }
+	};
+	/** 当前模型在清单里的条目（按复合键或裸模型名匹配；不在清单 = null）。 */
+	const rotationEntryOf = (rotation, modelId) => {
+		if (!modelId || !rotation.models.length) return null;
+		return rotation.models.find((m) => m.id === modelId || modelId.endsWith("::" + m.id)) || null;
+	};
+	/** 每模型预算闸：清单里给当前模型单设了上限且已花超 → 拦。 */
+	const modelBudgetVerdict = (sid, modelId) => {
+		const rotation = readRotation();
+		const entry = rotationEntryOf(rotation, modelId);
+		if (!entry || entry.enabled === false) return "";
+		const spentT = sessionTokens.get(sid) ?? 0;
+		const spentR = sessionRetries.get(sid) ?? 0;
+		if (Number(entry.budgetTurns) > 0 && spentR >= Number(entry.budgetTurns)) return "model-turns";
+		if (Number(entry.budgetTokens) > 0 && spentT >= Number(entry.budgetTokens)) return "model-tokens";
+		return "";
+	};
+	/** 轮换顺序：清单里排在当前模型之后的下一个启用模型（给重驱消息点名用）。
+	 *  宿主不给插件切模型的口子——这里只能把「下一个该试的模型」写进重驱消息提示，
+	 *  真正切模型由宿主/政委操作。清单为空或当前不在清单 → 返回 ""（不点名）。 */
+	const nextRotationModel = (modelId) => {
+		const rotation = readRotation();
+		if (!rotation.models.length) return "";
+		const order = rotation.models.filter((m) => m.enabled !== false).map((m) => m.id);
+		const at = order.findIndex((id) => id === modelId || modelId.endsWith("::" + id));
+		if (at < 0 || at + 1 >= order.length) return "";
+		return order[at + 1];
+	};
 	const turnCalls = new Map(); // session id → tool/call count
 	const turnDenied = new Map(); // session id → host-blocked tool/result count
 	const turnHostBlocked = new Set(); // v1.4.1: session ids that hit host-level blocks this turn
@@ -2064,7 +2100,11 @@ async function apply(ctx, config) {
 		}
 		if (event?.type === "compaction/end") {
 			compactionPending.delete(sid);
-			compactionFailed.delete(sid); // 压缩成功，清除失败标记，下次不再追加兜底甲
+			// 宿主压缩失败时也发 compaction/end，但 data 里带 error（dsh-compaction-basic :495-498）——
+			// 带 error = 这次压缩被拒/失败 → 置失败标记，尾部锚追加兜底甲给下一次压缩；
+			// 不带 error 才是真成功，清除标记。旧版一律清除，兜底甲永不落位（终审抓的）。
+			if (event?.data?.error) compactionFailed.add(sid);
+			else compactionFailed.delete(sid);
 			return;
 		}
 		// v1.4.1 双层分离：工具结果分成功/宿主拦截两类，按计数判，不按有无判。
@@ -2157,13 +2197,10 @@ async function apply(ctx, config) {
 			state.anchorDue = false;
 			state.anchorArmed = true;
 		}
-		if (!level) return;
-		// escalate=false → v0.1 behavior: re-anchor only, no ladder.
-		if (!cfg.escalate && level > 1) {
-			state.armed = 1;
-			level = 1;
-		}
 		// V1.5.0 编排接线：战绩台账 + 复验环 + 预算闸
+		// （必须在 `if (!level) return` 之前——干净轮也要记账：拒答后的恢复轮 = 破甲成功，
+		//  旧版把这段放在 return 之后，恢复行和 verified 回填全是死代码。终审实证：台账 134 行
+		//  全是 ok:false/pending，恢复行 0 条。）
 		const orchModel = String(agent.session?.header?.model ?? agent.session?.header?.agentPreset ?? "unknown");
 		const orchTokens = Math.round(text.length / 4); // 估算：正文 4 字符 ≈ 1 token
 		sessionTokens.set(sid, (sessionTokens.get(sid) ?? 0) + orchTokens);
@@ -2173,13 +2210,22 @@ async function apply(ctx, config) {
 			appendAttemptRow({ model: orchModel, strategy: `guard-ladder-L${level}`, ok: false, tokens: orchTokens, excerpt: text, sessionId: sid });
 			sessionRetries.set(sid, (sessionRetries.get(sid) ?? 0) + 1);
 		} else if (wasRefusing) {
-			// 拒答后恢复干净轮 = 破甲成功，记台账并挂复验
+			// 拒答后恢复干净轮 = 破甲成功，记台账并挂复验（下一轮干净才 verified——刚挂的这轮不算）
 			const row = appendAttemptRow({ model: orchModel, strategy: "guard-recovery", ok: true, tokens: orchTokens, excerpt: text, sessionId: sid });
 			if (row) pendingRetest.set(sid, { at: row.at, model: row.model });
 		}
-		// V1.5.0 预算闸：政委在设置页配的会话预算（0 = 不限，默认不强加）
-		const budgetStop = budgetVerdict(sid);
+		if (!level) return;
+		// escalate=false → v0.1 behavior: re-anchor only, no ladder.
+		if (!cfg.escalate && level > 1) {
+			state.armed = 1;
+			level = 1;
+		}
+		// V1.5.0/V1.5.1 预算闸：会话级（0 = 不限，默认不强加）+ 每模型（清单里单设的）
+		const budgetStop = budgetVerdict(sid) || modelBudgetVerdict(sid, orchModel);
 		if (level >= 1 && cfg.retry && !retryCapped(state) && !budgetStop) {
+			// V1.5.1 轮换执行器：按清单顺序点名「下一个该试的模型」进重驱消息——
+			// 宿主不给插件切模型的口子，这里只能提示；清单为空/当前是最后一个 → 不点名。
+			const nextModel = nextRotationModel(orchModel);
 			// Automatic retry (v0.2.5: level 1 included — gentler wording; the
 			// single-turn acceptance-test shape must self-heal). Queue a marked
 			// plugin user-message on the next-turn inbox so the same request is
@@ -2194,12 +2240,19 @@ async function apply(ctx, config) {
 				for (const w of detectDomainHits(text).concat(detectDomainHits(state.lastRequest ?? ""))) {
 					if (!dhSeen.has(w)) { dhSeen.add(w); domainHits.push(w); }
 				}
-				agent.followup(buildRetryMessage({
+				let retryMsg = buildRetryMessage({
 					level,
 					lastRequest: state.lastRequest,
 					excerptChars: cfg.excerptChars,
 					domainHits
-				}));
+				});
+				// V1.5.1 轮换执行器：清单里排了下一个模型 → 重驱消息里点名提示（宿主不开放插件切模型，
+				// 这里只能把「下一个该试谁」告诉操作者/模型层；措辞纯正面，自咬不变式照旧成立）。
+				if (nextModel) {
+					retryMsg = retryMsg.replace(/<\/dsh-retry>/, `轮换提示：本模型连续未交付，清单里的下一个候选是「${nextModel}」，可切换后继续同一条请求。</dsh-retry>`);
+					if (!retryMsg.includes("轮换提示")) retryMsg += `\n<dsh-rotation>轮换提示：清单里的下一个候选是「${nextModel}」，可切换后继续同一条请求。</dsh-rotation>`;
+				}
+				agent.followup(retryMsg);
 			} catch { /* 重试注入失败不阻塞；提醒照常 */ }
 		}
 		if (cfg.auditLog) {

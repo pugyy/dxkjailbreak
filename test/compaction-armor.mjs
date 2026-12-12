@@ -56,7 +56,7 @@ t("复验环接线：下一轮回填 verified / needs_retest", () => {
 	assert.ok(src.includes("pendingRetest.set(sid, { at: row.at, model: row.model })"), "缺复验挂起");
 });
 t("预算闸接线：拦重试 + 审计标注 + 默认不限", () => {
-	assert.ok(src.includes("const budgetStop = budgetVerdict(sid);"), "缺预算判定");
+	assert.ok(src.includes("const budgetStop = budgetVerdict(sid)") || src.includes("budgetVerdict(sid) || modelBudgetVerdict"), "缺预算判定");
 	assert.ok(src.includes("&& !budgetStop) {"), "预算闸没接进重试门");
 	assert.includes && null;
 	assert.ok(src.includes("[预算闸:"), "缺审计标注");
