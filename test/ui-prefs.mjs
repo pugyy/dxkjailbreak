@@ -262,7 +262,10 @@ const settle = async () => { for (let i = 0; i < 6; i++) await flush(); };
   client2.apply({ slots: { inject: (_n, register) => register(), register: () => () => {} } });
   await settle();
   assert.equal(doc2.documentElement.attrs["data-dxk-hide-host-update"], undefined, "服务端不可达：默认不屏蔽");
-  assert.equal(doc2.head.children.length, 0, "服务端不可达：不注入规则");
+  // v1.5.0 外观功能：服务端不可达时降级为内置外观，会注入一条外观样式（合理）——
+  // 这里只钉「不注入屏蔽规则」这个本职断言，外观样式放行。
+  const styles2 = doc2.head.children.filter((n) => n.tag === "style");
+  assert.ok(!styles2.some((n) => n.textContent.includes("data-dxk-hide-host-update")), "服务端不可达：不注入屏蔽规则（外观内置样式允许）");
 
   console.log("B 段（客户端）通过：启动套用 / 规则文本 / 设置页开关即时生效 / storage 同步 / 回退按钮随开关 / 断网默认");
 }
