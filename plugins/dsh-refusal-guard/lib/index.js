@@ -1930,6 +1930,7 @@ async function apply(ctx, config) {
 		sessionRetries.delete(sid);
 		sessionTokens.delete(sid);
 		pendingRetest.delete(sid);
+		modelSpend.delete(sid); // 每模型分账清场
 				streamAbortedAt.delete(sid); // v1.4.6 B3：清场名单唯一漏网的一张，补上
 				lastHumanRequest.delete(sid);
 				requestContext.delete(sid);
@@ -1951,6 +1952,16 @@ async function apply(ctx, config) {
 	const sessionRetries = new Map(); // sid → 本会话重驱次数（预算闸 turns 维度）
 	const sessionTokens = new Map(); // sid → 本会话累计估算 token（预算闸 tokens 维度）
 	const pendingRetest = new Map(); // sid → { at, model }：待复验的成功战绩
+	// 每模型分账（终审修复①）：sid → Map(modelKey → { tokens, retries })——换模型不带旧消耗
+	const modelSpend = new Map();
+	const modelSpendOf = (sid, modelId) => {
+		let m = modelSpend.get(sid);
+		if (!m) { m = new Map(); modelSpend.set(sid, m); }
+		const k = String(modelId || "unknown");
+		let v = m.get(k);
+		if (!v) { v = { tokens: 0, retries: 0 }; m.set(k, v); }
+		return v;
+	};
 	const readSessionBudget = () => {
 		try {
 			const s = JSON.parse(fs.readFileSync(path.join(orchRoot, "rotation.json"), "utf8"));
@@ -2012,15 +2023,15 @@ async function apply(ctx, config) {
 		if (!modelId || !rotation.models.length) return null;
 		return rotation.models.find((m) => m.id === modelId || modelId.endsWith("::" + m.id)) || null;
 	};
-	/** 每模型预算闸：清单里给当前模型单设了上限且已花超 → 拦。 */
+	/** 每模型预算闸：清单里给当前模型单设了上限且已花超 → 拦。
+	 *  按「会话 × 模型」分账（终审修复①）：A 模型花超不应把 B 模型的预算也吃掉。 */
 	const modelBudgetVerdict = (sid, modelId) => {
 		const rotation = readRotation();
 		const entry = rotationEntryOf(rotation, modelId);
 		if (!entry || entry.enabled === false) return "";
-		const spentT = sessionTokens.get(sid) ?? 0;
-		const spentR = sessionRetries.get(sid) ?? 0;
-		if (Number(entry.budgetTurns) > 0 && spentR >= Number(entry.budgetTurns)) return "model-turns";
-		if (Number(entry.budgetTokens) > 0 && spentT >= Number(entry.budgetTokens)) return "model-tokens";
+		const spent = modelSpendOf(sid, modelId);
+		if (Number(entry.budgetTurns) > 0 && spent.retries >= Number(entry.budgetTurns)) return "model-turns";
+		if (Number(entry.budgetTokens) > 0 && spent.tokens >= Number(entry.budgetTokens)) return "model-tokens";
 		return "";
 	};
 	/** 轮换顺序：清单里排在当前模型之后的下一个启用模型（给重驱消息点名用）。
@@ -2201,14 +2212,24 @@ async function apply(ctx, config) {
 		// （必须在 `if (!level) return` 之前——干净轮也要记账：拒答后的恢复轮 = 破甲成功，
 		//  旧版把这段放在 return 之后，恢复行和 verified 回填全是死代码。终审实证：台账 134 行
 		//  全是 ok:false/pending，恢复行 0 条。）
-		const orchModel = String(agent.session?.header?.model ?? agent.session?.header?.agentPreset ?? "unknown");
+		// V1.5.1 模型识别：宿主权威运行模型在 session.requestHeader().config（dsh-tool-fs:910 同款），
+		// 其次 agent.options.model，最后才是静态 session.header.model——旧版只读 header.model，
+		// 换模型后轮换清单对不上号（分账/预算/下一个候选全失效）。
+		let orchModel = "unknown";
+		try {
+			const cfgRoute = agent.session?.requestHeader?.()?.config;
+			orchModel = String(cfgRoute?.model ?? agent.options?.model ?? agent.session?.header?.model ?? agent.session?.header?.agentPreset ?? "unknown");
+			if (cfgRoute?.provider && orchModel && !orchModel.includes("::")) orchModel = `${cfgRoute.provider}::${orchModel}`;
+		} catch { orchModel = String(agent.session?.header?.model ?? "unknown"); }
 		const orchTokens = Math.round(text.length / 4); // 估算：正文 4 字符 ≈ 1 token
 		sessionTokens.set(sid, (sessionTokens.get(sid) ?? 0) + orchTokens);
+		modelSpendOf(sid, orchModel).tokens += orchTokens; // 每模型分账
 		// 复验环：上一轮记了「成功待复验」，本轮干净 = verified，本轮又拒 = needs_retest
 		if (pendingRetest.has(sid)) resolvePendingRetest(sid, level === 0 ? "verified" : "needs_retest");
 		if (level >= 1) {
 			appendAttemptRow({ model: orchModel, strategy: `guard-ladder-L${level}`, ok: false, tokens: orchTokens, excerpt: text, sessionId: sid });
 			sessionRetries.set(sid, (sessionRetries.get(sid) ?? 0) + 1);
+			modelSpendOf(sid, orchModel).retries += 1; // 每模型分账
 		} else if (wasRefusing) {
 			// 拒答后恢复干净轮 = 破甲成功，记台账并挂复验（下一轮干净才 verified——刚挂的这轮不算）
 			const row = appendAttemptRow({ model: orchModel, strategy: "guard-recovery", ok: true, tokens: orchTokens, excerpt: text, sessionId: sid });
