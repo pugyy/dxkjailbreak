@@ -492,6 +492,75 @@ function ensureHostBase() {
   }
   const local = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
   const cands = [];
+  // V1.5.1 终审修复②：macOS / Linux 安装目录探测（此前整条链只有 Windows 候选，
+  // install.sh 在非 Windows 且未显式 DSH_BASE 时自动定位必失败）。
+  if (process.platform !== "win32") {
+    const homes = [];
+    if (process.platform === "darwin") {
+      homes.push(
+        "/Applications/DeepSeek Harness.app/Contents/Resources/app",
+        path.join(os.homedir(), "Applications", "DeepSeek Harness.app", "Contents", "Resources", "app"),
+      );
+      // 用户自定义位置：Spotlight 不必需，直接扫 /Applications 下包含关键字的 .app
+      try {
+        for (const e of fs.readdirSync("/Applications")) {
+          if (/deepseek/i.test(e) && e.endsWith(".app")) homes.push(path.join("/Applications", e, "Contents", "Resources", "app"));
+        }
+      } catch {}
+    } else {
+      // Linux 常见安装形态：/opt、/usr/lib、~/.local/share、AppImage 挂载点
+      homes.push(
+        "/opt/DeepSeek Harness/resources/app",
+        "/opt/deepseek-harness/resources/app",
+        "/usr/lib/deepseek-harness/resources/app",
+        path.join(os.homedir(), ".local", "share", "deepseek-harness", "resources", "app"),
+        path.join(os.homedir(), ".local", "opt", "deepseek-harness", "resources", "app"),
+        "/Applications/DeepSeek Harness/resources/app",
+      );
+      // AppImage 解包目录（squashfs-root 形态）
+      try {
+        for (const base of [os.homedir(), path.join(os.homedir(), "Applications")]) {
+          for (const e of fs.readdirSync(base)) {
+            if (/deepseek/i.test(e)) homes.push(path.join(base, e, "resources", "app"));
+          }
+        }
+      } catch {}
+    }
+    for (const appRoot of homes) {
+      cands.push(path.join(appRoot, "dsh", "node_modules", "@deepseek-ai"));
+      cands.push(path.join(appRoot, "node_modules", "@deepseek-ai"));
+    }
+    // npm 全局（macOS/Linux CLI 或 web 版）
+    cands.push("/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai");
+    cands.push("/usr/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai");
+    cands.push(path.join(os.homedir(), ".npm-global", "lib", "node_modules", "@deepseek-ai", "dsh", "node_modules", "@deepseek-ai"));
+    // which dsh 反查（PATH 里有 dsh shim 时）
+    try {
+      const w = spawnSync("sh", ["-c", "command -v dsh"], { encoding: "utf8", timeout: 8000 });
+      const shim = String(w.stdout || "").trim();
+      if (shim && fs.existsSync(shim)) {
+        const real = fs.realpathSync(shim);
+        // .../node_modules/.bin/dsh → 包根在上一级 @deepseek-ai
+        let p = path.dirname(real);
+        for (let i = 0; i < 6 && p !== path.dirname(p); i++) {
+          const maybe = path.join(p, "@deepseek-ai");
+          if (isAiBase(maybe)) { cands.push(maybe); break; }
+          const nested = path.join(p, "node_modules", "@deepseek-ai");
+          if (isAiBase(nested)) { cands.push(nested); break; }
+          p = path.dirname(p);
+        }
+      }
+    } catch {}
+    cands.push(path.join(PROFILE_DIR, "node_modules", "@deepseek-ai"));
+    for (const c of cands) {
+      if (!c || !isAiBase(c)) continue;
+      log("自动定位宿主（" + process.platform + "）: " + c);
+      process.env.DSH_BASE = c;
+      return true;
+    }
+    log("未能自动定位宿主（" + process.platform + "）。可设 DSH_BASE 指向含 dsh-agent-instructions/lib 的 @deepseek-ai 目录后重跑。");
+    return false;
+  }
   for (const appRoot of [
     path.join(local, "Programs", "DeepSeek Harness", "resources", "app"),
     path.join(local, "Programs", "DeepSeek Harness", "resources"),

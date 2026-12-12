@@ -171,7 +171,10 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
       console.log(`  → 已打开 ${r.editor} 编辑注入文件：${r.path}`);
     }
     console.log("  编辑完成后重启 dsh 生效。");
-  } else {
+  } else if (mode === "--status") {
+    // --status 的状态已在上面 printStatus 打印过——这里什么都不做，
+    // 不能落进「默认不清洗」分支（否则安装器末尾会多打一行误导提示）。
+  } else if (!mode) {
     console.log("默认不清洗，使用 --apply 应用清洗。");
   }
 }

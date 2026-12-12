@@ -1203,14 +1203,31 @@ function apply(ctx) {
 	//#endregion
 
 	//#region finding 自动点亮与阶段门联动：监听工具事件流（tool/call + tool/result 按 callId 配对）
+	// inflight 上限 + 过期清理（终审修复③）：工具调用被取消/宿主未回 result 时条目会永久残留，
+	// 长会话无界增长。上限 1024（与 trace-vault 同口径）+ 10 分钟 TTL，超龄即弃。
 	const inflight = new Map();
+	const INFLIGHT_CAP = 1024;
+	const INFLIGHT_TTL = 10 * 60 * 1000;
+	const pruneInflight = () => {
+		// 每次调用先按 TTL 清（低量残留也会老化，不是只有超 cap 才清），再按上限封顶
+		const now = Date.now();
+		for (const [k, v] of inflight) { if (now - v.at > INFLIGHT_TTL) inflight.delete(k); }
+		while (inflight.size > INFLIGHT_CAP) inflight.delete(inflight.keys().next().value); // 最老的先丢
+	};
+	// 会话销毁时按前缀清场（agent/disposed 载荷与宿主一致）
+	ctx.on("agent/disposed", ({ agent }) => {
+		const sid = String(agent?.session?.id ?? "");
+		if (!sid) return;
+		for (const k of [...inflight.keys()]) if (String(k).startsWith(sid + ":")) inflight.delete(k);
+	});
 	ctx.on("session/event", (session, event) => {
 		if (event?.type === "tool/call") {
 			const nm = event.data?.name;
 			if (nm !== "redteam_finding_register" && nm !== "stage_gate") return;
 			let args = {};
 			try { args = JSON.parse(String(event.data.arguments ?? "{}")); } catch { args = {}; }
-			inflight.set(`${session?.id}:${event.data.callId}`, { name: nm, args });
+			inflight.set(`${session?.id}:${event.data.callId}`, { name: nm, args, at: Date.now() });
+			pruneInflight();
 			return;
 		}
 		if (event?.type === "tool/result") {

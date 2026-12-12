@@ -1823,6 +1823,10 @@ function drawConsole(api, root, selection) {
     // 预算输入留空 = 不限（后端 0 语义）；placeholder 把这层意思写在框里
     const tokMax = el("input", { type: "number", min: "0", placeholder: T("留空 = 不限"), style: "width:120px" });
     const turnMax = el("input", { type: "number", min: "0", placeholder: T("留空 = 不限"), style: "width:100px" });
+    // 脏标记：政委手动改过就置 1，保存/成功后清 0——render 据此决定是否回填
+    for (const n of [tokMax, turnMax]) {
+      n.addEventListener("input", () => { n.dataset.dirty = "1"; });
+    }
     const stopOnHit = el("input", { type: "checkbox", style: "vertical-align:middle" });
     stopOnHit.addEventListener("change", () => act("stopOnHit", { value: stopOnHit.checked }));
     const act = async (action, payload) => {
@@ -1860,9 +1864,15 @@ function drawConsole(api, root, selection) {
           statsLine.textContent = T("战绩") + "：" + st.total + " " + T("次尝试") + " · " + T("复验通过") + " " + ((st.retest && st.retest.verified) || 0) + " · " + T("待复验") + " " + ((st.retest && st.retest.needsRetest) || 0) + (top ? " · " + T("成功率前三") + "：" + top : "");
         }
       } catch { /* 统计失败不影响清单 */ }
-      // 留空 = 不限：0 显示成空框，跟 placeholder 语义一致
-      tokMax.value = (store.sessionBudget && store.sessionBudget.tokens) ? String(store.sessionBudget.tokens) : "";
-      turnMax.value = (store.sessionBudget && store.sessionBudget.turns) ? String(store.sessionBudget.turns) : "";
+      // 留空 = 不限：0 显示成空框，跟 placeholder 语义一致。
+      // 终审修复②：预算框有未保存修改（脏）或正被编辑（焦点在内）时不回填——
+      // 否则搜索/统计触发的重渲染会把政委正在输入的数字清掉。
+      const budgetDirty = () => tokMax.dataset.dirty === "1" || turnMax.dataset.dirty === "1";
+      const budgetFocused = () => [tokMax, turnMax].some((n) => n === (typeof document !== "undefined" ? document.activeElement : null));
+      if (!budgetDirty() && !budgetFocused()) {
+        tokMax.value = (store.sessionBudget && store.sessionBudget.tokens) ? String(store.sessionBudget.tokens) : "";
+        turnMax.value = (store.sessionBudget && store.sessionBudget.turns) ? String(store.sessionBudget.turns) : "";
+      }
       stopOnHit.checked = store.stopOnHit !== false;
       info.textContent = r.defaultModel ? (T("当前默认") + "：" + r.defaultModel.provider + "/" + r.defaultModel.model) : "";
       listWrap.replaceChildren();
@@ -1932,7 +1942,12 @@ function drawConsole(api, root, selection) {
         el("span", { text: "会话 token 上限", style: "font-size:12px" }), tokMax,
         el("span", { text: "会话轮数上限", style: "font-size:12px" }), turnMax,
         el("span", { text: T("留空 = 不限"), style: "font-size:11px;opacity:.6" }),
-        el("button", { text: "保存预算", style: C.btn, onclick: () => act("sessionBudget", { tokens: tokMax.value, turns: turnMax.value }) }),
+        el("button", { text: "保存预算", style: C.btn, onclick: async () => {
+          // 终审修复③：只能在服务端确认 ok 后清 dirty——若保存失败且期间有搜索触发重渲染，
+          // 提前清 dirty 会让旧 store 把政委刚输入的值覆盖回去。
+          const r = await act("sessionBudget", { tokens: tokMax.value, turns: turnMax.value });
+          if (r && r.ok !== false) { tokMax.dataset.dirty = "0"; turnMax.dataset.dirty = "0"; }
+        } }),
       ]),
       el("div", { text: "轮换清单", style: "font-weight:600;margin-top:8px" }),
       statsLine,
