@@ -32,7 +32,7 @@ t("编排块（台账/复验）在 `if (!level) return` 之前——干净轮也
 	assert.ok(orchAt > 0, "找不到编排块");
 	assert.ok(guardAt > orchAt, "`if (!level) return` 排在编排块之前——恢复行/verified 回填又是死代码");
 	// 恢复分支（else if (wasRefusing)）也必须在 return 之前
-	const recoveryAt = src.indexOf("} else if (wasRefusing) {", orchAt);
+	const recoveryAt = src.indexOf("} else if (wasRefusing", orchAt);
 	assert.ok(recoveryAt > orchAt && recoveryAt < guardAt, "恢复分支在 return 之后——死代码");
 });
 t("verified 回填在 return 之前（干净轮才能触发）", () => {
