@@ -105,7 +105,14 @@ await t("listDshModels 解析真 profile：有模型、有默认", async () => {
 	const ids = d.models.map((m) => m.id);
 	assert.ok(ids.includes("deepseek-v4.1-flash"), "缺 deepseek-v4.1-flash");
 	assert.ok(d.defaultModel && d.defaultModel.model, "缺默认模型");
-	console.log(`  （解析到 ${d.models.length} 个模型，默认 ${d.defaultModel.provider}/${d.defaultModel.model}）`);
+	// 回归钉子：旧解析器在 models 段退出时吞掉下一个供应商标题行，导致只有第一家能解析出来——
+	// 必须能解析出配置里的全部供应商（workbuddy 之后还有 glm/qwen），同名模型（glm-5.4）两家各一条。
+	const providers = [...new Set(d.models.map((m) => m.provider))];
+	assert.ok(providers.includes("glm"), "缺 glm 供应商（旧版吞行 bug 会丢）");
+	assert.ok(providers.includes("qwen"), "缺 qwen 供应商（旧版吞行 bug 会丢）");
+	assert.equal(d.models.filter((m) => m.id === "glm-5.4").length, 2, "glm-5.4 应在 workbuddy 和 glm 各出现一次");
+	assert.ok(Array.isArray(d.providerNames) && d.providerNames.length >= 3, "缺 providerNames（供应商顺序/显示名）");
+	console.log(`  （解析到 ${d.models.length} 个模型 / ${providers.length} 家供应商，默认 ${d.defaultModel.provider}/${d.defaultModel.model}）`);
 });
 await t("listDshModels 目录不存在回空不炸", async () => {
 	const d = listDshModels("C:/definitely/not/here");
