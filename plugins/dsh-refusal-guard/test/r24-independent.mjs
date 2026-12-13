@@ -1,5 +1,10 @@
 // r24 · 独立审计修复回归：节流不丢检测 / fmtFaults 精确封顶 / auditLog 门控
 import fs from "node:fs";
+// 测试隔离：DSH_HOME 指向临时目录，台账不写进真实 ~/.dsh/dxkjailbreak
+import __os from "node:os";
+import __fs from "node:fs";
+import __path from "node:path";
+process.env.DSH_HOME = __fs.mkdtempSync(__path.join(__os.tmpdir(), "dxk-r-"));
 import os from "node:os";
 import path from "node:path";
 import { detectStreamDegeneration, detectFormatFault, feedTurn, createGuardState } from "../lib/index.js";

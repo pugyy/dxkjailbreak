@@ -86,14 +86,17 @@ t("损坏 JSON 回默认不炸", () => {
 });
 
 /* ---------------- token 档位 ---------------- */
-t("modelStats 累计与均值（复合键能匹配台账裸模型名）", () => {
+t("modelStats 累计与均值（只精确匹配，不再 endsWith 归错账）", () => {
 	const rows = [{ model: "m", tokens: 3000, turns: 1 }, { model: "m", tokens: 5000, turns: 1 }, { model: "x", tokens: 999, turns: 1 }];
 	const s = modelStats(rows, "m");
 	assert.equal(s.attempts, 2);
 	assert.equal(s.avgTokensPerTurn, 4000);
-	// 清单键是 provider::m，台账记的是裸 m——endswith 规则要能对上
+	// 收敛审计第 4 轮 S1：复合键 prov::m 不再把裸名行算进来——两家同名时无法判定归属，宁可不算
 	const s2 = modelStats(rows, "prov::m");
-	assert.equal(s2.attempts, 2);
+	assert.equal(s2.attempts, 0, "复合键不该匹配裸名行（会归错账）");
+	// 复合键自己的行精确匹配
+	const s3 = modelStats([{ model: "prov::m", tokens: 100, turns: 1 }], "prov::m");
+	assert.equal(s3.attempts, 1);
 });
 t("tokenTier 四档：高/中/低/未知", () => {
 	assert.equal(tokenTier({ attempts: 1, avgTokensPerTurn: 9000 }), "高");

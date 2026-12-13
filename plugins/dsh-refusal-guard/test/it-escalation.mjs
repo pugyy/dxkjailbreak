@@ -1,7 +1,12 @@
 // 对抗性集成 II：升级链全程 + 子代理锚分流 + 非 security 预设不渲染
+
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+// 测试隔离：DSH_HOME 指向临时目录，台账/预算清单不写进真实 ~/.dsh/dxkjailbreak
+const __tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "dxk-it-"));
+process.env.DSH_HOME = __tmpHome;
 const guard = await import(new URL("../lib/index.js", import.meta.url));
 
 const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "dxk-it2-"));

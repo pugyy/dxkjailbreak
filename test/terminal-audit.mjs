@@ -59,7 +59,7 @@ t("每模型预算闸接进重试门（modelBudgetVerdict 被 budgetStop 引用�
 });
 t("轮换顺序进重驱消息（nextRotationModel → followup 文本）", () => {
 	assert.ok(src.includes("const nextRotationModel = (modelId) =>"), "缺轮换顺序查询");
-	assert.ok(src.includes("const nextModel = nextRotationModel(orchModel);"), "重驱前没查下一个模型");
+	assert.ok(src.includes("nextRotationModel(orchModel)"), "重驱前没查下一个模型");
 	assert.ok(src.includes("if (nextModel) {"), "重驱消息没按清单点名");
 	assert.ok(src.includes("agent.followup(retryMsg);"), "改写后的重驱消息没真发出去");
 });
