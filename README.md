@@ -235,11 +235,12 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
 
-#### 🚀 v1.5.3 — 界面更稳、设置更顺眼、更新检查更及时
+#### 🚀 v1.5.3 — 界面更稳、设置更顺眼、编制页签能自愈
 
 - **点击不再跳动**：修复点击按钮时画面上下跳动的问题，切换页签更稳。
 - **外观完善**：材质预览卡片支持自定义壁纸；修复更换壁纸时旧图片覆盖、高对比度模式下弹窗透字的问题；降低透明度模式与窄屏布局更完善。
 - **设置界面**：通用设置、内置插件、对话表格等区域的玻璃质感与间距统一；修复字号调节控件重叠的问题；主题选择改为等宽排列。
+- **编制页签自愈**：预设目录被外部清理后不再报错——打开时自动补回，已有的预设不覆盖。
 - **更新检查**：新版本发布后能更快被查到。
 
 #### 🚀 v1.5.2 — 外观全面适配、破甲更安静
@@ -573,11 +574,12 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
 
-#### 🚀 v1.5.3 — steadier UI, tidier settings, faster update checks
+#### 🚀 v1.5.3 — steadier UI, tidier settings, self-healing presets
 
 - **No more click jitter**: Fixed the vertical jump when clicking buttons; switching tabs is steadier.
 - **Appearance polish**: Material preview cards support custom wallpapers; fixed stale images re-applying when the wallpaper changes and dialogs showing underlying text in high-contrast mode; reduced-transparency mode and narrow-screen layout improved.
 - **Settings**: Glass texture and spacing unified across general settings, built-in plugins and conversation tables; fixed overlapping font-size controls; theme options now sit in equal-width columns.
+- **Preset tab self-healing**: If the preset directory is wiped by an external tool, the tab no longer errors — it restores from the plugin's bundled modes on open, and existing presets are left untouched.
 - **Update checks**: New releases are found sooner.
 
 #### 🚀 v1.5.2 — full-surface appearance, quieter armor
