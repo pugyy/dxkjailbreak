@@ -14,7 +14,7 @@
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.5.2";
+const FALLBACK_VERSION = "1.5.3";
 
 async function callApi(api, method, args) {
   try {
@@ -569,6 +569,7 @@ Object.assign(EN_MAP, {
   "应用背景": "App background", "选择图片": "Choose image", "替换图片": "Replace image",
   "移除图片": "Remove image", "恢复默认外观": "Reset appearance",
   "支持 JPG、PNG、WebP，最大 16 MB。图片只保存在本机。": "JPG, PNG or WebP, up to 16 MB. The image stays on this device.",
+  "系统已降低透明度或启用高对比度，暂不显示壁纸。": "Wallpaper is hidden while reduced transparency or high contrast is on.",
   "背景遮罩": "Background tint", "正在处理图片…": "Preparing image…",
   "图片格式或大小不受支持。": "Unsupported image type or size.",
   "无法读取这张图片，请换一张试试。": "Could not read this image. Try a different one.",
@@ -901,7 +902,8 @@ const APPEARANCE_STYLES = `
     }
     body[data-dxk-material] .dxk-ap-tint input::-webkit-slider-runnable-track {
       height:6px;border-radius:6px;box-shadow:inset 0 1px 2px #0002;
-      background:linear-gradient(to right,light-dark(#aaabae,#424246),light-dark(#48494b,#ebebeb));
+      --dxk-stop:calc(13px + (100% - 26px) * var(--dxk-level,.5));
+      background:linear-gradient(to right,light-dark(#545861,#e2e4e9) var(--dxk-stop),light-dark(#10131a29,#ffffff35) var(--dxk-stop));
     }
     body[data-dxk-material] .dxk-ap-tint input::-webkit-slider-thumb {
       appearance:none;width:26px;height:20px;border-radius:99px;margin-top:-7px;
@@ -1444,6 +1446,22 @@ const APPEARANCE_STYLES = `
     }
   }
 
+  @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+    /* A URL survives forced color adjustment even when the tint gradient does not. */
+    body[data-dxk-wallpaper],body[data-dxk-material]:not([data-dxk-wallpaper]) {
+      background-image:none;
+      --dxk-field:var(--dxk-base);
+    }
+    body[data-dxk-material][data-dxk-wallpaper] { --dxk-output:var(--dxk-base);--dxk-field:var(--dxk-base) }
+    body:is([data-dxk-material],[data-dxk-wallpaper]) :is([data-shortcut-modal],[data-menu-material],dialog.dxk-history,dialog.dxk-session-confirm) {
+      background:var(--dxk-base)!important;backdrop-filter:none!important;
+    }
+  }
+  @media (forced-colors:active) {
+    body:is([data-dxk-material],[data-dxk-wallpaper]) :is([data-shortcut-modal],[data-menu-material],dialog.dxk-history,dialog.dxk-session-confirm) {
+      background:Canvas!important;outline:1px solid CanvasText;outline-offset:-1px;
+    }
+  }
   body[data-dxk-ink] {
     color:var(--dxk-ink);
     --dsw-alias-label-primary:var(--dxk-ink);
@@ -1490,6 +1508,16 @@ const APPEARANCE_PANEL_STYLES = `
       radial-gradient(ellipse 85% 109% at 116% 121%,#343539 40%,#848588 65%,#fff 67%,transparent 68%),
       radial-gradient(ellipse 116% 143% at 6% 161%,#292a2e 54%,#64666d 70%,#fafafa 72%,transparent 73%);
   }
+  .dxk-ap-paused { display:none }
+  @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+    body[data-dxk-wallpaper] .dxk-ap-preview > span:first-child {
+      background:linear-gradient(var(--dxk-wash),var(--dxk-wash)),var(--dxk-sample) center / cover no-repeat;
+    }
+  }
+  @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+    body[data-dxk-wallpaper] .dxk-appearance .dxk-ap-paused { display:block }
+    body[data-dxk-wallpaper] .dxk-appearance .dxk-ap-tint { display:none }
+  }
   .dxk-ap-preview > span:last-child {
     position:relative;width:70%;height:67%;border-radius:13px;
     box-shadow:0 7px 12px -4px #0004,inset 0 0 0 1px #ffffff6b;
@@ -1535,9 +1563,16 @@ const APPEARANCE_PANEL_STYLES = `
   .dxk-ap-color::-webkit-color-swatch { border:none;border-radius:50% }
   .dxk-ap-file { position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden }
   .dxk-ap-tint { display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:12px }
-  .dxk-ap-tint input { flex:1;min-width:100px;accent-color:light-dark(#176be4,#81b9ff) }
+  .dxk-ap-tint input { flex:1;min-width:70px;accent-color:light-dark(#176be4,#81b9ff) }
   .dxk-ap-tint output { min-width:3.5em;text-align:end;font-variant-numeric:tabular-nums }
   .dxk-ap-status:empty,.dxk-appearance [hidden] { display:none }
+  @media (forced-colors:active) {
+    .dxk-ap-modes .dxk-ap-mode { display:flex;flex-wrap:wrap;justify-content:space-between;padding:10px;outline:1px solid ButtonText }
+    .dxk-ap-mode .dxk-ap-preview { display:none }
+    .dxk-ap-modes .dxk-ap-mode > input { position:static;appearance:auto;margin:0;order:1 }
+    .dxk-ap-mode > input:checked::before { content:none }
+    .dxk-ap-block .dxk-ap-color { outline:1px solid ButtonText }
+  }
   @media (prefers-reduced-motion:no-preference) {
     .dxk-ap-preview > span:last-child { transition:transform .25s cubic-bezier(.2,.8,.2,1) }
     .dxk-ap-mode:hover .dxk-ap-preview > span:last-child { transform:scale(1.08) translateY(-1px) }
@@ -1713,6 +1748,544 @@ function setPortalMotion(enabled) {
 
 
 // Optical layer only. The editor, selection, hit targets and popover anchors stay unfiltered.
+// DSH ships CSS modules independently. Resolve only its marked style tags, including lazy views.
+const shellModules = {
+  "@deepseek-ai/dsh-client-ui-shortcuts/Reference.module.css": "_3Y3Nma",
+  "@deepseek-ai/dsh-client-ui-conversation/ContextMeter.module.css": "_2WTFBq",
+  "@deepseek-ai/dsh-client-ui-chat/TurnNavigator.module.css": "xpvNua",
+  "@deepseek-ai/dsh-client-ui-layout/AppFrame.module.css": "BynINW",
+  "@deepseek-ai/dsh-client-ui-sidebar-right/SidebarRight.module.css": "OUqwTW",
+  "@deepseek-ai/dsh-client-ui-sidebar-browser/Browser.module.css": "qWvkEq",
+  "@deepseek-ai/dsh-client-ui-subagent/SidebarChat.module.css": "wrucma",
+  "@deepseek-ai/dsh-client-ui-trajectory/TrajectoryTable.module.css": "haSm5q",
+  "@deepseek-ai/dsh-client-ui-schedule/TaskManagerPage.module.css": "S0jZwq",
+  "@deepseek-ai/dsh-client-ui-directory-picker-browse/DirectoryBrowser.module.css": "Fv-y6W",
+  "@deepseek-ai/dsh-client-ui-sidebar-files/FilesBody.module.css": "Woyo-G",
+  "@deepseek-ai/dsh-client-ui-settings-general/SettingsRoot.module.css": "wCInkW",
+  "@deepseek-ai/dsh-client-ui-agent-preset/AgentPresetSection.module.css": "KZf9OG",
+  "@deepseek-ai/dsh-client-ui-plugin-manager/PluginManagerPage.module.css": "fO69Vq",
+  "@deepseek-ai/dsh-client-ui-jobs/JobListAction.module.css": "foD-wG",
+  "@deepseek-ai/dsh-client-ui-subagent/SubagentReadOnlyComposer.module.css": "jIHOOq",
+  "@deepseek-ai/dsh-client-ui-plan/PlanPreview.module.css": "KuQXFq",
+  "@deepseek-ai/dsh-client-ui-model-selection/ModelSelect.module.css": "wq12jW",
+  "@deepseek-ai/dsh-client-ui-workspace/WorkspaceBrowser.module.css": "_9lTDKa",
+  "@deepseek-ai/dsh-client-ui-workspace/Rows.module.css": "hIlkoa",
+  "@deepseek-ai/dsh-client-ui-input-trigger/MenuView.module.css": "Z9Jnlq",
+  "@deepseek-ai/dsh-client-ui-user-questions/QuestionComposer.module.css": "mAtvLq",
+  "@deepseek-ai/dsh-client-ui-schedule/ClockPicker.module.css": "_DSe8a",
+  "@deepseek-ai/dsh-client-ui-message-feedback/FeedbackDialog.module.css": "FDoH3G",
+  "@deepseek-ai/dsh-client-ui-trajectory/TrajectoryToolbar.module.css": "QnvEwG",
+  "@deepseek-ai/dsh-client-ui-settings-plugin-inventory/PluginInventorySettingsTab.module.css": "RotMhW",
+  "@deepseek-ai/dsh-client-ui-schedule/ScheduleCreateCard.module.css": "QSKnSa",
+  "@deepseek-ai/dsh-client-ui-user-questions/PlanReviewPanel.module.css": "P2izSq",
+  "@deepseek-ai/dsh-client-ui-approval/ApprovalPanel.module.css": "j_8BDW",
+  "@deepseek-ai/dsh-client-ui-tool/AskQuestionCard.module.css": "LqhxcW",
+  "@deepseek-ai/dsh-client-ui-deliverables/ChangedFiles.module.css": "kuvljq",
+  "@deepseek-ai/dsh-client-ui-attachment/FileCard.module.css": "GjTS2W",
+  "@deepseek-ai/dsh-client-ui-settings-account/AccountNotice.module.css": "KrzJGG",
+  "@deepseek-ai/dsh-client-ui-tool/ToolDetails.module.css": "pmht6G",
+  "@deepseek-ai/dsh-client-ui-conversation/TodoPanel.module.css": "aSus8q",
+  "@deepseek-ai/dsh-client-ui-user-questions/QuestionReplyView.module.css": "v1fjQa",
+  "@deepseek-ai/dsh-client-ui-conversation/QueueDock.module.css": "v1kfCW",
+  "@deepseek-ai/dsh-client-ui-schedule/PickerPopover.module.css": "CVUQCW",
+  "@deepseek-ai/dsh-client-ui-goal/GoalBar.module.css": "nJdiTq",
+  "@deepseek-ai/dsh-client-ui-workflow-run/WorkflowRunPanel.module.css": "_2Oss8W",
+  "@deepseek-ai/dsh-client-ui-attachment/AttachmentRail.module.css": "Mrat-G",
+  "@deepseek-ai/dsh-client-ui-attachment/ComposerAttachments.module.css": "srf2qa",
+  "@deepseek-ai/dsh-client-ui-settings-models/ModelsSection.module.css": "_3nPmjq",
+  "@deepseek-ai/dsh-client-ui-agent-preset/AgentPresetSeat.module.css": "_oGoKq",
+  "@deepseek-ai/dsh-client-ui-chat/ChatView.module.css": "xz4KEq",
+  "@deepseek-ai/dsh-client-ui-sidebar-terminal/TerminalGuide.module.css": "zpy3TW",
+  "@deepseek-ai/dsh-client-ui-deliverables/ReviewTab.module.css": "LFNH1G",
+  "@deepseek-ai/dsh-client-ui-permission-presets/PermissionRow.module.css": "_3HsggG",
+  "@deepseek-ai/dsh-client-ui-conversation/EnterBehaviorRow.module.css": "mP3ANa",
+  "@deepseek-ai/dsh-client-ui-chat/MessageIconActions.module.css": "xD_KDq",
+  "@deepseek-ai/dsh-client-ui-schedule/DatePicker.module.css": "LOs-Za",
+  "@deepseek-ai/dsh-client-ui-trajectory/TrajectoryTimeline.module.css": "ZNyiNW",
+  "@deepseek-ai/dsh-client-ui-sidebar/HeaderLeadingControls.module.css": "DuqLHW",
+  "@deepseek-ai/dsh-client-ui-sidebar/SidebarRoot.module.css": "_2H3hWW",
+  "@deepseek-ai/dsh-client-ui-conversation/ConversationRoot.module.css": "Dc7zOa"
+};
+const shellFinishCSS = `
+/* Keep stationary surfaces passive. Refraction is reserved for the moving lens and popovers. */
+body[data-dxk-material] {
+  --dxk-rail-fill:light-dark(#ffffff43,#1010142e);
+  --dxk-card-sheen:linear-gradient(133deg,light-dark(#ffffff82,#ffffff0d),transparent 33%,transparent 75%,light-dark(#ffffff5e,#ffffff07));
+  --dxk-key-light:linear-gradient(150deg,#ffffff4a,transparent 34% 72%,#ffffff0d);
+  --dxk-key-drop:inset 0 1px 0 light-dark(#ffffffef,#ffffff57),inset 0 -1px 1px #ffffff24,
+    inset 1px 0 1px #ffffff26,inset -1px 0 1px #ffffff16,0 2px 5px -2px #0002,0 5px 12px -7px #0003;
+  --dxk-card-edge:inset 0 1px light-dark(#ffffffe0,#ffffff1f),inset 0 0 0 1px light-dark(#ffffff40,#ffffff08),
+    0 0 0 .5px #0000000c,0 6px 13px -9px #0002;
+  --dxk-caustic:linear-gradient(116deg,#ffffffba,#ffffff1a 16%,#fff0 33%,#ffffff30 59%,#fff0 70%,#ffffffbd);
+  --dxk-active-slab:light-dark(#ffffff89,#ffffff1a);
+  --dxk-hover-light:light-dark(#ffffffc2,#ffffff19);
+  --dxk-pressed:light-dark(#0000000b,#ffffff19);
+  --dxk-snap:cubic-bezier(.18,.88,.28,1.18);
+  --dxk-key-edge:var(--dxk-key-drop);
+  --dxk-cut-line:light-dark(#10101813,#ffffff13);
+  --dxk-label-on-glass:light-dark(#41434b,#d3d4d8);
+  --dxk-menu-solid:color-mix(in srgb,var(--dxk-base) 88%,transparent);
+}
+body[data-dxk-material="glass"] {
+  --dxk-glint:radial-gradient(ellipse 57% 128% at -3% -14%,light-dark(#fff9,#ffffff14),transparent 76%),
+    linear-gradient(132deg,#ffffff07,transparent 46%,transparent 70%,light-dark(#fff5,#ffffff08));
+  --dxk-raised:light-dark(#fcfcfdb8,#1a1b20ae);
+  --dxk-capsule:radial-gradient(ellipse 59% 56% at 43% -23%,#ffffff37,transparent),
+    linear-gradient(148deg,#ffffff26,transparent 34%,transparent 76%,#ffffff14);
+}
+body[data-dxk-material="frosted"] {
+  --dxk-rail-fill:light-dark(#f2f2f6ac,#202024a6);
+  --dxk-card-sheen:linear-gradient(160deg,light-dark(#fff4,#ffffff07),transparent 85%);
+  --dxk-key-light:linear-gradient(165deg,#ffffff0d,transparent 58%);
+  --dxk-active-slab:light-dark(#ffffffe0,#ffffff24);
+  --dxk-card-edge:inset 0 0 0 1px light-dark(#00000009,#ffffff0b),0 5px 14px -9px #0002;
+  --dxk-key-drop:inset 0 1px 0 light-dark(#fffc,#ffffff18),inset 0 0 0 1px light-dark(#00000009,#ffffff0d),0 1px 4px #00000010;
+  --dxk-key-edge:var(--dxk-key-drop);
+  --dxk-capsule:var(--dxk-key-light);
+  --dxk-hover-light:light-dark(#ffffff80,#ffffff10);
+  --dxk-snap:cubic-bezier(.18,.78,.23,1);
+  --dxk-lens:blur(28px) saturate(116%);
+}
+body[data-dxk-ink][data-dxk-material] { --dxk-label-on-glass:var(--dsw-alias-label-secondary) }
+body[data-dxk-material] :is([data-menu-material],[role=dialog],._3Y3Nma_dialog,.dsh-mcs-pop) {
+  --dsw-alias-menu-group-header-fill:var(--dxk-menu-solid);
+}
+body[data-dxk-material] [data-menu-material] > [class*="_material_"] {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-raised);
+  box-shadow:var(--dxk-key-drop);
+}
+body[data-dxk-material="glass"]:has(> [data-dxk-optics]) [data-menu-material] > [class*="_material_"],
+body[data-dxk-material="glass"]:has(> [data-dxk-optics]) :is(.dsh-mcs-pop,._2WTFBq_panel,.xpvNua_preview) {
+  backdrop-filter:blur(17px) saturate(148%) url("#dxk-popover-lens");
+}
+body[data-dxk-material="glass"] [data-menu-material] > [class*="_material_"]::before,
+body[data-dxk-material="glass"] :is(.dsh-mcs-pop,.xpvNua_preview)::after {
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:var(--dxk-caustic);padding:1px;opacity:.68;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+body[data-dxk-material] [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=option]):not([aria-disabled=true]):is(:hover,[data-highlighted],[data-selection-focus]) {
+  box-shadow:var(--dxk-rim);background:var(--dxk-card-sheen),var(--dxk-active-slab);
+}
+body[data-dxk-material] [data-shortcut-modal="settings"] > nav {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-rail-fill);
+}
+body[data-dxk-material] [data-shortcut-modal="settings"] > nav button,
+body[data-dxk-material] .dxkjailbreak-console .dxk-nav[role=tablist] button {
+  isolation:isolate;position:relative;overflow:visible;
+}
+body[data-dxk-material] [data-shortcut-modal="settings"] > nav button[aria-current="true"],
+body[data-dxk-material] .dxkjailbreak-console .dxk-nav[role=tablist] button[aria-selected=true] {
+  box-shadow:none;background:transparent;animation:none;
+  color:var(--dsw-alias-label-primary);font-weight:600;
+}
+body[data-dxk-material] [data-shortcut-modal="settings"] > nav button[aria-current="true"]::before,
+body[data-dxk-material] .dxkjailbreak-console .dxk-nav[role=tablist] button[aria-selected=true]::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:var(--dxk-speckle),var(--dxk-capsule),var(--dxk-active-slab);
+  box-shadow:var(--dxk-key-drop);
+}
+body[data-dxk-material="glass"]:has(> [data-dxk-optics]) [data-shortcut-modal="settings"] > nav button[aria-current="true"]::before,
+body[data-dxk-material="glass"]:has(> [data-dxk-optics]) .dxkjailbreak-console .dxk-nav[role=tablist] button[aria-selected=true]::before {
+  backdrop-filter:blur(5px) saturate(144%) url("#dxk-pill-lens");
+}
+body[data-dxk-material] .dxkjailbreak-console .dxk-nav[role=group] { border-radius:21px }
+body[data-dxk-material] .dxkjailbreak-console .dxk-nav[role=tablist] {
+  overflow:clip;overflow-clip-margin:5px;
+}
+body[data-dxk-material] .dxkjailbreak-console .dxk-nav[role=group]::before { border-radius:17px }
+body[data-dxk-material] .dxkjailbreak-console :is(.dxk-ap-mode,.dxk-ap-block,.dxk-session-filter,.dxk-card,.dxk-history-entry),
+body[data-dxk-material] :is(.dsh-mcs-stat,.dsh-mcs-card,.dsh-mcs-drawer) {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet);
+  box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] .dxkjailbreak-console .dxk-ap-mode:has(input:checked) {
+  background:var(--dxk-speckle),var(--dxk-key-light),var(--dxk-key);
+  box-shadow:inset 0 0 0 1.5px light-dark(#252630a6,#ffffffad),0 4px 14px -7px #0003;
+}
+body[data-dxk-material] .dxkjailbreak-console .dxk-ap-note { opacity:1;color:var(--dxk-label-on-glass) }
+body[data-dxk-material] .dxkjailbreak-console .dxk-ap-btn:disabled { opacity:.70 }
+body[data-dxk-material] :is(.dsh-mcs-head,.dxk-ap-heading) { letter-spacing:-.01em }
+body[data-dxk-material] :is(.dsh-mcs-stat > strong,.dxk-card,.dxk-version,.dxk-session-time) { font-variant-numeric:tabular-nums }
+body[data-dxk-material] .dsh-mcs-card.is-open { box-shadow:var(--dxk-card-edge) }
+body[data-dxk-material] .dsh-mcs-card.is-open .dsh-mcs-card-head { background:var(--dxk-cap),var(--dxk-soft) }
+
+/* DSH shell and side panes. Leave hosted web pages and document pixels untouched. */
+body[data-dxk-material] :is(.BynINW_centerCol,.OUqwTW_panelBody,.qWvkEq_root,.wrucma_root,
+  .haSm5q_split,.S0jZwq_page,.Fv-y6W_dialog,.Woyo-G_root,._3Y3Nma_dialog,
+  .wCInkW_panel,.KZf9OG_section,.fO69Vq_page,.foD-wG_menu) {
+  --dsw-alias-bg-layer-1:var(--dxk-sheet);
+  --dsw-alias-bg-layer-2:var(--dxk-soft);
+  --dsw-alias-bg-layer-3:var(--dxk-well);
+  --dsw-alias-bg-module-platform:var(--dxk-well);
+  --dsw-alias-settings-card-fill:var(--dxk-sheet);
+  --dsw-alias-settings-card-stroke:var(--dxk-cut-line);
+  --dsw-alias-interactive-bg-hover:var(--dxk-hover);
+  --dsw-alias-button-floating-fill:var(--dxk-active-slab);
+  --dsh-scrollbar-thumb:light-dark(#20212635,#ffffff39);
+  --dsh-scrollbar-thumb-hover:light-dark(#20212660,#ffffff65);
+}
+body[data-dxk-material] :is(.S0jZwq_page,.S0jZwq_detail,.qWvkEq_root,.haSm5q_split,
+  .haSm5q_table,.OUqwTW_panelBody,.jIHOOq_frame,.KuQXFq_document) {
+  background:transparent;
+}
+body[data-dxk-material] .BynINW_frame > :is(.BynINW_sidebarCol,.BynINW_bottomRow,.BynINW_rightbarCol) {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-rail-fill);
+  border-color:var(--dxk-cut-line);
+}
+body[data-dxk-material] :is(.Woyo-G_header,.qWvkEq_toolbar,.S0jZwq_detailTabsBar,
+  .Fv-y6W_footerBar,.Fv-y6W_header,._3Y3Nma_footer,.S0jZwq_saveFooter) {
+  background:var(--dxk-card-sheen),var(--dxk-soft);border-color:var(--dxk-cut-line);
+}
+body[data-dxk-material] :is(.S0jZwq_detailNotice,.S0jZwq_saveFailure,.S0jZwq_saveFooter,
+  .haSm5q_eventHeader,.haSm5q_overviewHeading) {
+  background:var(--dxk-card-sheen),var(--dxk-floating);
+}
+body[data-dxk-material] :is(.Fv-y6W_column,.Woyo-G_body,._3Y3Nma_list,.S0jZwq_detailScroll,
+  .S0jZwq_pageScroll,.haSm5q_tablePane,.wq12jW_groups,.foD-wG_menuBody,._9lTDKa_listArea) {
+  scrollbar-color:var(--dsh-scrollbar-thumb) transparent;scrollbar-width:thin;
+}
+body[data-dxk-material] :is(.Fv-y6W_row,.Woyo-G_row,.hIlkoa_projectRow,.hIlkoa_sessionRow,
+  .hIlkoa_searchResultRow,.S0jZwq_row,.foD-wG_rowLine,.Z9Jnlq_item,._3Y3Nma_rowButton,
+  .wq12jW_option,.mAtvLq_option,.Z9Jnlq_crumb) {
+  border-radius:11px;
+}
+body[data-dxk-material] :is(.hIlkoa_sessionRow.hIlkoa_selected,.hIlkoa_sessionRow.hIlkoa_menuOpen,
+  .Fv-y6W_rowSelected,.S0jZwq_selectedRow,.S0jZwq_filterTabActive,
+  .Z9Jnlq_active,.wq12jW_optionActive,.mAtvLq_optionSelected,.KZf9OG_cardActive,
+  ._DSe8a_selected,.FDoH3G_chipActive) {
+  background:var(--dxk-capsule),var(--dxk-active-slab);box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] :is(._9lTDKa_searchExpanded,.hIlkoa_renameInput,.qWvkEq_address,.S0jZwq_searchField,
+  .S0jZwq_instruction,.S0jZwq_zoneSearch,.QnvEwG_search,._3Y3Nma_searchField,
+  .Fv-y6W_pathInput,.Fv-y6W_createInput,.wq12jW_searchRow,.RotMhW_search,
+  .FDoH3G_detail,.mAtvLq_customBlock) {
+  border-radius:12px;border-color:var(--dxk-hair);
+  background:var(--dxk-well);box-shadow:inset 0 1px 3px #0000000d,inset 0 0 0 1px var(--dxk-cut-line);
+}
+body[data-dxk-material] :is(.wq12jW_searchRow,.RotMhW_search,._3Y3Nma_searchField,
+  .S0jZwq_searchField,.QnvEwG_search) :is(input,input:focus){
+  background-color:transparent;box-shadow:none;border-color:transparent;
+}
+body[data-dxk-material] :is(.wq12jW_searchRow,.RotMhW_search,._3Y3Nma_searchField,
+  .S0jZwq_searchField,.QnvEwG_search,.qWvkEq_addressBox,._9lTDKa_search):focus-within {
+  border-radius:12px;box-shadow:0 0 0 1px var(--dxk-mark),0 0 0 3px var(--dxk-focus-halo);
+}
+body[data-dxk-material] :is(.S0jZwq_ruleCard,.S0jZwq_retentionRule,.S0jZwq_notice,
+  .S0jZwq_recordsPanel,.S0jZwq_delivery,.QSKnSa_card,.P2izSq_card,
+  .j_8BDW_card,.mAtvLq_card,.LqhxcW_card,.KuQXFq_card,.kuvljq_card,
+  .GjTS2W_card:not(.GjTS2W_failed),.KrzJGG_card,.pmht6G_root,.aSus8q_root,
+  .KZf9OG_viewerCode,.haSm5q_promptDiff,.haSm5q_programPanel,
+  .haSm5q_assistantOutput,.haSm5q_schema,._3Y3Nma_inlineEditor,.foD-wG_panel,
+  .v1fjQa_details,.v1kfCW_file,.RotMhW_cardDetails) {
+  border-radius:15px;border-color:var(--dxk-cut-line);
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet);
+  box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] :is(.mAtvLq_card,.P2izSq_card,.j_8BDW_card,
+  .aSus8q_root,.Fv-y6W_loadingFloat,.kuvljq_preview,.xpvNua_preview,
+  ._2WTFBq_panel,.CVUQCW_panel,.S0jZwq_zoneMenu) {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-raised);
+  box-shadow:var(--dxk-key-drop),var(--dxk-depth);border-radius:18px;
+}
+body[data-dxk-material] :is(.Fv-y6W_loadingFloat,.kuvljq_preview,.xpvNua_preview,
+  ._2WTFBq_panel,.CVUQCW_panel,.S0jZwq_zoneMenu):not([data-menu-material]) {
+  backdrop-filter:var(--dxk-haze);
+}
+body[data-dxk-material] :is(.v1kfCW_panel,.nJdiTq_bar)::before { background:var(--dxk-speckle),var(--dxk-cap),var(--dxk-raised);box-shadow:var(--dxk-rim) }
+body[data-dxk-material] :is(.v1kfCW_header,.aSus8q_header,._2Oss8W_runHeader,
+  .mAtvLq_header,.kuvljq_header,.haSm5q_overviewPreview) {
+  background:var(--dxk-cap);border-radius:12px;
+}
+body[data-dxk-material] :is(.v1kfCW_thumb,.Mrat-G_thumbnail,.GjTS2W_icon,.srf2qa_thumbnail) {
+  border-radius:10px;box-shadow:var(--dxk-rim);
+}
+body[data-dxk-material] :is(.KZf9OG_card:not(.KZf9OG_cardBroken),._3nPmjq_rowCard,
+  .RotMhW_card,.fO69Vq_card,._3nPmjq_addCard,._3nPmjq_setupCard) {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet);box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] :is(.foD-wG_kind,.foD-wG_chevronBox,._3Y3Nma_keyBadge,._3Y3Nma_unbound,
+  ._3Y3Nma_recorder,.S0jZwq_ruleIntervalStepper,.v1kfCW_count,._oGoKq_seat,.FDoH3G_chip) {
+  background:var(--dxk-key-light),var(--dxk-key);box-shadow:var(--dxk-rim);border-color:var(--dxk-cut-line);
+}
+body[data-dxk-material] :is(._3Y3Nma_keyBadge,._3Y3Nma_unbound) {
+  border-radius:7px;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px #ffffff26,0 1px 0 var(--dxk-hair);
+}
+body[data-dxk-material] :is(._9lTDKa_emptyAction,._3Y3Nma_button,.Fv-y6W_footerAction,
+  .S0jZwq_newButton,.xz4KEq_toBottom,.Mrat-G_arrow,.S0jZwq_pickerTrigger,
+  .zpy3TW_trigger,.KuQXFq_cardOpen,.LFNH1G_selectorButton,._3HsggG_selector,.mP3ANa_selector) {
+  border-color:var(--dxk-cut-line);box-shadow:var(--dxk-key-drop);
+}
+body[data-dxk-material] :is(.xD_KDq_action,.Mrat-G_remove,.S0jZwq_detailIconButton,
+  ._3Y3Nma_close,.Fv-y6W_crumb,.Fv-y6W_showHiddenToggle,.Woyo-G_tool,
+  .qWvkEq_tool,.QnvEwG_action,.QnvEwG_toggle,.LOs-Za_nav,.LOs-Za_cell,
+  .OUqwTW_iconButton,.nJdiTq_iconBtn,.v1kfCW_action,.wq12jW_searchClear) { border-radius:10px }
+body[data-dxk-material] :is(.haSm5q_programSource,.haSm5q_toolCatalogDefinition,
+  .haSm5q_details,.S0jZwq_readonlyPrompt,.S0jZwq_savedPrompt,.RotMhW_cardIdentity) {
+  background-color:var(--dxk-soft);border-color:var(--dxk-cut-line);
+}
+body[data-dxk-material] .haSm5q_programSource { --dsw-alias-bg-layer-1:transparent }
+body[data-dxk-material] .ZNyiNW_root { background:var(--dxk-soft);border-color:var(--dxk-hair) }
+body[data-dxk-material] :is(.wq12jW_search,._9lTDKa_searchInput,._3Y3Nma_search) { background-color:transparent }
+body[data-dxk-material] :is(.wq12jW_cell,.RotMhW_cardMainRow,._3nPmjq_field,
+  .KZf9OG_cardMain,.S0jZwq_rowContent,.mAtvLq_optionCopy) { min-width:0 }
+body[data-dxk-material] :is(.KZf9OG_cardDesc,.S0jZwq_rowSummary,.RotMhW_cardDescription,
+  .mAtvLq_description,._3Y3Nma_settingDescription) { overflow-wrap:anywhere;text-wrap:pretty }
+body[data-dxk-material] .S0jZwq_page { container:dxk-tasks / inline-size }
+@container dxk-tasks (max-width:550px) {
+  body[data-dxk-material] :is(.S0jZwq_filters,.S0jZwq_creationActions,.S0jZwq_detailActions) {
+    flex-wrap:wrap;gap:6px;max-width:100%;
+  }
+  body[data-dxk-material] .S0jZwq_filterTabs { max-width:100%;overflow-x:auto;scrollbar-width:thin }
+  body[data-dxk-material] .S0jZwq_filterTab { white-space:nowrap;flex-shrink:0 }
+}
+
+/* Motion is applied to controls and their specular reflection. Never animate text or scroll geometry. */
+@media (hover:hover) {
+  body[data-dxk-material] :is(.xD_KDq_action,.v1kfCW_action,.Mrat-G_remove,
+    .qWvkEq_tool,.Woyo-G_tool,.LOs-Za_nav,.OUqwTW_iconButton,.S0jZwq_detailIconButton,
+    .nJdiTq_iconBtn,._3Y3Nma_close,.QnvEwG_action,.QnvEwG_toggle,.DuqLHW_iconButton,
+    .hIlkoa_iconButton,._2H3hWW_iconButton,.wq12jW_searchClear):hover:enabled:not([aria-disabled=true],[data-unavailable]) {
+    box-shadow:var(--dxk-rim);background:var(--dxk-key-light),var(--dxk-control-fill);
+  }
+  body[data-dxk-material] :is(.S0jZwq_row,.Fv-y6W_row,.Woyo-G_row,.hIlkoa_sessionRow,
+    .hIlkoa_searchResultRow,.hIlkoa_projectRow,.mAtvLq_option,.KZf9OG_card:not(.KZf9OG_cardBroken),
+    .wq12jW_option,._3Y3Nma_rowButton,.Z9Jnlq_item,._DSe8a_option):hover:not([aria-disabled=true],:disabled,[aria-selected=true]) {
+    background-color:var(--dxk-hover);
+  }
+  body[data-dxk-material="glass"] :is(.hIlkoa_projectRow,.hIlkoa_sessionRow,.Woyo-G_row,.dsh-mcs-card-head,
+    [data-menu-material] [role^="menuitem"],[data-model-id][data-provider-id],[data-disclosure-row][data-expandable],
+    [data-sidebar-right-guide-entry]):hover:not([aria-disabled=true],:disabled) {
+    background-image:radial-gradient(ellipse 130px 46px at var(--dxk-spot,50% 0%),var(--dxk-hover-light),transparent),
+      radial-gradient(ellipse 19% 1.5px at var(--dxk-ray,50%) 0%,#ffffff89,transparent);
+  }
+  body[data-dxk-material] .hIlkoa_sessionRow.hIlkoa_selected:hover { background-color:var(--dxk-active-slab) }
+  body[data-dxk-material] :is(._3Y3Nma_keyBadge,._3Y3Nma_button,.S0jZwq_filterTab,
+    .S0jZwq_pickerTrigger,.S0jZwq_newButton,.KuQXFq_cardOpen,
+    .Fv-y6W_footerAction,.mP3ANa_selector):hover:not(:disabled) {
+    box-shadow:var(--dxk-key-drop);
+  }
+}
+body[data-dxk-material] :is(.wCInkW_navCell,._3Y3Nma_rowButton,.S0jZwq_row,
+  .Fv-y6W_row,.hIlkoa_sessionRow,.hIlkoa_projectRow,.Woyo-G_row,.Z9Jnlq_item,
+  ._2H3hWW_panelRow,.mAtvLq_option,.wq12jW_option):focus-visible {
+  outline:1.5px solid var(--dxk-mark);outline-offset:-2px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-dxk-material] :is(.xD_KDq_action,.v1kfCW_action,.qWvkEq_tool,.LOs-Za_nav,.Woyo-G_tool,
+    .OUqwTW_iconButton,.nJdiTq_iconBtn,._2H3hWW_iconButton,.DuqLHW_iconButton,.hIlkoa_iconButton,
+    .Fv-y6W_crumb,.Fv-y6W_footerAction,._3Y3Nma_close,.S0jZwq_pickerTrigger,.S0jZwq_newButton,
+    .S0jZwq_detailIconButton,._3Y3Nma_button,.wq12jW_searchClear,.QnvEwG_action,._9lTDKa_emptyAction,
+    .S0jZwq_filterTab,.Fv-y6W_showHiddenToggle,.S0jZwq_detailTab,.foD-wG_trigger,
+    .LFNH1G_selectorButton,.srf2qa_remove) {
+    transition:scale .3s var(--dxk-snap),box-shadow .19s ease,background-color .14s ease,border-color .16s ease,color .13s ease;
+  }
+  body[data-dxk-material] :is(.xD_KDq_action,.v1kfCW_action,.qWvkEq_tool,.Woyo-G_tool,.OUqwTW_iconButton,
+    .LOs-Za_nav,._2H3hWW_iconButton,.nJdiTq_iconBtn,._3Y3Nma_close,.S0jZwq_detailIconButton,.hIlkoa_iconButton,
+    .wq12jW_searchClear,.QnvEwG_action,.srf2qa_remove):enabled:active:not([aria-disabled=true],[aria-haspopup]) {
+    scale:.883;transition-duration:75ms;transition-timing-function:ease-out;
+  }
+  body[data-dxk-material] :is(.Fv-y6W_crumb,.Fv-y6W_footerAction,._3Y3Nma_button,.S0jZwq_newButton,
+    .S0jZwq_filterTab,.S0jZwq_detailTab,._9lTDKa_emptyAction):enabled:active:not([aria-disabled=true],[aria-haspopup]) {
+    scale:.965;transition-duration:85ms;transition-timing-function:ease-out;
+  }
+  body[data-dxk-material] :is(.Fv-y6W_row,.mAtvLq_option,.S0jZwq_row,.Z9Jnlq_item,
+    .wq12jW_option,._3Y3Nma_rowButton,.S0jZwq_searchField,.wq12jW_searchRow,
+    ._3Y3Nma_searchField,.qWvkEq_address,.KZf9OG_card,.hIlkoa_projectRow,.Mrat-G_thumbnail) {
+    transition:background-color .16s ease,border-color .15s ease,box-shadow .23s ease;
+  }
+  body[data-dxk-material] :is(.foD-wG_chevron,.hIlkoa_arrow,.RotMhW_chevron,.aSus8q_chevron,.wq12jW_chevron) {
+    transition:transform .255s var(--dxk-snap);
+  }
+  body[data-dxk-material] :is(.CVUQCW_panel,._2WTFBq_panel,.xpvNua_preview,.Fv-y6W_loadingFloat,
+    .kuvljq_preview):not([data-menu-material]) { animation:dxk-pane-arrive .2s ease-out }
+  body[data-dxk-material] :is(.S0jZwq_tabBody,._3Y3Nma_inlineEditor,.v1fjQa_details,.aSus8q_body,
+    .RotMhW_cardDetails,.S0jZwq_deliveryHistory,.KuQXFq_document) {
+    animation:dxk-appear-soft .19s ease-out;
+  }
+  @keyframes dxk-appear-soft { from { opacity:.52 } to { opacity:1 } }
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  body[data-dxk-material] {
+    --dxk-active-slab:light-dark(#e8e9eb,#434348);--dxk-rail-fill:var(--dxk-base);--dxk-key:var(--dxk-base);
+    --dxk-card-sheen:linear-gradient(transparent,transparent);--dxk-capsule:linear-gradient(transparent,transparent);
+  }
+}
+@media (forced-colors:active) {
+  body[data-dxk-material] :is([aria-selected=true],[aria-current=true],[aria-pressed=true],.hIlkoa_selected,.Fv-y6W_rowSelected) {
+    outline:1px solid Highlight;outline-offset:-2px;
+  }
+}
+
+/* Longer selections keep a low-contrast centre. */
+body[data-dxk-material] :is(.hIlkoa_sessionRow.hIlkoa_selected,.hIlkoa_sessionRow.hIlkoa_menuOpen,
+  .Fv-y6W_rowSelected,.S0jZwq_selectedRow,.Z9Jnlq_active,
+  .wq12jW_optionActive,.mAtvLq_optionSelected) {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-active-slab);
+  box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] .S0jZwq_pageHeading { margin-bottom:18px }
+body[data-dxk-material] .S0jZwq_filterTabs {
+  gap:3px;padding:4px;border-radius:18px;background:var(--dxk-well);
+  box-shadow:inset 0 1px 2px #00000014,inset 0 0 0 .5px var(--dxk-cut-line);
+}
+body[data-dxk-material] .S0jZwq_filterTab { color:var(--dsw-alias-label-secondary);padding-inline:13px }
+body[data-dxk-material] .S0jZwq_filterTabActive { color:var(--dsw-alias-label-primary);box-shadow:var(--dxk-key-drop) }
+body[data-dxk-material] .S0jZwq_filters > .S0jZwq_searchField {
+  min-width:0;flex:0 1 230px;margin:0 0 0 auto;box-sizing:border-box;
+}
+body[data-dxk-material] .S0jZwq_searchField input { min-width:0;width:100% }
+body[data-dxk-material] .S0jZwq_listRows {
+  padding:6px;gap:4px;box-sizing:border-box;border-radius:20px;
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-soft);
+  box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] .S0jZwq_row {
+  box-sizing:border-box;border-radius:15px;padding:12px 14px;
+}
+body[data-dxk-material] .S0jZwq_rowSummary { color:var(--dxk-label-on-glass);font-variant-numeric:tabular-nums }
+@container dxk-tasks (max-width:590px) {
+  body[data-dxk-material] .S0jZwq_filters > .S0jZwq_searchField { flex-basis:100%;margin:0 }
+  body[data-dxk-material] .S0jZwq_filterTabs { flex-wrap:nowrap;box-sizing:border-box }
+  body[data-dxk-material] .S0jZwq_pageContent { padding-inline:16px }
+  body[data-dxk-material] .S0jZwq_filterTab { padding-inline:10px }
+}
+body[data-dxk-material] .QnvEwG_root {
+  background:var(--dxk-speckle),var(--dxk-cap),var(--dxk-floating);
+  border-color:var(--dxk-cut-line);backdrop-filter:var(--dxk-haze);
+}
+
+body[data-dxk-material] .Dc7zOa_header:not(.Dc7zOa_headerBlank) {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),linear-gradient(180deg,var(--dxk-soft),transparent);
+  border-color:var(--dxk-cut-line);
+}
+body[data-dxk-material] .Dc7zOa_tab:after { border-radius:4px }
+body[data-dxk-material] .Dc7zOa_tabActive:after {
+  box-shadow:0 -2px 8px var(--dxk-focus-halo);
+}
+body[data-dxk-material] :is(.xD_KDq_actions,.xD_KDq_action) { border-radius:11px }
+body[data-dxk-material] [data-content-phase="active"] [data-composer-seat] {
+  background:linear-gradient(180deg,transparent,var(--dxk-field) 56%,var(--dxk-veil) 100%);
+}
+body[data-dxk-material] [data-composer-card] [data-composer-chip] {
+  border-color:var(--dxk-cut-line);border-radius:9px;
+}
+body[data-dxk-material] [data-composer-card] [data-composer-input] {
+  caret-color:var(--dsw-alias-state-business-primary);text-decoration-skip-ink:auto;
+}
+body[data-dxk-material] .Dc7zOa_tab:focus-visible {
+  outline:1.5px solid var(--dxk-mark);outline-offset:2px;border-radius:4px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-dxk-material] :is(.srf2qa_remove,.Mrat-G_remove) {
+    transition-property:opacity,scale,background-color,box-shadow;
+  }
+  body[data-dxk-material] .Dc7zOa_tabActive:after { animation:dxk-tab-arrive .28s var(--dxk-snap) }
+  @keyframes dxk-tab-arrive { from {scale:.45 1;opacity:.25} to {scale:1;opacity:1} }
+}
+
+`;
+let releaseShellFinish;
+function setShellFinish(enabled) {
+  if (!enabled) {
+    releaseShellFinish?.();
+    releaseShellFinish = undefined;
+    return;
+  }
+  if (releaseShellFinish || !document.head?.querySelectorAll || !window.matchMedia) return;
+  const head = document.head;
+  const sheet = document.createElement("style");
+  sheet.id = "dxk-shell-finish";
+  const names = new Map();
+  const resolve = tag => {
+    const key = tag?.dataset?.pluginCss;
+    if (!key || tag.tagName !== "STYLE" || !Object.hasOwn(shellModules,key)) return false;
+    const prefix = shellModules[key];
+    const result = /\.([a-zA-Z_-][\w-]{4,10}?)_([a-zA-Z][a-zA-Z0-9]*)\b/.exec(tag.textContent);
+    if (!result || result[1] === (names.get(prefix) || prefix)) return false;
+    names.set(prefix,result[1]);
+    return true;
+  };
+  const render = () => {
+    sheet.textContent = names.size ? shellFinishCSS.replace(/\.([a-zA-Z_-][\w-]{4,6})_(?=[a-zA-Z])/g,
+      (match,key) => names.has(key) ? "." + names.get(key) + "_" : match) : shellFinishCSS;
+  };
+  head.querySelectorAll("style[data-plugin-css]").forEach(resolve);
+  render();
+  head.appendChild(sheet);
+  const added = window.MutationObserver && new MutationObserver(records => {
+    let changed = false;
+    for (const record of records) for (const node of record.addedNodes) {
+      if (resolve(node)) changed = true;
+    }
+    if (changed) render();
+  });
+  added?.observe(head,{childList:true});
+
+  // Move a paint-only highlight. Navigation, focus and the elements themselves belong to DSH.
+  const calm = window.matchMedia("(prefers-reduced-motion:reduce), (forced-colors:active)");
+  const nav = '[data-shortcut-modal="settings"] > nav button,.dxkjailbreak-console .dxk-nav[role=tablist] button';
+  const selected = '[aria-current="true"],[aria-selected="true"]';
+  let frame = 0, flight;
+  const cancel = () => {
+    if (frame) window.cancelAnimationFrame(frame);
+    frame = 0;
+    flight?.cancel();
+    flight = undefined;
+  };
+  const slide = e => {
+    if (calm.matches || e.defaultPrevented || (e.type === "keydown" &&
+      (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey))) return;
+    const target = e.target?.closest?.(nav);
+    if (!target || target.disabled || !target.animate) return;
+    const rail = target.parentElement;
+    const from = rail.querySelector(selected);
+    if (!from || (target === from && e.type === "click")) return;
+    cancel();
+    const a = from.getBoundingClientRect(), left = rail.scrollLeft, top = rail.scrollTop;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      if (calm.matches || !rail.isConnected) return;
+      const to = rail.querySelector(selected);
+      if (!to || to === from || !to.matches(nav)) return;
+      const b = to.getBoundingClientRect();
+      if (!a.width || !a.height || !b.width || !b.height) return;
+      let dx = a.left - b.left + left - rail.scrollLeft + (a.width - b.width)/2;
+      let dy = a.top - b.top + top - rail.scrollTop + (a.height - b.height)/2;
+      const wrapped = rail.getAttribute("role") === "tablist" && Math.abs(dy) > 3 && Math.abs(dx) > 3;
+      // A selection crossing a line break settles on its new row without sweeping across other labels.
+      if (wrapped) { dx = 0; dy = Math.sign(dy)*3; }
+      if (Math.abs(dx)>rail.clientWidth || Math.abs(dy)>rail.clientHeight) return;
+      const glass = document.body.dataset.dxkMaterial === "glass";
+      const stretch = wrapped ? 1 : glass ? 1.055 : 1.018;
+      const horizontal = Math.abs(dx)>Math.abs(dy);
+      const move = (x,y,w,h) => "translate("+x+"px,"+y+"px) scale("+w+","+h+")";
+      try {
+        flight = to.animate([
+          {transform:move(dx,dy,wrapped ? .91 : a.width/b.width,wrapped ? .94 : a.height/b.height),opacity:.62},
+          {transform:move(dx*.29,dy*.29,horizontal?stretch:1,horizontal?1:stretch),opacity:.87,offset:.46},
+          {transform:"none",opacity:1}
+        ],{pseudoElement:"::before",duration:wrapped?168:glass?305:225,easing:"cubic-bezier(.22,.78,.24,1)"});
+        // Older engines may silently ignore pseudoElement and animate the label.
+        if (flight.effect?.pseudoElement !== "::before") cancel();
+        else flight.onfinish = () => { flight = undefined; };
+      } catch { /* Static selection is always painted by CSS. */ }
+    });
+  };
+  document.addEventListener("click",slide,true);
+  document.addEventListener("keydown",slide,true);
+  calm.addEventListener("change",cancel);
+  releaseShellFinish = () => {
+    cancel();
+    added?.disconnect();
+    document.removeEventListener("click",slide,true);
+    document.removeEventListener("keydown",slide,true);
+    calm.removeEventListener("change",cancel);
+    sheet.remove();
+  };
+}
+
 let glassCleanup;
 function setGlassOptics(enabled) {
   if (!enabled) {
@@ -1730,12 +2303,15 @@ function setGlassOptics(enabled) {
     hover?.removeEventListener("pointermove", move);
     hover?.removeEventListener("pointerleave", clearSpot);
     hover?.style.removeProperty("--dxk-spot");
+    hover?.style.removeProperty("--dxk-ray");
     hover = undefined;
   };
   const paint = () => {
     frame = 0;
     if (!hover?.isConnected) return clearSpot();
     const rect = hover.getBoundingClientRect();
+    if (!rect.width || !rect.height) return clearSpot();
+    hover.style.setProperty("--dxk-ray", Math.round(100 * (x - rect.left) / rect.width) + "%");
     hover.style.setProperty("--dxk-spot", Math.round(x - rect.left) + "px " + Math.round(y - rect.top) + "px");
   };
   const move = e => {
@@ -1746,7 +2322,7 @@ function setGlassOptics(enabled) {
   };
   const enter = e => {
     if (e.pointerType === "touch" || !e.target.closest) return clearSpot();
-    const next = e.target.closest(".dxk-update,.dxk-star,.dxk-ap-btn,.dxk-nav button,[data-composer-card] button,[data-shortcut-modal='settings'] nav button,button[class*='_newSession'],.dsh-mcs-btn--ghost,.dsh-mcs-preset,.dsh-mcs-seg button,[data-terminal] button,[data-code-block-banner] button,[data-shortcut-modal] button[class*='_secondaryButton']");
+    const next = e.target.closest(".dxk-update,.dxk-star,.dxk-ap-btn,.dxk-nav button,[data-composer-card] button,[data-shortcut-modal='settings'] nav button,button[class*='_newSession'],.dsh-mcs-btn--ghost,.dsh-mcs-preset,.dsh-mcs-seg button,[data-terminal] button,[data-code-block-banner] button,[data-shortcut-modal] button[class*='_secondaryButton'],[data-menu-material] [role^='menuitem'],[data-model-id][data-provider-id],[data-shortcut-modal] button[class*='_outline_'],[data-sidebar-right-guide-entry],[data-files-row],[data-disclosure-row],[class*='_sessionRow'],[class*='_projectRow'],.dsh-mcs-card-head");
     if (next !== hover) clearSpot();
     if (!next || next === hover || next.disabled || next.matches('[aria-disabled="true"]')) return;
     hover = next;
@@ -1760,6 +2336,7 @@ function setGlassOptics(enabled) {
     const action = on ? "addEventListener" : "removeEventListener";
     document[action]("pointerover", enter, { passive:true });
     document[action]("pointerleave", clearSpot);
+    document[action]("scroll", clearSpot, true);
     window[action]("blur", clearSpot);
     if (!on) clearSpot();
   };
@@ -1794,7 +2371,7 @@ function mountGlassFilter() {
   };
   const layer = svg("svg",{width:0,height:0,"aria-hidden":"true",focusable:"false","data-dxk-optics":""});
   layer.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden";
-  function addLens(id,w,h,radius) {
+  function addLens(id,w,h,radius,strength=23) {
     const canvas = document.createElement("canvas");
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext("2d");
@@ -1806,7 +2383,8 @@ function mountGlassFilter() {
         const nx = Math.max(0, Math.abs(dx) - w/2 + radius);
         const ny = Math.max(0, Math.abs(dy) - h/2 + radius);
         const r = Math.sqrt(nx*nx + ny*ny);
-        const bend = r ? 119 * Math.pow(Math.max(0, Math.min(1, (r - radius/2)/(radius/2))), 2) / r : 0;
+        const t = Math.max(0, Math.min(1, (r - radius * .42) / (radius * .58)));
+      const bend = r ? 119 * t * t * (2 - t) / r : 0;
         const i = (y*w + x)*4;
         pixels.data[i] = 128 - Math.sign(dx)*nx*bend;
         pixels.data[i+1] = 128 - Math.sign(dy)*ny*bend;
@@ -1817,12 +2395,14 @@ function mountGlassFilter() {
     const bounds = {x:"0%",y:"0%",width:"100%",height:"100%"};
     const filter = svg("filter",{id,...bounds,"color-interpolation-filters":"sRGB"});
     filter.append(svg("feImage",{...bounds,preserveAspectRatio:"none",href:canvas.toDataURL(),result:"normals"}),
-      svg("feDisplacementMap",{in:"SourceGraphic",in2:"normals",scale:"23",xChannelSelector:"R",yChannelSelector:"G"}));
+      svg("feDisplacementMap",{in:"SourceGraphic",in2:"normals",scale:String(strength),xChannelSelector:"R",yChannelSelector:"G"}));
     layer.append(filter);
   }
   addLens("dxk-refraction",360,80,15);
   addLens("dxk-window-refraction",228,228,9);
-  if (layer.childElementCount !== 2) return;
+  addLens("dxk-popover-lens",164,148,11,12);
+  addLens("dxk-pill-lens",144,40,17,8);
+  if (layer.childElementCount !== 4) return;
   document.body.append(layer);
   return layer;
 }
@@ -1845,6 +2425,7 @@ function applyAppearance(prefs) {
     body.style.removeProperty("--dxk-wallpaper-tint");
   }
   applyAppearanceInk(body, prefs.ink);
+  setShellFinish(prefs.material !== "default");
   setPortalMotion(prefs.material !== "default");
   setGlassOptics(prefs.material === "glass");
 }
@@ -1858,6 +2439,8 @@ function installAppearance(ctx) {
   previousStyle?.dxkReleaseVisuals?.();
   previousStyle?.remove();
   style.dxkReleaseVisuals = () => {
+    setShellFinish(false);
+    window.removeEventListener("storage",refresh);
     setPortalMotion(false);
     setGlassOptics(false);
   };
@@ -1923,6 +2506,7 @@ function renderAppearancePane() {
       localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
       prefs = next;
       status.textContent = "";
+      window.dispatchEvent?.(new CustomEvent("dxk:appearance", { detail: pane }));
     } catch {
       prefs = previous;
       status.textContent = T("外观保存失败，请检查本地存储空间。");
@@ -1981,17 +2565,28 @@ function renderAppearancePane() {
   const fileLabel = el("span", { "aria-hidden": "true" });
   const remove = button("移除图片", () => { selection++; commit({ image: "", tint: APPEARANCE_DEFAULTS.tint }); });
   const amount = el("output");
+  const drawTint = value => {
+    amount.textContent = value + "%";
+    tint.style.setProperty?.("--dxk-level", String((Number(value) - 40) / 50));
+    tint.setAttribute("aria-valuetext", amount.textContent);
+  };
   const tint = el("input", {
     type: "range", min: "40", max: "90", step: "1", "aria-label": "背景遮罩",
     oninput: event => {
       previewing = true;
-      amount.textContent = event.target.value + "%";
+      drawTint(event.target.value);
       if (prefs.image) document.body.style.setProperty("--dxk-wallpaper-tint", amount.textContent);
     },
     onchange: event => commit({ tint: Number(event.target.value) }),
   });
   const tintRow = el("label", { className: "dxk-ap-tint" }, [el("span", { text: "背景遮罩" }), tint, amount]);
   function draw() {
+    // Keep the full-size data URL local to the preview strip, never inherited by the entire app.
+    if (sampleImage !== prefs.image) {
+      sampleImage = prefs.image;
+      if (sampleImage) samples.style.setProperty("--dxk-sample", 'url("' + sampleImage + '")');
+      else samples.style.removeProperty?.("--dxk-sample");
+    }
     radios.forEach((radio, index) => { radio.checked = prefs.material === styles[index][0]; });
     color.value = prefs.ink || "#808080";
     if (prefs.ink) color.removeAttribute?.("data-auto");
@@ -2002,14 +2597,16 @@ function renderAppearancePane() {
     file.setAttribute("aria-label", fileLabel.textContent);
     remove.hidden = tintRow.hidden = !prefs.image;
     tint.value = String(prefs.tint);
-    amount.textContent = tint.value + "%";
+    drawTint(tint.value);
   }
+  const samples = el("div", { className: "dxk-ap-modes", role: "radiogroup", "aria-label": "显示风格" }, cards);
+  let sampleImage;
   const pane = el("div", { className: "dxk-appearance" }, [
     el("div", { className: "dxk-ap-heading" }, [
       el("h3", { text: "DSH 外观" }),
       button("恢复默认外观", () => { selection++; commit(APPEARANCE_DEFAULTS); }),
     ]),
-    el("div", { className: "dxk-ap-modes", role: "radiogroup", "aria-label": "显示风格" }, cards),
+    samples,
     el("section", { className: "dxk-ap-block" }, [
       el("h4", { text: "文字颜色" }),
       el("div", { className: "dxk-ap-row" }, [color, colorValue, resetColor]),
@@ -2019,16 +2616,26 @@ function renderAppearancePane() {
       el("h4", { text: "应用背景" }),
       el("div", { className: "dxk-ap-row" }, [el("label", { className: "dxk-ap-btn" }, [file, fileLabel]), remove]),
       tintRow,
+      el("p", { className: "dxk-ap-note dxk-ap-paused", text: "系统已降低透明度或启用高对比度，暂不显示壁纸。" }),
       el("p", { className: "dxk-ap-note", text: "支持 JPG、PNG、WebP，最大 16 MB。图片只保存在本机。" }),
     ]),
     status,
   ]);
   const refresh = event => {
-    if (event.key === APPEARANCE_KEY || event.key === null) { prefs = readAppearance(); draw(); }
+    if (disposed || (event.type === "dxk:appearance" ? event.detail === pane :
+        event.key !== APPEARANCE_KEY && event.key !== null)) return;
+    // A newer choice in another settings view wins over a pending image decode.
+    selection++;
+    previewing = false;
+    status.textContent = "";
+    prefs = readAppearance();
+    draw();
   };
+  window.addEventListener?.("dxk:appearance", refresh);
   window.addEventListener?.("storage", refresh);
   pane.__dxkDispose = () => {
     disposed = true;
+    window.removeEventListener?.("dxk:appearance", refresh);
     window.removeEventListener?.("storage", refresh);
     if (previewing && document.body) applyAppearance(readAppearance());
   };
@@ -2126,7 +2733,9 @@ function consoleStyles() {
     .dxkjailbreak-console .dxk-history-entry[open] > summary { background:var(--dxk-surface);border-radius:8px 8px 0 0 }
     .dxkjailbreak-console .dxk-history-notes { min-height:24px;padding:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere }
     .dxkjailbreak-console .dxk-layout { display:grid;gap:14px;min-width:0 }
-    .dxkjailbreak-console .dxk-nav-shell { min-width:0 }
+    .dxkjailbreak-console .dxk-nav-shell { position:relative;min-width:0 }
+    [data-shortcut-modal="settings"] [class$="_options"]:has(.dxkjailbreak-console) { scrollbar-gutter:stable }
+    .dxkjailbreak-console .dxk-pane-stack { min-width:0 }
     .dxkjailbreak-console .dxk-nav {
       display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;margin:0 0 6px
     }
@@ -2215,7 +2824,21 @@ function consoleStyles() {
     .dxkjailbreak-console .dxk-check[data-status=verified] { border-color:var(--dxk-ok) }
     .dxkjailbreak-console .dxk-check[data-status=bad] { border-color:var(--dxk-bad) }
     .dxkjailbreak-console .dxk-check[data-status=pending] { border-color:var(--dxk-warn) }
-    .dxkjailbreak-console .dxk-busy { margin:8px 2px;color:inherit;animation:dxk-pulse 1.1s ease-in-out infinite }
+    /* Outside flow even on a wrapped tab row. Only the short glint moves. */
+    .dxkjailbreak-console .dxk-busy {
+      position:absolute;inset-inline:6px;bottom:-3px;height:2px;border-radius:2px;pointer-events:none;overflow:hidden;
+      background:color-mix(in srgb,var(--dxk-accent) 18%,transparent);
+    }
+    .dxkjailbreak-console .dxk-busy span { position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden }
+    .dxkjailbreak-console .dxk-busy::before {
+      content:"";display:block;width:36%;height:100%;border-radius:inherit;background:var(--dxk-accent);transform:translateX(89%);
+    }
+    @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+      .dxkjailbreak-console .dxk-busy::before { animation:dxk-progress 1s ease-in-out infinite alternate }
+    }
+    @media (forced-colors:active) {
+      .dxkjailbreak-console .dxk-busy::before { background:Highlight;forced-color-adjust:none }
+    }
     .dxkjailbreak-console [role=alert] { overflow-wrap:anywhere }
     .dxkjailbreak-console button { transition:border-color .12s ease,background .12s ease }
     .dxkjailbreak-console button:not(:disabled):hover { border-color:var(--dxk-accent);background:var(--dxk-tint) }
@@ -2230,7 +2853,7 @@ function consoleStyles() {
     .dxkjailbreak-console .dxk-badge-muted { color:var(--dxk-muted);border-color:var(--dxk-muted) }
     .dxkjailbreak-console .dxk-badge-info { color:var(--dxk-info);border-color:var(--dxk-info) }
     .dxkjailbreak-console button:not(:disabled):active { transform:translateY(1px) }
-    @keyframes dxk-pulse { 0%,100% { opacity:.55 } 50% { opacity:1 } }
+    @keyframes dxk-progress { from { transform:translateX(0) } to { transform:translateX(177.77%) } }
     @container (min-width:800px) {
       .dxkjailbreak-console .dxk-layout { grid-template-columns:144px minmax(0,1fr);align-items:start }
       .dxkjailbreak-console .dxk-nav { flex-direction:column;align-items:stretch }
@@ -2284,7 +2907,8 @@ function consoleStyles() {
       .dxkjailbreak-console .dxk-header { margin-bottom:12px }
     }
     .dxkjailbreak-console .dxk-nav[role=tablist] button { padding:5px 10px;min-height:32px;white-space:normal }
-    .dxkjailbreak-console .dxk-nav button:not([aria-selected=true],[aria-pressed=true]) { font-weight:500 }
+    .dxkjailbreak-console .dxk-nav button:is([aria-selected],[aria-pressed]) { font-weight:600 }
+    .dxkjailbreak-console .dxk-nav button:not(:disabled):active { transform:none }
     .dxkjailbreak-console .dxk-nav button:is([aria-pressed=true],[aria-selected=true]) {
       background:light-dark(#fff,#ffffff18);border-color:transparent;box-shadow:0 1px 5px #0b24441a
     }
@@ -2588,7 +3212,16 @@ function drawConsole(api, root, selection) {
   const panelId = "dxk-panel-" + ++nextPanelId;
   root.setAttribute("lang", uiLang() === "en" ? "en" : "zh-CN");
   const errBar = el("div", { role: "alert", hidden: true, style: "margin:6px 0;padding:6px 10px;border-radius:6px;background:rgba(208,80,80,.12);border:1px solid rgba(208,80,80,.5);color:var(--dxk-bad)" });
-  const busy = el("div", { className: "dxk-busy", role: "status", style: "display:none;margin:4px 0;font-size:11px;opacity:.7" , text: "处理中…" });
+  const busy = el("div", { className: "dxk-busy", role: "status", hidden: true }, [
+    el("span", { text: "处理中…" }),
+  ]);
+  let panePending = 0, busyTimer;
+  const clearBusy = () => {
+    if (busyTimer != null) clearTimeout(busyTimer);
+    busyTimer = undefined;
+    busy.hidden = true;
+    panePending = 0;
+  };
 
   const showError = (msg) => {
     errBar.textContent = msg || "";
@@ -2599,12 +3232,17 @@ function drawConsole(api, root, selection) {
   const withBusy = async (fn) => {
     const version = paneVersion;
     pending++;
-    busy.style.display = "block";
+    if (++panePending === 1) {
+      busyTimer = setTimeout(() => {
+        if (version === paneVersion && panePending > 0) busy.hidden = false;
+      }, 220);
+    }
     try { return await fn(); }
     catch (error) {
       if (version === paneVersion) showError("操作失败：" + (error?.message || String(error)));
     } finally {
-      if (--pending === 0) busy.style.display = "none";
+      pending--;
+      if (version === paneVersion && --panePending === 0) clearBusy();
     }
   };
   const guard = (msg, fn) => async () => {
@@ -4105,6 +4743,7 @@ function drawConsole(api, root, selection) {
      。 */
   const swapPane = (make) => {
     paneVersion++;
+    clearBusy();
     hasTextEdits = false;
     showError("");
     try {
@@ -4119,6 +4758,8 @@ function drawConsole(api, root, selection) {
     // 关闭整个控制台（DomBridge 卸载）时也要能清到当前面板的定时器：
     // 把 currentPane 的 dispose 代理到 root 节点上，DomBridge 的清理链就能找到它。
     root.__dxkDispose = () => {
+      paneVersion++;
+      clearBusy();
       try { if (currentPane && typeof currentPane.__dxkDispose === "function") currentPane.__dxkDispose(); } catch {}
     };
   };
@@ -4137,7 +4778,7 @@ function drawConsole(api, root, selection) {
     curTab = tab;
     saveTabChoice();
     swapPane(() => GROUPS[curGroup][tab]());
-    selected.focus();
+    selected.focus({ preventScroll: true });
   };
   const drawTabs = () => {
     bar.replaceChildren();
@@ -4180,15 +4821,16 @@ function drawConsole(api, root, selection) {
         type: "button",
         text: group,
         "aria-pressed": active ? "true" : "false",
-        onclick: () => {
+        onClick: event => {
           if (group === curGroup) return;
+          groupBar.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+          event.currentTarget.setAttribute("aria-pressed", "true");
           curGroup = group;
           curTab = Object.keys(GROUPS[group])[0];
           saveTabChoice();
-          drawGroups();
           drawTabs();
           swapPane(() => GROUPS[group][curTab]());
-          groupBar.querySelector('[aria-pressed="true"]')?.focus();
+          event.currentTarget.focus({ preventScroll: true });
         },
       }));
     }
@@ -4198,11 +4840,9 @@ function drawConsole(api, root, selection) {
   root.appendChild(consoleStyles());
   root.appendChild(header);
   root.appendChild(historyDialog);
-  root.appendChild(errBar);
-  root.appendChild(busy);
   root.appendChild(el("div", { className: "dxk-layout" }, [
-    el("nav", { className: "dxk-nav-shell", "aria-label": "控制台导航" }, [groupBar, bar]),
-    body,
+    el("nav", { className: "dxk-nav-shell", "aria-label": "控制台导航" }, [groupBar, bar, busy]),
+    el("div", { className: "dxk-pane-stack" }, [errBar, body]),
   ]));
   swapPane(() => GROUPS[curGroup][curTab]());
   return root;
