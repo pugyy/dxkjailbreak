@@ -235,11 +235,11 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 独立团指挥部一键在线更新。**
 
-#### 🚀 v1.5.3 — 点击不再跳动、更新检查更及时
+#### 🚀 v1.5.3 — 界面更稳、更新检查更及时
 
-- **点击不再跳动**：修复点击按钮时画面上下跳动——取消导航上方反复出现的「处理中」文字，请求超过 220 毫秒才显示细进度条且不占布局空间，固定按钮字重避免切换时挤动相邻按钮。实测跳动从 21.6 像素降到 0。
-- **外观完善**：三种材质预览卡片支持显示自定义壁纸；优化背景遮罩滑块与进度反馈；修复跨窗口更换壁纸时旧图片重新覆盖的问题；修复高对比度模式下弹窗透出底层文字的问题；完善降低透明度模式与窄屏布局适配。
-- **更新检查**：新版本发布后能更快被查到——检查结果只在「已是最新」时缓存，有新版本时每次都重新联网确认。
+- **点击不再跳动**：修复点击按钮时画面上下跳动的问题，切换页签更稳。
+- **外观完善**：材质预览卡片支持自定义壁纸；修复更换壁纸时旧图片覆盖、高对比度模式下弹窗透字的问题；降低透明度模式与窄屏布局更完善。
+- **更新检查**：新版本发布后能更快被查到。
 
 #### 🚀 v1.5.2 — 外观全面适配、破甲更安静
 
@@ -572,11 +572,11 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
 
-#### 🚀 v1.5.3 — no more click jitter, faster update checks
+#### 🚀 v1.5.3 — steadier UI, faster update checks
 
-- **No more click jitter**: Fixed the vertical jump when clicking buttons — removed the recurring "processing" text above the navigation, requests now show a thin progress bar only after 220ms without taking layout space, and button weight is fixed so switching does not push neighbours. Measured jitter dropped from 21.6px to 0.
-- **Appearance polish**: The three material preview cards can show custom wallpapers; background overlay slider and progress feedback refined; fixed stale images re-applying when the wallpaper is changed across windows; fixed dialogs showing underlying text in high-contrast mode; reduced-transparency mode and narrow-screen layout improved.
-- **Update checks**: New releases are found sooner — check results are only cached when already up to date, so a new version is always confirmed online.
+- **No more click jitter**: Fixed the vertical jump when clicking buttons; switching tabs is steadier.
+- **Appearance polish**: Material preview cards support custom wallpapers; fixed stale images re-applying when the wallpaper changes and dialogs showing underlying text in high-contrast mode; reduced-transparency mode and narrow-screen layout improved.
+- **Update checks**: New releases are found sooner.
 
 #### 🚀 v1.5.2 — full-surface appearance, quieter armor
 
