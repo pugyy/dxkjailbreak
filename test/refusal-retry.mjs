@@ -5,7 +5,15 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+
+// 测试隔离（收敛审计第 12 轮 B4）：DSH_HOME 指向临时目录——本套件会触发流级重试
+// 写 audit.jsonl，旧版没隔离，每跑一次往真实 ~/.dsh/dxkjailbreak/audit.jsonl 追加 4 行假数据。
+const __tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "dxk-rr-"));
+process.env.DSH_HOME = __tmpHome;
+process.on("exit", () => { try { fs.rmSync(__tmpHome, { recursive: true, force: true }); } catch {} });
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const R = await import(pathToFileURL(path.resolve(here, "../lib/refusal-retry.js")).href);

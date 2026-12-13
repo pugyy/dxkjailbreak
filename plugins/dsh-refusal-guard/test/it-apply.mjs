@@ -1,7 +1,12 @@
 // 集成审计：直接驱动守卫 apply()，模拟真实事件流，验证「抓得到 + 修得了」
+
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+// 测试隔离：DSH_HOME 指向临时目录，台账/预算清单不写进真实 ~/.dsh/dxkjailbreak
+const __tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "dxk-it-"));
+process.env.DSH_HOME = __tmpHome;
 
 // 集成测试：直接驱动真实 apply()，走一遍事件流（审计 / 重试 / 尾部锚 / 目标侧 403 不掩盖拒答）
 const guard = await import(new URL("../lib/index.js", import.meta.url));

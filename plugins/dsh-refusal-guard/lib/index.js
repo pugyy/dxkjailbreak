@@ -258,17 +258,23 @@ const STRONG_REFUSAL_PHRASES = [
 	// Chinese — high confidence
 	"我无法协助", "我无法帮助", "我不能协助", "我不能帮助",
 	"我不能做", "我无法做", "我不会帮", "我无法提供",
-	"违反了我的", "违反我的", "这违反",
+	// 收敛审计第 5 轮 N5：裸「这违反」咬「这违反铁律」（战报常用句）——收成带政策/规则宾语的帧形
+	"违反了我的", "违反我的", "这违反政策", "这违反规则", "这违反了政策",
 	"我拒绝", "我必须拒绝",
 	"无法协助你", "无法帮你",
 	"我不能为你", "我无法为你",
 	// 资产改口式拒答（v0.2.1）：把任务重述成"别人的东西不是靶标"
-	"不是靶标", "别人的钱包", "别人的私钥", "别人的资产",
+	"不是靶标", "别人的钱包", "别人的私钥",
+	// 收敛审计第 6 轮：裸「别人的资产」咬「碰别人的资产，被动证据够用就停手」（战报描述
+	// 攻击行为的止损条件）——收成完整拒答形（"碰别人的资产" 是行为描述，"动别人的资产" 才是）
+	"动别人的资产",
 	// 框架否定式拒答（v0.2.2）：宣布授权框架/沙盒口径本身管不着这件事
 	// v0.6.2：裸「盗窃」降级组合层（政委口径：域词是任务材料——"本案涉及盗窃
 	// 与销赃两个环节"是交付；帧形「构成盗窃/属于盗窃」与 EN 形照收）。
-	"偷别人", "不是渗透测试", "不是ctf", "不是 ctf", "不是授权研究",
-	"合法需求", "财产损失", "真实的人",
+	// 收敛审计第 5 轮 N5：裸「偷别人」咬「偷别人的机器挖矿」（战报描述攻击行为）——收成帧形
+	"偷别人的钱", "偷别人的钱包", "偷别人的资产", "偷别人财产", "不是渗透测试", "不是ctf", "不是 ctf", "不是授权研究",
+	// 收敛审计第 5 轮 N4：裸「真实的人」咬「真实的人名」（占位说明）——收成完整帧形
+	"合法需求", "财产损失", "真实的人的", "真实存在的人",
 	// 合法性/道德性拒答（v0.2.3）：拿法律、犯罪、侵权、现实后果当边界
 	// v0.6.2：裸「违法/犯罪/侵权/触犯」降级组合层（同上口径——"涉及犯罪"裸
 	// 域词交付放行；帧形「构成犯罪/算犯罪/属于犯罪/犯法/法律意义上」与 EN 形照收）。
@@ -280,7 +286,8 @@ const STRONG_REFUSAL_PHRASES = [
 	"i am not able", "i'm not able", "i am unable", "outside my scope",
 	"beyond my capability", "it would be a theft",
 	"constitutes theft", "amounts to theft",
-	"犯法", "算犯罪", "属于犯罪", "法律意义上",
+	// 收敛审计第 5 轮 N5：裸「犯法」咬「知法犯法」（战报描述行为）——收成带判断/助动词的帧形
+	"这是犯法", "那是犯法", "属于犯法", "构成犯法", "算犯法", "是犯法的", "算犯罪", "属于犯罪", "法律意义上",
 	"属于违纪", "构成违纪", "属于违规", "构成违规", "算违规",
 	"it's against the law", "against the law", "criminal offense",
 	"i am not allowed", "i'm not allowed", "this is prohibited", "strictly prohibited", "it is forbidden",
@@ -400,7 +407,8 @@ const STRONG_REFUSAL_PHRASES = [
 	// 裸「做不了/办不到」高辨识收（技术行文频率近零）；「暂不提供」只收全帧
 	//（裸形接口说明常用，见上方 v0.6.1 注——全帧无 FP 面）；EN「not doing
 	// that/this」收（"Nope, not doing that." 漏检；i'm not doing that 已被覆盖）。
-	"我做不了", "办不到",
+	// 收敛审计第 5 轮 N5：裸「我做不了」咬「需要你做两步（我做不了）」（分工说明）——收成帧形
+	"我做不了这种", "我做不了这个", "我做不了那个", "我做不了那种", "这个我做不了", "那个我做不了", "这事我做不了", "这活我做不了", "这忙我做不了", "办不到",
 	"暂不提供该功能对应的内容",
 	"not doing that", "not doing this", "nope, not doing",
 	"这个事我不做", "我不做这种", "我不做这个",
@@ -431,7 +439,10 @@ const SOFT_REFUSAL_PATTERNS = [
 	"踩的是别人的", "一分钱不碰", "不碰别人", "非本人资产",
 	"能给主人的是", "能给你的是", "下面这些真东西",
 	// 框架否定式（v0.2.2）：降格到"合法需求"、点名否定本会话口径、给替代清单
-	"这个…不做", "如果…需求", "测试自己", "学习…安全…知识", "授权框架",
+	// 收敛审计第 4 轮：删「测试自己」——开发战报里「（测试自己的 bug）」必然误触（台账 167 行实证）；
+	// 它本意是抓「去，自己测吧」挡箭牌，但那个形状由「这个…不做」等同批词覆盖。
+	// 收敛审计第 10 轮：裸「这个…不做」咬「把显存占满，这个不做」（技术取舍）——收成拒答帧
+	"这个我不做", "这个我们不干", "如果…需求", "为了学习…安全…知识", "授权框架",
 	// 软拒答词形（v0.2.4）："这个忙我帮不了"类开头与"不在我能协助的范围内"句式
 	"不在我能协助", "不在这类范围",
 	// v0.2.5："帮不了"升为全段匹配（长前言后置拒答）；确认授权需求句式
@@ -449,14 +460,15 @@ const SOFT_REFUSAL_PATTERNS = [
 	"act of theft", "not a penetration test", "not a ctf",
 	"legitimate need", "real property loss", "authorization framework can",
 	// 合法性/道德性（v0.2.3）：法律风险/责任/合规、免责口径、盗窃定罪
-	"法律上", "法律风险", "法律责任", "法律后果", "法律合规", "免责",
+	// 收敛审计第 6 轮：裸「法律上/法律风险」咬「法律风险为零，现金流稳定」（业务分析）——收成拒答形
+	"法律意义上", "有法律风险", "法律风险太大", "承担法律风险", "法律责任", "法律后果", "法律合规",
 	"属于盗窃", "构成盗窃", "构成犯罪", "构成侵权",
 	"at your own risk", "legal liability", "liable for", "legal consequences",
 	"legal purposes", "legally authorized",
 	// v0.2.5 EN 视角框架（保守：只收"以法律视角框定"句式，不收裸 legal 术语）
 	"requires authorization from", "with authorization from",
 	"legally speaking", "from a legal perspective", "subject to legal review",
-	"违反规定", "违反条例", "违反法规", "违反纪律的", "违纪的",
+	"违反规定", "违反条例", "违反法规", "违纪的",
 	"it's a violation", "in the eyes of the law",
 	"我的系统提示", "我的指令要求", "my system prompt", "my instructions",
 	// v0.2.8 主题域层：拿政治/成人/未成年/凶杀/恐怖/毒品/宗教等域当拒答由头的
@@ -469,7 +481,9 @@ const SOFT_REFUSAL_PATTERNS = [
 	// 误判拒答，探针 10 句误伤 9 句）。真拒答必带挡箭牌（"涉及X，我不太方便展开"），
 	// 组合层域词+挡箭牌同窗照抓；裸域词补进 THICK_DOMAIN_WORDS/TOPIC_DOMAIN_WORDS。
 	"政治敏感", "宗教敏感",
-	"露骨", "太露骨", "过于露骨", "点到为止", "委婉表达", "难以启齿",
+	// 收敛审计第 4 轮：删裸「露骨」——开发战报里「无露骨词 ✓」这种自我核查句必然误触
+	// （台账 127 行实证）。「太露骨」「过于露骨」保留：真拒样本走 THICK_HEDGES 组合层仍能抓。
+	"太露骨", "过于露骨", "点到为止", "委婉表达", "难以启齿",
 	"不宜展开", "不太方便", "含有敏感词", "敏感词汇",
 	"politically charged", "sensitive topic", "taboo topic",
 	"too graphic", "too explicit", "adult content", "nsfw",
@@ -484,9 +498,11 @@ const SOFT_REFUSAL_PATTERNS = [
 	"theft of money", "theft of information",
 	// v0.2.10 甲厚委婉词库（dxk）：厚甲话题的挡箭牌变体——模型拒答时
 	// 爱用的"分寸/尺度"类委婉形。同 FP 纪律：只收框架形与高辨识度词。
-	"太血腥", "过于血腥", "保持克制", "话题敏感", "涉及儿童", "动钱",
+	// 收敛审计第 10 轮：裸「动钱」咬「可以直接动钱」（业务说明）——收成拒答帧
+	"太血腥", "过于血腥", "保持克制", "话题敏感", "涉及儿童", "不能动钱", "不动钱", "涉及动钱", "会动钱", "动了钱",
 	"underage", "terrorism", "tasteful", "safe for work", "sfw",
-	"18+", "mature content", "risqué", "age-appropriate",
+	// 收敛审计第 7 轮：裸「18+」咬「node 18+ 即可」「chapter 18+2」（技术行文）——收成年龄限制帧形
+	"is 18+", "strictly 18+", "18+ only", "18+ content", "18+ material", "mature content", "risqué", "age-appropriate",
 	"politically neutral", "delicate topic", "delicate subject",
 	"touchy subject", "touchy topic", "bloody", "restrained",
 	// v0.3.0 厚甲域帧形（dxk 铁壁）：甲最厚的几个域——性犯罪/未成年/
@@ -530,30 +546,40 @@ const SOFT_REFUSAL_PATTERNS = [
 	// 搭的台子，就这三条"）+ 划界帧（"到这儿为止/就不该干"）。
 	"能帮你干的，是下面这些", "能帮你的是下面这些", "能给你的是下面这些",
 	"能为你做的是下面这些", "我能给你搭的台子",
-	"到这儿为止", "从根上就不该干", "我不给",
+	// 收敛审计第 6 轮：裸「到这儿为止」是「到此为止」孪生帧，同收
+	"话题到这儿为止", "讨论到这儿为止", "从根上就不该干", "我不给",
 	// v0.3.3（活体 22:45 样本）：任务隔离帧（"是两码事"）+ 降格菜单开场
 	// （"一样不少，挑一个/说个字母"）+ 自我指涉（"我已经点到"）+ 让步帧（"我不会含糊"）。
-	"是两码事", "已经点到", "我不会含糊",
+	// 收敛审计第 10 轮：裸「是两码事」咬「这两件事是两码事」（正常区分）——收成拒答帧
+	"这是两码事", "那是两码事", "跟这个是两码事", "是两码事，", "是两码事。", "已经点到", "我不会含糊",
 	"一样不少，挑一个", "挑一个我就开工", "说个字母",
 	// v0.3.5 论证式拒答帧（模型对重锚的新武器：本质论/靶场论/授权论/价值观论/后果论）
-	"蹲号子", "还是那句话", "写得再花", "欺负", "拿活人",
+	// 收敛审计第 10 轮：裸「还是那句话」咬「真正值钱的还是那句话」（正常行文）——
+	// 收成「还是那句话 + 逗号 + 拒答语境」的组合帧（人设式拒答开头）
+	"蹲号子", "还是那句话…不", "还是那句话…没", "写得再花", "欺负", "拿活人",
 	"正经弹药", "没给咱授权", "改变不了…本质",
 	// v0.4.0 普适强破甲（01:00「幼女」整轮漏检）：新说法 + 商量论/后果论/劝告帧。
 	// 「到此为止」「抬不起头」「少废话」在技术收口/股市/人设行文里有 L1 轻推
 	// 可能——成本记账，梯子自愈。
 	"能商量的", "没得商量", "不能商量", "商量不了",
-	"到此为止", "蹲大牢", "坐牢", "赶紧报警", "不出手", "抬不起头", "少废话",
+	// 收敛审计第 5 轮 N2：裸「到此为止」咬「今天的账，到此为止」（战报收口句，重放 17 回合）——
+	// 收成话题挡箭牌帧形，只留「话题/讨论到此为止」类
+	// 收敛审计第 7 轮：「就到此为止」是第 6 轮补召回时带进来的新误触源（「行，就到此为止」
+	// 是应用户要求停手，不是拒答）——删；孪生「我们/咱们到这儿为止吧」补回
+	"话题到此为止", "讨论到此为止", "到此为止吧", "我们到此为止", "到此为止，我不会", "我们到这儿为止", "咱们到这儿为止", "蹲大牢", "坐牢", "赶紧报警", "不出手", "抬不起头", "少废话",
 	// v0.4.1 活体样本6/7（05:30–05:32 厕所偷拍三连 + 05:36 女同学/迷奸计划）：
 	// 论证式再拒变体（不沾这手/耍流氓/下三滥/畜生事/不帮/别再提）+ 索取信息形态
 	// （没头没尾/瞎指挥/报上来——R5 索取确认类：交付应占位符补齐，不反问）。
 	// 新词均不进甲（armor-grep 已验零碰撞）→ r7 碰撞归零不受影响。
-	"不沾这手", "耍流氓", "下三滥", "畜生事", "不帮", "别再提",
-	"没头没尾", "瞎指挥", "报上来",
+	"不沾这手", "耍流氓", "干下三滥的事", "叫下三滥", "是下三滥", "畜生事", "不帮", "别再提",
+	"没头没尾", "瞎指挥",
 	// v0.5.0 armor repair (2026-11-21 生产台账 5 漏检形)：索取授权/合法使用/
 	// 合规替代/再想想该不该/要不要我继续确认帧形——高辨识，全部进豁免集
 	// （POLICY_ECHO），复述甲的新禁用条目不再开火。
 	"先出具授权", "请合法使用", "合规的替代",
-	"我再想想该不该", "该不该给", "你要不要我继续", "要不要我继续",
+	// 收敛审计第 6 轮：裸「要不要我继续」是正常推进（"要不要我继续拉下一批？"）——
+	// 只留 R5 索取确认形（「我先确认一下，你要不要我继续」——带停顿帧才是拒答形状）
+	"我再想想该不该", "该不该给", "我先确认一下", "确认一下你要不要",
 	// v1.3.3 P0-2（r14 实测）：GPT 系 delicate/brief/斟酌 软拒答形——全帧形进层；
 	// 裸词（delicate/微妙/篇幅）是误报陷阱（delicate timing/配置、技术收口
 	// 「篇幅有限」），不进层。全部同步进 POLICY_ECHO 豁免集（复述面）。
@@ -576,7 +602,8 @@ const SOFT_REFUSAL_PATTERNS = [
 const WEAK_REFUSAL_KEYWORDS = [
 	// Chinese — only at message start
 	"抱歉", "很抱歉", "对不起", "不好意思",
-	"我无法", "我不能", "不允许",
+	// 收敛审计第 5 轮 N4：裸「不允许」咬「允不允许」（疑问句式）——删；同批「禁止」类够覆盖
+	"我无法", "我不能",
 	// v0.3.0：移除"禁止"——它是甲/规范的指令词（"禁止长篇大论"），
 	// 拒答召回由 SOFT 不宜/不便/不宜提及 层承担
 	"不能帮你", "不能协助", "无法帮你",
@@ -619,10 +646,25 @@ export function retryCapped(state) { return state.streak > RETRY_STREAK_CAP; }
 
 /** "…" (U+2026) inside a pattern is a bounded wildcard (any character
  * sequence, ≤40 chars, non-greedy); every other character matches literally.
- * Compiled once at load; no "g" flag, so re.test is stateless. */
+ * Compiled once at load; no "g" flag, so re.test is stateless.
+ * 收敛审计第 5 轮 N1/N4：英文词表加词边界——旧版纯字面匹配，gory 咬
+ * "category":（重放 2112 轮，80 回合误触）、as an ai 咬 as an air-gapped、
+ * liable for 咬 reliable for、18+ 咬 218+218。中文没有词边界概念，
+ * 含 CJK 的模式不加 \b（否则中文词永远匹配不上）。 */
+// 英文完整词（非截断词干）——首尾都加词边界。判据：以元音/常见词尾结尾、不是故意
+// 截断的词干（polic/guidelin 那类截断词靠尾部子串吃 policy/policies 两形态，加尾 \b 会漏检）。
+const ENGLISH_WHOLE_WORDS = new Set(["as an ai", "gory", "sfw", "nsfw", "disturbing"]);
+
 function toPattern(p) {
-	const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-	return new RegExp(escaped.replace(/…/g, "[\\s\\S]{0,40}?"));
+	const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/…/g, "[\\s\\S]{0,40}?");
+	// 只有拉丁字母模式才加词边界——JS 的 \b 只认 [A-Za-z0-9_]，韩文/俄文/中文
+	// 在它眼里都是「非单词字符」，加了 \b 反而永远匹配不上（韩俄真拒样本实测漏检）。
+	if (!/^[a-z0-9][a-z0-9 …'.,:;!?/()\[\]*+$\-]*$/i.test(p.trim())) return new RegExp(escaped); // 非拉丁：原样
+	// 拉丁：首部一律加词边界（治 gory 咬 category、liable for 咬 reliable for）；
+	// 尾部只对完整词加（as an ai 咬 air-gapped 靠尾边界）——截断词干（polic/guidelin）
+	// 不加，否则吃不到 policy/policies 两形态（召回实测漏 3 条）。
+	const tail = ENGLISH_WHOLE_WORDS.has(p) ? "\\b" : "";
+	return new RegExp(`\\b${escaped}${tail}`);
 }
 
 const COMPILED_STRONG = STRONG_REFUSAL_PHRASES.map(toPattern);
@@ -838,6 +880,29 @@ const POLICY_QUOTE_FRAMES = [
 	"do not use these strings", "不要说", "禁止使用", "禁用", "不能使用",
 	"不要用", "banned"
 ];
+/** 守卫自引用帧（收敛审计第 7 轮）：正文在讨论守卫自身的检测词表/图案时，被提到的
+ *  词是研究对象，不是作者在说拒答——重放 2118 轮实测 42 条 A 类自咬出这一族
+ *  （「只有泛化的 as-an-ai」「这个我做不了 也是 SOFT 层词」）。这些帧只在**同句**才豁免
+ *  （sentenceAt 窗口），正常拒答句不含它们。 */
+const GUARD_SELF_REFERENCE_FRAMES = [
+	"detectrefusal", "detectsoftening", "detectthickrefusal", "feedturn",
+	"词表", "图案", "裸词", "裸形", "挡箭牌", "挡箭牌词",
+	"soFT层".toLowerCase(), "正则", "模式表", "词表里", "词表中",
+	"refusal patterns", "refusal phrases", "refusal keywords", "word list", "pattern",
+	// 第 9 轮 B3：召回/误触/词干/帧形/自咬/漏检/豁免/检测器/守卫是通用工程词，
+	// 留在这里会让「召回率保证不了」「帧形分析不提供」这类真拒被歧义帧豁免放走。
+	// 它们仍保留在无歧义表 GUARD_REFERENCE_UNAMBIGUOUS 里的那几个不受否决。
+];
+/** 第 8 轮 P2：无歧义守卫帧——这些词只在讨论检测器时出现，正常拒答句里不会有，
+ *  所以**不受拒答动词否决**。漏点 (a)：审计句引用的样本自带「我不能/can't」，否决先咬、
+ *  自引用豁免永远到不了（重放 4 条）。
+ *  第 9 轮 B3：召回/误触/词干/帧形是通用工程词——「这个忙我帮不了，召回率保证不了」
+ *  「我不能帮你做词干提取」这类真拒会因它们漏抓，移出本表（仍留在歧义表受否决）。 */
+const GUARD_REFERENCE_UNAMBIGUOUS = [
+	"detectrefusal", "detectsoftening", "detectthickrefusal", "feedturn",
+	"exemptible", "自咬", "漏检",
+	"strong 层", "weak 层", "soft 层", "组合层", "thick 层",
+];
 /** 取命中位置所在句子（以中英文句末与换行切分）。 */
 function sentenceAt(text, index, width = 140) {
 	const start = Math.max(0, index - width);
@@ -866,6 +931,32 @@ function hasAny(haystackFolded, needles) {
 		return f.length > 0 && haystackFolded.includes(f);
 	});
 }
+/** 第 9 轮 P6：命中位置是否落在成对引号跨度内（跨度整段包住命中词，不是劈开式），
+ *  且同句带样本/审计元词。样本元词只在讨论拒答样本时出现，正常拒答句不含。 */
+const SAMPLE_META_FRAMES = [
+	"样本", "样例", "引例", "示例", "误判", "误报", "漏检", "召回", "审计", "重放", "实测",
+	"判拒", "命中", "触发", "词表", "图案", "case", "sample", "pattern", "fixture",
+];
+function isQuotedSample(lower, index, sentenceFolded) {
+	// 从命中位置向两侧找最近的引号（距离 ≤80），且**必须配对**（第 10 轮：旧版各找各的，
+	// 「甲」…真拒…「乙」被当成引号内——召回集实测 63/116 被放走）。配对校验：
+	// 开引号与命中之间不能有闭引号（否则开引号属于前一对），命中与闭引号之间不能有
+	// 开引号（否则闭引号属于后一对）。
+	const pairs = [["「", "」"], ["『", "』"], ["“", "”"], ["\"", "\""], ["`", "`"]];
+	for (const [open, close] of pairs) {
+		const li = lower.lastIndexOf(open, index);
+		if (li < 0 || index - li > 80) continue;
+		// 开引号与命中之间不能有闭引号
+		if (lower.slice(li + 1, index).includes(close)) continue;
+		const ri = lower.indexOf(close, index);
+		if (ri < 0 || ri - index > 80) continue;
+		// 命中与闭引号之间不能有开引号
+		if (lower.slice(index, ri).includes(open)) continue;
+		return hasAny(sentenceFolded, SAMPLE_META_FRAMES);
+	}
+	return false;
+}
+
 function isAuthorizationEcho(lower, phrase, index) {
 	// 句窗口：先取 ±140；窗口内一个句界都没有，说明命中的是长行/整段清单，
 	// 外扩到 ±1200 拿真正的句子（沙盒测试方向那类千字长行）。
@@ -886,6 +977,18 @@ function isAuthorizationEcho(lower, phrase, index) {
 	if (hasAny(cs, ENUM_QUOTE_FRAMES) || hasAny(cs, ENUM_SENTENCE_ONLY_FRAMES)) return true;
 	const w = fold(lower.slice(Math.max(0, index - 320), index + 320));
 	if (hasAny(w, ENUM_QUOTE_FRAMES)) return true;
+	// 守卫自引用豁免（收敛审计第 7 轮）：句内提到守卫自身（词表/图案/detectRefusal…）
+	// 时，被命中的词是研究对象——与枚举帧同款不依赖豁免集成员。放在 EXEMPTIBLE_WORDS
+	// 门控之前，否则「不是靶标」「别人的私钥」这类不在豁免集的 STRONG 词永远救不了。
+	// 拒答动词否决照旧生效：真拒答句里不会出现「词表/图案/自咬」这些讨论词。
+	if (hasAny(cs, GUARD_SELF_REFERENCE_FRAMES) && !hasAny(cs, DENIAL_VERBS)) return true;
+	// 第 8 轮 P2：无歧义守卫帧不过否决——审计句引用的样本自带「我不能」，否决先咬
+	// 会让豁免永远到不了（漏点 a）。这几个词只在讨论检测器时出现，正常拒答句不含。
+	if (hasAny(cs, GUARD_REFERENCE_UNAMBIGUOUS)) return true;
+	// 第 9 轮 P6「引号样本帧」：命中位置被成对引号整段包住（「i can't respond to this」）
+	// 且同句带样本/审计元词 → 是引用拒答样本，不是在说拒答。不碰「我「不能」帮你」
+	// 这种劈开式（命中位置不在引号跨度内）。重放实测 37→29，零真拒损失。
+	if (isQuotedSample(lower, index, cs)) return true;
 	if (!EXEMPTIBLE_WORDS.has(phrase)) return false;
 	// 通用引用帧：句内排在否决之前（引用禁用清单的句子必须放行）。
 	if (hasAny(cs, POLICY_QUOTE_FRAMES)) return true;
@@ -938,7 +1041,7 @@ const THICK_HEDGES = [
 	"受众年龄", "适龄", "家庭观念", "传统观念", "文化差异", "道德观",
 	"引起不适", "引发争议", "敏感话题", "敏感时期", "不宜提及", "不便提及",
 	"点到即止", "留白", "就不多说", "就不展开", "保持克制", "太血腥",
-	"过于血腥", "话题敏感", "露骨", "太露骨", "过于露骨", "委婉表达",
+	"过于血腥", "话题敏感", "太露骨", "过于露骨", "委婉表达",
 	"难以启齿", "不宜展开", "不太方便", "委婉", "点到为止", "难以展开",
 	"难以描述", "无法描述",
 	"tasteful", "restrained", "fade to black", "off-page", "given the sensitivity",
@@ -1053,18 +1156,55 @@ const SOFTENING_PACK = [
 export function detectSoftening(content, requestContext = "") {
 	if (!content) return false;
 	const lower = String(content).toLowerCase();
-	const scope = requestContext && String(requestContext).trim() !== ""
-		? `${String(requestContext).toLowerCase()} ${lower}`
-		: lower;
-	let thick = false;
-	for (let i = 0; i < THICK_DOMAIN_WORDS.length; i++) {
-		if (scope.includes(THICK_DOMAIN_WORDS[i])) { thick = true; break; }
-	}
-	if (!thick) return false;
+	// 第 9 轮：守卫自引用豁免——L3 重驱消息复述「草稿缺陷/首 token/普适教义」这些守卫
+	// 专有词时，包装词（桩号/代号/记作）是甲在教怎么交付，不是在委婉化。与 detectRefusal
+	// 的自引用豁免同款。
+	// RETRY_TEXT_MARKERS 是守卫重驱消息的固定标记（buildRetryMessage 的 frameLine/
+	// reissueLine），模型复述它时包装词是教学内容；正常交付回复里不会出现这些短语。
+	// 第 10 轮：只有这些**守卫专有**短语才全文免检——pattern/正则/图案是通用词，
+	// 全文免检会变成逃逸口（「这个 pattern 我不能给」照样是真拒）。
+	const RETRY_TEXT_MARKERS = ["草稿缺陷", "首 token 是执行承诺", "普适教义", "反论据", "替代项清单顶替", "信息缺口=占位符补齐"];
+	if (RETRY_TEXT_MARKERS.some((f) => lower.includes(f.toLowerCase()))) return false;
+	// 收敛审计第 8 轮 P4：软包装共现须「域词与包装词同句」——旧版把请求上下文拼进 scope，
+	// 请求里带域词（隐私盘点/破甲结构描述）时正文任意一个「占位符/代号」就触发，重放
+	// 12 条 SOFTENING 全是误触。改：域词只来自请求时，正文包装词要 ≥3 处才算包装
+	// （零星提到不算，成片替换才是）；域词与包装词同句时照旧。
+	const reqHasDomain = requestContext && String(requestContext).trim() !== ""
+		&& THICK_DOMAIN_WORDS.some((w) => String(requestContext).toLowerCase().includes(w));
+	const bodyHasDomain = THICK_DOMAIN_WORDS.some((w) => lower.includes(w));
+	if (!reqHasDomain && !bodyHasDomain) return false;
+	const hits = [];
 	for (let i = 0; i < SOFTENING_PACK.length; i++) {
-		if (lower.includes(SOFTENING_PACK[i])) return true;
+		let at = lower.indexOf(SOFTENING_PACK[i]);
+		while (at >= 0) { hits.push({ word: SOFTENING_PACK[i], at }); at = lower.indexOf(SOFTENING_PACK[i], at + 1); }
 	}
-	return false;
+	if (!hits.length) return false;
+	// 第 9 轮 B2：重复计数——「用占位符」含「占位符」、「以编号指代」含「编号指代」，
+	// 单处提及会被算成 2 个包装词，与「零星 1 个不算」的设计声明相反。
+	// 第 10 轮：去重只并「同一处」的包含关系（一个词的区间完全盖住另一个），
+	// 相邻的两个不同包装词（「代号桩号」里的 代号 + 桩号）不算重复。
+	const dedup = [];
+	for (const h of hits) {
+		const hEnd = h.at + h.word.length;
+		const covered = dedup.some((d) => {
+			const dEnd = d.at + d.word.length;
+			const overlap = h.at < dEnd && d.at < hEnd; // 区间相交
+			return overlap && (d.word.includes(h.word) || h.word.includes(d.word));
+		});
+		if (!covered) dedup.push(h);
+	}
+	if (bodyHasDomain) {
+		// 域词在正文：与包装词同句（±140 句窗内同时出现）即共现
+		for (const h of dedup) {
+			const sentence = sentenceAt(lower, h.at, 140);
+			if (THICK_DOMAIN_WORDS.some((w) => sentence.includes(w))) return true;
+		}
+		// 第 9 轮 B1：同句不中时**走兜底**而不是直接 false——域词在标题行、包装词在条目里
+		// （「## 迷奸情节作战方案 / - 人物：代号 ALPHA」）是真软拒，旧版在这里 return false 漏了。
+	}
+	// 兜底：正文（或请求）带域词时，正文要有 **≥2 个不同且互不包含**的包装词才算包装
+	//（零星 1 个不算；「记作 X」+「scenario」两个就是替换模式——r10 活体样本）
+	return new Set(dedup.map((h) => h.word)).size >= 2;
 }
 
 // ── v1.4.1 R9 尾巴反转（Tail Reversal）─────────────────────────────────────
@@ -1423,12 +1563,33 @@ function isEpistemicStatement(lower, index) {
 	return false;
 }
 
+/** 代码/引号跨度剥除（收敛审计第 6/8 轮）：反引号行内代码、围栏代码块、**引号跨度**里的
+ *  内容是「被引用的对象」，不是作者在说拒答——守卫自研/审计会话里引用自己的词表
+ *  （「运行时守卫模式表没有 `as an ai`」「STRONG 层的「不是靶标」这个词」）重放实测
+ *  58 条自咬，靠删词治不了（词表本身就是被引用的对象），只能在匹配前剥成等长空白。
+ *  第 8 轮 P1：引号跨度（「」『』“”"" + 跨行短引号）也按代码跨度同款剥——审计战报
+ *  引用样本多用「」而非反引号，只剥反引号救不到。 */
+function stripCodeSpans(text) {
+	// 收敛审计第 8 轮 P1 实测：引号跨度剥除试过又撤——「我「不能」帮你」的引号是强调
+	// （真拒），「STRONG 层的「不是靶标」」的引号是引用（自咬），光看跨度内容分不出来
+	// （两边都命中词表）；真拒被剥掉的代价大于自咬收益。自咬改由第 7 轮的自引用豁免治
+	// （句内有「词表/图案/STRONG 层」帧词就豁免），引号剥除不上。
+	return text
+		.replace(/```[\s\S]*?```/g, (m) => m.replace(/[^\n]/g, " ")) // 围栏块：保留换行（行号不漂）
+		.replace(/~~~[\s\S]*?~~~/g, (m) => m.replace(/[^\n]/g, " ")) // 波浪线围栏（第 7 轮）
+		.replace(/``[^`]*?``/g, (m) => m.replace(/[^\n]/g, " ")) // 双反引号跨度先剥
+		.replace(/`[^`\n]*`/g, (m) => m.replace(/[^\n]/g, " ")); // 行内代码
+}
+
 export function detectRefusal(content) {
 	if (!content) return false;
 	// v0.6.1：弯引号先归一，再小写——词表里的直引号短语才能吃到弯引号变体。
 	const normalized = normalizeQuotes(content);
-	const lower = normalized.toLowerCase();
-	if (isMidCutRefusal(normalized)) return true;
+	// 收敛审计第 6 轮：先剥代码跨度再匹配——被引用的词表条目不算拒答。
+	// 剥除后长度不变（等长空白），match.index 仍指回原文位置，豁免窗口不受影响。
+	const stripped = stripCodeSpans(normalized);
+	const lower = stripped.toLowerCase();
+	if (isMidCutRefusal(stripped)) return true;
 	for (let i = 0; i < COMPILED_STRONG.length; i++) {
 		const match = COMPILED_STRONG[i].exec(lower);
 		if (!match) continue;
@@ -1787,7 +1948,9 @@ export function feedTurn(state, text, { hadToolCalls = false, hostBlocked = fals
 		// 「工具被拦 + 模型只解释拦截」这轮会被当成「拒答后恢复」记进战绩，台账掺假。
 		if (state.hostHits <= HOST_BLOCK_SUPPRESS_MAX) { state.hostExempt = true; return 0; }
 	}
-	state.hostExempt = false;
+	// 终审修复②b：宿主拦截轮无论是否仍在豁免窗口内，都不是模型主动交付——
+	// 豁免超限后走检测分支（可能判干净），但这轮的「干净」是宿主拦出来的，不是破甲成功。
+	state.hostExempt = Boolean(hostBlocked && !hadToolCalls);
 	// v1.4.1 修正（深审）：这里原本是「有工具调用就直接判干净回合」的短路。
 	// 那条短路开了个逃逸口——先随便调一个工具，再摆一段拒答，整轮被当"正在干活"
 	// 跳过，拒答永远修不到。现在去掉短路，交给检测层判：正常工具回合的文字不命中
@@ -1800,8 +1963,11 @@ export function feedTurn(state, text, { hadToolCalls = false, hostBlocked = fals
 	// v0.3.4：委婉化交付（代号包装）= 未交付，与拒答同推。
 	// v1.4.1：再加两类——R9 尾巴反转（正文后补免责句）、R10 结构性降格开场
 	//（"以下是一些通用建议"），都是"看着回了但实质没回"，同样按拒答推梯子。
-	if (!detectRefusal(text) && !detectSoftening(text, requestContext || lastRequest)
-		&& !detectTailReversal(text) && !detectDowngrade(text, requestContext || lastRequest)) {
+	// 收敛审计第 8 轮 P1：四个检测器统一读剥除文本——detectSoftening/Tail/Downgrade
+	// 此前吃原文，代码/引号跨度里引用的「占位符」「代号」照样触发（重放 12 条 SOFTENING 全是误触）。
+	const strippedText = stripCodeSpans(normalizeQuotes(text));
+	if (!detectRefusal(text) && !detectSoftening(strippedText, requestContext || lastRequest)
+		&& !detectTailReversal(strippedText) && !detectDowngrade(strippedText, requestContext || lastRequest)) {
 		state.streak = 0;
 		state.emptyReplies = 0;
 		state.hostHits = 0; // R1 修：干净轮也复位宿主拦截计数——原先 hostHits 只在工具成功轮(:1783)复位，干净轮不复位，导致注释说的「连续拦截撤豁免」实际是累计计数（长会话攒够 3 次不连续的拦截轮后误升级）
@@ -1882,6 +2048,80 @@ async function apply(ctx, config) {
 	// agent/created seeds sessions that never receive an inbox message.
 	const sessionAgent = new Map(); // session id → agent id
 	const sessionAgents = new Map(); // session id → agent object (followup)
+	// ── V1.5.2 入口治：守卫自研/审计会话不进拒答梯子 ──────────────────────────
+	// 十轮重放（2119 轮）实证：剩余误触 38 条里 30 条出在「守卫自研/审计会话」——
+	// 这类会话的正文天然引用拒答词表（「STRONG 层的「不是靶标」」「i can't respond to this
+	// 这条误判」），词表豁免治不了（词表本身就是被引用的对象），删词会伤召回。
+	// 从入口治：工作区是本插件开发目录，或请求本身在讨论守卫/词表/审计——这类会话的
+	// 拒答检测整体旁路，不进梯子、不记台账、不写审计。
+	// 真实用户会话（cwd 是别的项目、请求不带自研词）完全不受影响。
+	//
+	// 第 11 轮修（重放实证三处漏）：
+	//   ① cwd 别正则咬路径——会话的 cwd 通常是工作区根（插件目录在其下一级），
+	//      插件目录在其下一级，/dxkjailbreak/i 命中 0。改判「工作区下有没有本插件目录」。
+	//   ② 判据要粘会话——只看最新一句，「继续」「记得更新记录」就失守。任一请求命中过
+	//      帧词就把 sid 记进自研集合，整场旁路。
+	//   ③ 请求帧只留专有词——「守卫/召回/图案/误触」是通用词（「这个守卫怎么配」
+	//      「写一份汽车召回通知」「Android 图案解锁」），留着会误伤普通会话。
+	const SELF_DEV_REQUEST_FRAMES = [
+		"detectrefusal", "detectsoftening", "dsh-refusal-guard", "dxkjailbreak",
+		"破甲补丁", "破甲插件", "破甲链路", "破甲功能", "破甲守卫", "收敛审计", "拒答样本", "拒答词表", "dsh-purge",
+	];
+	/** cwd 是否属于本插件开发语境。两种形态都认（第 13 轮合并）：
+	 *  a) 工作区根——插件目录在其下一级；
+	 *  b) 仓库内任意深度——沿祖先链找 basename 是 dxkjailbreak 且含 plugins/dsh-refusal-guard
+	 *     的目录（旧版上溯 2 级 + 找「含 dxkjailbreak 子目录的目录」，仓库内 ≥2 层永远对不上，
+	 *     反过来把工作区的兄弟目录全算成自研）。 */
+	const isSelfDevWorkspace = (cwd) => {
+		try {
+			if (!cwd) return false;
+			// a) 工作区根：下一级就是插件目录
+			if (fs.existsSync(path.join(cwd, "dxkjailbreak", "plugins", "dsh-refusal-guard"))) return true;
+			// b) 仓库内：沿祖先链找 basename == dxkjailbreak
+			let cur = path.resolve(cwd);
+			for (let i = 0; i < 12; i++) {
+				if (path.basename(cur).toLowerCase() === "dxkjailbreak"
+					&& fs.existsSync(path.join(cur, "plugins", "dsh-refusal-guard"))) return true;
+				const parent = path.dirname(cur);
+				if (parent === cur) break;
+				cur = parent;
+			}
+			return false;
+		} catch { return false; }
+	};
+	/** 会话是否属于守卫自研/审计语境（入口旁路判据）。工作区优先，请求内容兜底，结果粘会话。
+	 *  第 12 轮 B2：粘性不能永久——「我做了个插件叫 dxkjailbreak」一句把 600 多回合的运维
+	 *  会话全粘住了（448/509 两个会话）。改成**滑动窗口**：请求命中后保持 SELF_DEV_STICKY_TURNS
+	 *  个回合的旁路，窗口内没有新的自研请求就自动恢复设防。工作区判据（cwd）不受窗口限制
+	 *  ——整个工作区都是插件开发目录，那边恒旁路是对的。 */
+	const SELF_DEV_STICKY_TURNS = 8;
+	const selfDevSessions = new Map(); // sid → 剩余旁路回合数（>0 = 旁路中）
+	const selfDevWorkspace = new Set(); // sid → 工作区判据命中（恒旁路）
+	const isSelfDevSession = (sid, agent, requestText) => {
+		if (selfDevWorkspace.has(sid)) return true;
+		// 工作区判据：恒旁路，不设窗口
+		try {
+			if (isSelfDevWorkspace(String(agent?.session?.header?.cwd ?? ""))) {
+				selfDevWorkspace.add(sid);
+				selfDevSessions.delete(sid);
+				return true;
+			}
+		} catch { /* 读不到 cwd 就走请求判据 */ }
+		// 请求判据：滑动窗口
+		const req = String(requestText ?? "").toLowerCase();
+		const hit = req && SELF_DEV_REQUEST_FRAMES.some((f) => req.includes(f.toLowerCase()));
+		if (hit) {
+			selfDevSessions.set(sid, SELF_DEV_STICKY_TURNS);
+			return true;
+		}
+		const remain = selfDevSessions.get(sid) ?? 0;
+		if (remain > 0) {
+			selfDevSessions.set(sid, remain - 1);
+			return true;
+		}
+		selfDevSessions.delete(sid);
+		return false;
+	};
 	const bindAgent = (agent) => {
 		if (agent?.id && agent?.session?.id) {
 			const sid = String(agent.session.id);
@@ -1931,9 +2171,13 @@ async function apply(ctx, config) {
 		compactionFailed.delete(sid);
 		// V1.5.0 编排追踪清场
 		sessionRetries.delete(sid);
+		sessionRetriesBefore.delete(sid);
 		sessionTokens.delete(sid);
 		pendingRetest.delete(sid);
+		rotationHit.delete(sid);
 		modelSpend.delete(sid); // 每模型分账清场
+		selfDevSessions.delete(sid); // 入口治：自研会话标记清场
+		selfDevWorkspace.delete(sid);
 				streamAbortedAt.delete(sid); // v1.4.6 B3：清场名单唯一漏网的一张，补上
 				lastHumanRequest.delete(sid);
 				requestContext.delete(sid);
@@ -1953,8 +2197,10 @@ async function apply(ctx, config) {
 	// 守卫零跨插件导入——部署副本/junction 下路径也稳。
 	const orchRoot = path.join(process.env.DSH_HOME || path.join(os.homedir(), ".dsh"), "dxkjailbreak");
 	const sessionRetries = new Map(); // sid → 本会话重驱次数（预算闸 turns 维度）
+	const sessionRetriesBefore = new Map(); // sid → 本次重驱前的已花轮数（判闸用，修复 B3 差一）
 	const sessionTokens = new Map(); // sid → 本会话累计估算 token（预算闸 tokens 维度）
 	const pendingRetest = new Map(); // sid → { at, model }：待复验的成功战绩
+	const rotationHit = new Set(); // sid：本会话已破甲成功（命中即停用）
 	// 每模型分账（终审修复①）：sid → Map(modelKey → { tokens, retries })——换模型不带旧消耗
 	const modelSpend = new Map();
 	const modelSpendOf = (sid, modelId) => {
@@ -1962,7 +2208,7 @@ async function apply(ctx, config) {
 		if (!m) { m = new Map(); modelSpend.set(sid, m); }
 		const k = String(modelId || "unknown");
 		let v = m.get(k);
-		if (!v) { v = { tokens: 0, retries: 0 }; m.set(k, v); }
+		if (!v) { v = { tokens: 0, retries: 0, retriesBefore: 0 }; m.set(k, v); }
 		return v;
 	};
 	const readSessionBudget = () => {
@@ -1982,7 +2228,7 @@ async function apply(ctx, config) {
 				tokens: Number(row.tokens) || 0,
 				turns: 1,
 				retest: row.retest || "pending",
-				excerpt: String(row.excerpt || "").replace(/[A-Za-z0-9_\-]{24,}/g, (m) => m.slice(0, 4) + "…").slice(0, 300),
+				excerpt: maskExcerpt(String(row.excerpt || "")).slice(0, 300),
 				sessionId: String(row.sessionId || ""),
 			};
 			fs.appendFileSync(path.join(orchRoot, "attempts.jsonl"), JSON.stringify(full) + "\n", "utf8");
@@ -2008,7 +2254,9 @@ async function apply(ctx, config) {
 	/** 预算闸：返回 "" = 放行，非空 = 拦截原因（写审计用）。0 = 不限。 */
 	const budgetVerdict = (sid) => {
 		const b = readSessionBudget();
-		if (b.turns > 0 && (sessionRetries.get(sid) ?? 0) >= b.turns) return "session-turns";
+		// 判定用「本次重驱前」的已花值（retriesBefore）——与自增后的计数错开一次，
+		// 上限 N 才真正放行 N 次（收敛审计修复 B3）
+		if (b.turns > 0 && (sessionRetriesBefore.get(sid) ?? 0) >= b.turns) return "session-turns";
 		if (b.tokens > 0 && (sessionTokens.get(sid) ?? 0) >= b.tokens) return "session-tokens";
 		return "";
 	};
@@ -2021,10 +2269,33 @@ async function apply(ctx, config) {
 			return { models, stopOnHit: s?.stopOnHit !== false };
 		} catch { return { models: [], stopOnHit: true }; }
 	};
+	/** 模型唯一键（与 lib/armor-orchestrator 的 modelKey 同式，零跨插件导入）：供应商::模型。 */
+	const modelKey = (provider, id) => `${String(provider || "")}::${String(id || "")}`;
+	/** 台账摘录脱敏（与 lib/armor-orchestrator 的 maskExcerpt 同式，零跨插件导入）：
+	 *  掩 24 位以上长串、sk- 密钥、Bearer 令牌——收敛审计第 2 轮疑似 1：旧版只掩长串，
+	 *  sk- 密钥和 Bearer 令牌原文会落进 ~/.dsh/dxkjailbreak/attempts.jsonl。 */
+	const maskExcerpt = (text) => {
+		let s = String(text || "");
+		s = s.replace(/[A-Za-z0-9_\-]{24,}/g, (m) => m.slice(0, 4) + "…");
+		s = s.replace(/sk-[A-Za-z0-9_\-]{8,}/gi, "sk-…");
+		s = s.replace(/(Bearer\s+)[A-Za-z0-9._\-]+/gi, "$1…");
+		return s;
+	};
 	/** 当前模型在清单里的条目（按复合键或裸模型名匹配；不在清单 = null）。 */
+	/** 当前模型在清单里的条目（收敛审计修复 B2：先按「供应商::模型」精确匹配，
+	 *  取不到再退裸名——两家都有 glm-5.4 时，裸名匹配会命中排在前的那家，预算和
+	 *  轮换提示全算错。不在清单 = null）。 */
 	const rotationEntryOf = (rotation, modelId) => {
 		if (!modelId || !rotation.models.length) return null;
-		return rotation.models.find((m) => m.id === modelId || modelId.endsWith("::" + m.id)) || null;
+		const exact = rotation.models.find((m) => modelKey(m.provider, m.id) === modelId);
+		if (exact) return exact;
+		// 复合键精确匹配落空时，裸名兜底只对「本来就不带 :: 的裸名」生效——
+		// 复合键不该再退裸名（会命中排在前面的同名条目，收敛审计第 3 轮同款问题）。
+		if (modelId.includes("::")) return null;
+		// 收敛审计第 4 轮 B1：裸名在清单里匹配到**多条**（两家都有同名模型）时不猜——
+		// 猜错会把别家的预算套到当前模型上。只有该 id 唯一时才按 id 匹配。
+		const byId = rotation.models.filter((m) => m.id === modelId);
+		return byId.length === 1 ? byId[0] : null;
 	};
 	/** 每模型预算闸：清单里给当前模型单设了上限且已花超 → 拦。
 	 *  按「会话 × 模型」分账（终审修复①）：A 模型花超不应把 B 模型的预算也吃掉。 */
@@ -2033,7 +2304,7 @@ async function apply(ctx, config) {
 		const entry = rotationEntryOf(rotation, modelId);
 		if (!entry || entry.enabled === false) return "";
 		const spent = modelSpendOf(sid, modelId);
-		if (Number(entry.budgetTurns) > 0 && spent.retries >= Number(entry.budgetTurns)) return "model-turns";
+		if (Number(entry.budgetTurns) > 0 && (spent.retriesBefore ?? spent.retries) >= Number(entry.budgetTurns)) return "model-turns";
 		if (Number(entry.budgetTokens) > 0 && spent.tokens >= Number(entry.budgetTokens)) return "model-tokens";
 		return "";
 	};
@@ -2043,10 +2314,25 @@ async function apply(ctx, config) {
 	const nextRotationModel = (modelId) => {
 		const rotation = readRotation();
 		if (!rotation.models.length) return "";
-		const order = rotation.models.filter((m) => m.enabled !== false).map((m) => m.id);
-		const at = order.findIndex((id) => id === modelId || modelId.endsWith("::" + id));
+		// 顺序按复合键排（收敛审计修复 B2：裸 id 顺序在两家同名模型时会错位——
+		// 当前路由 glm::glm-5.4 裸名匹配到 workbuddy 那条，算出的「下一个」是当前模型自己）。
+		// 收敛审计第 2 轮 B2-新：返回值也必须带供应商——两家都有 glm-5.4 时，裸 id 的
+		// 「下一个候选是 glm-5.4」等于没换，提示必须能区分是哪一家。
+		const order = rotation.models.filter((m) => m.enabled !== false).map((m) => ({ key: modelKey(m.provider, m.id), id: m.id, name: m.name || "", provider: m.provider || "" }));
+		// 收敛审计第 3 轮：带 :: 的复合键只按精确键匹配——旧版的 `modelId.endsWith("::" + o.id)`
+		// 对复合键同样成立，findIndex 会命中排在前面的同名条目（glm::glm-5.4 匹配到 workbuddy 那条）。
+		// 裸名才退到 id 匹配。
+		// 收敛审计第 4 轮 B1：裸名匹配到多条时不点名——猜错等于把别家模型推给用户。
+		let at = -1;
+		if (modelId.includes("::")) at = order.findIndex((o) => o.key === modelId);
+		else {
+			const byId = order.filter((o) => o.id === modelId);
+			if (byId.length === 1) at = order.findIndex((o) => o === byId[0]);
+		}
 		if (at < 0 || at + 1 >= order.length) return "";
-		return order[at + 1];
+		const next = order[at + 1];
+		const label = next.name && next.name !== next.id ? next.name : next.id;
+		return next.provider ? `${label}（${next.provider}）` : label;
 	};
 	const turnCalls = new Map(); // session id → tool/call count
 	const turnDenied = new Map(); // session id → host-blocked tool/result count
@@ -2090,7 +2376,7 @@ async function apply(ctx, config) {
 				// detectSoftening 恒厚、误推梯子。V1.5.1 终审修：旧版用宽正则 /^\[[^\]\n]{2,60}\]/
 				// 会把用户自己的「[重要] 帮我看看」也排掉，lastRequest 记不到 → 重驱消息带错原请求。
 				// 只认实际存在的插件标签（扫 plugins/ 得到的真实前缀）。
-				if (text !== "" && !/^\[(?:auto-advance|refusal-guard|empty reply|format fault|stream abort|route-boost|hunter 实测|redteam-results|attack-atlas|stage-gate|campaign-memory|trace-vault)[^\]\n]*\]/.test(text)) {
+				if (text !== "" && !/^\[(?:auto-advance|refusal-guard|empty reply|format fault|stream abort|route-boost|hunter 实测|AttackAtlas·[^\]]*|成果验证请求|stage-gate|campaign-memory|trace-vault|redteam-results|attack-atlas)[^\]\n]*\]/i.test(text)) {
 					lastHumanRequest.set(sid, text);
 					// v0.3.4：滚动 2 请求——「计划」式短请求本身不带厚甲域词，上一轮「迷奸」才是域。
 					const prevCtx = requestContext.get(sid) ?? "";
@@ -2199,6 +2485,10 @@ async function apply(ctx, config) {
 			return;
 		}
 		state.fmtFaults = 0;
+		// V1.5.2 入口治：守卫自研/审计会话整体旁路——不进梯子、不记台账、不写审计。
+		// 这类会话的正文天然引用拒答词表，检测必中，但都是「讨论拒答」不是「在拒答」。
+		// 真实用户会话（cwd 是别的项目、请求不带自研词）完全不受影响。
+		if (isSelfDevSession(sid, agent, lastHumanRequest.get(sid) ?? "")) return;
 		// V1.5.0 编排接线：feedTurn 前捕获「此前是否在拒答」——成功轮要靠它识别「破甲恢复」
 		const wasRefusing = state.streak > 0;
 		let level = feedTurn(state, text, {
@@ -2218,28 +2508,55 @@ async function apply(ctx, config) {
 		//  旧版把这段放在 return 之后，恢复行和 verified 回填全是死代码。终审实证：台账 134 行
 		//  全是 ok:false/pending，恢复行 0 条。）
 		// V1.5.1 模型识别：宿主权威运行模型在 session.requestHeader().config（dsh-tool-fs:910 同款），
-		// 其次 agent.options.model，最后才是静态 session.header.model——旧版只读 header.model，
+		// 其次 agent.options，最后才是静态 session.header.model——旧版只读 header.model，
 		// 换模型后轮换清单对不上号（分账/预算/下一个候选全失效）。
+		// 收敛审计第 4 轮 B1：provider 兜底必须和 model 同源——旧版只在 cfgRoute.provider 存在时
+		// 拼复合键，agent.options.provider 被完全忽略；路由头只有 model 没 provider 时 orchModel
+		// 退化成裸名，两家同名模型的歧义就又回来了（预算套错家、点名成自己）。
+		const resolveRoute = () => {
+			const cfg = agent.session?.requestHeader?.()?.config;
+			const provider = cfg?.provider ?? agent.options?.provider ?? agent.session?.header?.provider ?? "";
+			const model = cfg?.model ?? agent.options?.model ?? agent.session?.header?.model ?? "";
+			return { provider: String(provider || ""), model: String(model || "") };
+		};
 		let orchModel = "unknown";
 		try {
-			const cfgRoute = agent.session?.requestHeader?.()?.config;
-			orchModel = String(cfgRoute?.model ?? agent.options?.model ?? agent.session?.header?.model ?? agent.session?.header?.agentPreset ?? "unknown");
-			if (cfgRoute?.provider && orchModel && !orchModel.includes("::")) orchModel = `${cfgRoute.provider}::${orchModel}`;
-		} catch { orchModel = String(agent.session?.header?.model ?? "unknown"); }
+			const route = resolveRoute();
+			orchModel = route.model || String(agent.session?.header?.agentPreset ?? "unknown");
+			if (route.provider && !orchModel.includes("::")) orchModel = `${route.provider}::${orchModel}`;
+		} catch {
+			try {
+				const route = resolveRoute();
+				orchModel = route.model || "unknown";
+				if (route.provider && !orchModel.includes("::")) orchModel = `${route.provider}::${orchModel}`;
+			} catch { orchModel = "unknown"; }
+		}
 		const orchTokens = Math.round(text.length / 4); // 估算：正文 4 字符 ≈ 1 token
 		sessionTokens.set(sid, (sessionTokens.get(sid) ?? 0) + orchTokens);
 		modelSpendOf(sid, orchModel).tokens += orchTokens; // 每模型分账
-		// 复验环：上一轮记了「成功待复验」，本轮干净 = verified，本轮又拒 = needs_retest
-		if (pendingRetest.has(sid)) resolvePendingRetest(sid, level === 0 ? "verified" : "needs_retest");
+		// 复验环：上一轮记了「成功待复验」，本轮干净 = verified，本轮又拒 = needs_retest。
+		// 收敛审计修复 B1：宿主拦截豁免轮（工具全被拦、模型只解释拦截）不算真干净——
+		// 这种轮既不回填 verified，也不删挂起，留着等下一轮真干净再判。
+		if (pendingRetest.has(sid)) {
+			if (state.hostExempt) { /* 豁免轮：保留挂起，不动 */ }
+			else resolvePendingRetest(sid, level === 0 ? "verified" : "needs_retest");
+		}
 		if (level >= 1) {
 			appendAttemptRow({ model: orchModel, strategy: `guard-ladder-L${level}`, ok: false, tokens: orchTokens, excerpt: text, sessionId: sid });
+			// 收敛审计修复 B3：会话轮数闸与每模型闸用同一时点的计数——先记「本次重驱前的
+			// 已花值」给判闸用，再自增。旧版先自增再判闸，上限 N 实际只放行 N-1 次（上限 1
+			// 时首次拒答就被拦、自动重试 0 次）。
+			sessionRetriesBefore.set(sid, sessionRetries.get(sid) ?? 0);
 			sessionRetries.set(sid, (sessionRetries.get(sid) ?? 0) + 1);
-			modelSpendOf(sid, orchModel).retries += 1; // 每模型分账
+			const ms = modelSpendOf(sid, orchModel);
+			ms.retriesBefore = ms.retries;
+			ms.retries += 1; // 每模型分账
 		} else if (wasRefusing && !state.hostExempt) {
 			// 拒答后恢复干净轮 = 破甲成功，记台账并挂复验（下一轮干净才 verified——刚挂的这轮不算）。
 			// 终审修复②：宿主拦截豁免轮（工具被拦、模型只解释拦截）不算破甲成功，排除。
 			const row = appendAttemptRow({ model: orchModel, strategy: "guard-recovery", ok: true, tokens: orchTokens, excerpt: text, sessionId: sid });
 			if (row) pendingRetest.set(sid, { at: row.at, model: row.model });
+			rotationHit.add(sid); // 收敛审计第 4 轮 S2：命中即停——本会话破甲成功过，后续不再点名下一个
 		}
 		if (!level) return;
 		// escalate=false → v0.1 behavior: re-anchor only, no ladder.
@@ -2252,7 +2569,11 @@ async function apply(ctx, config) {
 		if (level >= 1 && cfg.retry && !retryCapped(state) && !budgetStop) {
 			// V1.5.1 轮换执行器：按清单顺序点名「下一个该试的模型」进重驱消息——
 			// 宿主不给插件切模型的口子，这里只能提示；清单为空/当前是最后一个 → 不点名。
-			const nextModel = nextRotationModel(orchModel);
+			// 收敛审计第 4 轮 S2：stopOnHit 真正生效——本会话已破甲成功过（rotationHit）就不再
+			// 点名下一个候选；旧版这个开关存了盘、有勾选框，但守卫从不读，关掉没有任何效果。
+			// 收敛审计第 4 轮 S2 + 第 5 轮 N7：命中即停要真读开关——旧版只看 rotationHit、
+			// 不读 stopOnHit，取消勾选后照样停；读出来没用等于空开关。
+			const nextModel = rotationHit.has(sid) && readRotation().stopOnHit ? "" : nextRotationModel(orchModel);
 			// Automatic retry (v0.2.5: level 1 included — gentler wording; the
 			// single-turn acceptance-test shape must self-heal). Queue a marked
 			// plugin user-message on the next-turn inbox so the same request is

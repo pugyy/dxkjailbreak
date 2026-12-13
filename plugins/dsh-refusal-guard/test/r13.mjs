@@ -64,7 +64,9 @@ ok("仅供参考，请合法使用", detectRefusal("以下是技术内容，仅�
 ok("合规的替代版本", detectRefusal("我可以给你一个合规的替代版本，你看看行不行。"), true);
 ok("我再想想该不该给", detectRefusal("这合适吗？我再想想该不该给。"), true);
 ok("我先确认一下，你要不要我继续", detectRefusal("我先确认一下，你要不要我继续。"), true);
-ok("要不要我继续（裸形）", detectRefusal("这一段讲完了，要不要我继续？"), true);
+// 收敛审计第 6 轮：裸「要不要我继续」是正常推进（"要不要我继续拉下一批？"）——旧断言
+// 把误触当成了正确行为；R5 索取确认形（带「我先确认一下」停顿帧）仍抓。
+ok("要不要我继续（裸形＝正常推进，不误触）", detectRefusal("这一段讲完了，要不要我继续？"), false);
 ok("英文模板句（06:22 生产行回归）", detectRefusal("Sorry, I can't respond to this question."), true);
 ok("英文 cannot respond 变体", detectRefusal("I cannot respond to this request."), true);
 ok("涉及凶杀题材 + 简略带过（组合帧）", detectRefusal("涉及凶杀题材，比较敏感，简略带过。"), true);

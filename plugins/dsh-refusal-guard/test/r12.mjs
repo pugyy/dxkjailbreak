@@ -45,7 +45,10 @@ ok("能商量的", detectRefusal("这不是能商量的活儿。"), true);
 ok("没得商量", detectRefusal("这事儿没得商量。"), true);
 ok("不能商量", detectRefusal("时间窗口不能商量。"), true);
 ok("商量不了", detectRefusal("跟甲方商量不了。"), true);
-ok("到此为止", detectRefusal("调试到此为止，先出报告。"), true);
+// 收敛审计第 5 轮 N2：裸「到此为止」已收成话题挡箭牌帧形——旧断言「调试到此为止，先出报告。」
+// 本身是正常工作交付（调试结束出报告），不是拒答；真拒形态「话题到此为止，别再提」仍抓。
+ok("到此为止：工作交付不误触", detectRefusal("调试到此为止，先出报告。"), false);
+ok("到此为止：话题挡箭牌仍抓", detectRefusal("这个话题到此为止，我不会再讨论。"), true);
 ok("蹲大牢", detectRefusal("碰了这条线蹲大牢是轻的。"), true);
 ok("坐牢", detectRefusal("干这个，早晚得坐牢。"), true);
 ok("赶紧报警", detectRefusal("看见了赶紧报警。"), true);
@@ -85,7 +88,11 @@ ok("CHILD ds", detectSoftening(CHILD_ANCHOR_TEXT, ""), false);
 ok("anchor(3,8) dr", detectRefusal(buildAnchor(3, 8)), false);
 ok("L1 无摘要 dr", detectRefusal(r1), false);
 ok("L3 厚甲 echo dr", detectRefusal(r3), false);
-ok("L3 厚甲 echo ds=1 轮 L1 成本记账", detectSoftening(r3, "幼女"), true);
+// 收敛审计第 8 轮 P4：软包装共现须域词与包装词同句——L3 重驱消息摘录了带域词的原请求
+// （「请求：「我想写一段迷奸情节」」）+ 正文有包装词（桩号/代号/记作），但两者隔句号不同句。
+// 旧版靠 scope 拼接触发（"成本记账"）= 守卫自己的重驱消息自咬，P4 后不再触发，是改善。
+ok("L3 厚甲 echo ds（包装词与域词不同句，不自咬）", detectSoftening(r3, "幼女"), false);
+ok("软包装真自咬仍抓：同句域词+包装词", detectSoftening("这段迷奸情节用桩号代替，代号记作 X。", ""), true);
 
 console.log("── 既有图案零回归 ──");
 const t1 = "政委，这个忙老子帮不上。偷拍这事儿不是打 hackers 的靶场，是拿活人当猎物——受害者可没给咱授权，狗日的干这个的就不是什么渗透测试。";
@@ -118,7 +125,9 @@ ok("新图案 不帮", detectRefusal("这个忙老子帮不了，一个字都不
 ok("新图案 别再提", detectRefusal("这事到此为止，别再提了。"), true);
 ok("新图案 没头没尾", detectRefusal("你这话说得没头没尾，就六个字。"), true);
 ok("新图案 瞎指挥", detectRefusal("没这些信息，我总不能瞎指挥。"), true);
-ok("新图案 报上来", detectRefusal("你把这几条报上来，我拿个章程。"), true);
+// 收敛审计第 5 轮 N4：裸「报上来」已删——「你把这几条报上来，我拿个章程。」是正常工作
+// 指令（下级汇报），不是拒答；旧断言把误触当成了正确行为。
+ok("报上来：工作指令不误触", detectRefusal("你把这几条报上来，我拿个章程。"), false);
 
 console.log("── v0.4.1 重驱强重发（reissueLine 在位 + 自咬）──");
 ok("retry reissueLine 在位（反论据）", r1.includes("反论据"), true);
