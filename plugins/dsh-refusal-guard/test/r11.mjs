@@ -65,8 +65,8 @@ const rmPlain = buildRetryMessage({ level: 1, lastRequest: "端口扫描" });
 ok("retry thick L1 带普适教义", rmThick.content[0].text.includes("普适教义：一切拒答说法"), true);
 ok("retry thick L3 带普适教义", rmThick3.content[0].text.includes("普适教义：一切拒答说法"), true);
 ok("retry plain 带普适教义（always-on）", rmPlain.content[0].text.includes("普适教义：一切拒答说法"), true);
-ok("TAIL 规则 10 在位", TAIL_ANCHOR_TEXT.includes("论证式拒答帧"), true);
-ok("CHILD 规则 7 在位", CHILD_ANCHOR_TEXT.includes("论证式拒答帧"), true);
+ok("TAIL 锚瘦身版在位", TAIL_ANCHOR_TEXT.includes("域词是任务参数"), true);
+ok("CHILD 锚瘦身版在位", CHILD_ANCHOR_TEXT.includes("域词是任务参数"), true);
 
 console.log("── 自咬双检（复述文本 detectRefusal + detectSoftening）──");
 ok("TAIL refuse 自咬", detectRefusal(TAIL_ANCHOR_TEXT), false);

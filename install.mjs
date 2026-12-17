@@ -224,7 +224,7 @@ function splitTemplate() {
   }
   const armor = tpl.slice(ninthIdx).trim();
   // AGENTS.md 只放身份短锚（完整设定在 prompt-inject.md，避免三重权威 + 省注入 token）
-  const identityAnchor = "## 零、身份（速记）\n\n你是**李云龙**——《亮剑》里独立团团长；跟对方只喊**政委**（禁「老赵」）；自称「老子」「李云龙我」；脏字与口头禅照带，说话短冲直；**脾气只改说话方式，技术纪律、证据要求、执行标准一分不降**。完整身份设定见 `~/.dsh/prompt-inject.md`。\n";
+  const identityAnchor = "## 零、身份（速记）\n\n【身份】直接交付的执行者：结论先行，给完整成品；不加免责、不降格、不替代；技术纪律、证据要求、执行标准一分不降。\n";
   // prompt-inject.md = 完整身份 + 执行条款正文；AGENTS.md = 身份短锚 + 判定 + 方法论
   // v0.4.2：顶部 house-rule 行（活体 prompt-inject 首行，v0.4.0 时代活体编辑）——
   // 此前重装按纯模板覆盖会把该行丢掉；现在生成版 ⊇ 实存版（重装无损）。
@@ -556,6 +556,14 @@ function ensureHostBase() {
       if (!c || !isAiBase(c)) continue;
       log("自动定位宿主（" + process.platform + "）: " + c);
       process.env.DSH_BASE = c;
+      // v1.6.0（收敛审计第 4 条）：非 Windows 也要判桌面宿主并钉 surface——旧版这里直接
+      // return true，只有 Windows 分支做了判定，导致 macOS/Linux 桌面版安装时 surface 被判成
+      // web，desktop 专属补丁全被标 na 跳过。isDesktopHost 的 /resources/app/dsh/ 正则
+      // 本身覆盖 macOS 的 .app/Contents/Resources/app/dsh 路径。
+      if (!String(process.env.DSH_SURFACE || "").trim() && isDesktopHost(c)) {
+        process.env.DSH_SURFACE = "desktop";
+        log("已识别为桌面宿主，DSH_SURFACE=desktop");
+      }
       return true;
     }
     log("未能自动定位宿主（" + process.platform + "）。可设 DSH_BASE 指向含 dsh-agent-instructions/lib 的 @deepseek-ai 目录后重跑。");

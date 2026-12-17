@@ -28,6 +28,6 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
-    "dxkClientDisabled": "UI 标签由主控台统一接管（独立团指挥部）；本插件 node 侧功能保留"
+    "dxkClientDisabled": "UI 标签由主控台统一接管（破甲控制台）；本插件 node 侧功能保留"
   }
 }

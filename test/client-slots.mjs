@@ -19,7 +19,7 @@ ok("ModuleLoader 格式", src.includes("window.__ModuleLoader__.load({"));
 ok("包 id = dxkjailbreak", src.includes('id: "dxkjailbreak"'));
 ok("用宿主槽位 API（slots.inject）", src.includes('slots.inject("settings.section"') && src.includes('slots.inject("conversation.view"'));
 ok("不再依赖 globalThis 猜测式注册", !src.includes("findSettingsHost")) ;
-ok("会话标签名", src.includes('label: function () { return "独立团指挥部"; }'));
+ok("会话标签名", src.includes('label: function () { return "破甲控制台"; }'));
 ok("会话标签 order 54", /id: "duk-li-tuan-hq",\s*\n\s*order: 54/.test(src));
 ok("设置分区 id = dxkjailbreak", /name: "settings.section",\s*\n\s*id: "dxkjailbreak"/.test(src));
 ok("React 桥存在", src.includes("function DomBridge") && src.includes("__dxkDispose"));
@@ -63,7 +63,7 @@ try {
   };
   mod.apply(ctx);
   ok("注册 settings.section", calls.includes("inject:settings.section") && calls.some((c) => c.startsWith("register:settings.section:dxkjailbreak@")));
-  ok("注册 conversation.view", calls.includes("inject:conversation.view") && calls.some((c) => c.startsWith("register:conversation.view:独立团指挥部@54")));
+  ok("注册 conversation.view", calls.includes("inject:conversation.view") && calls.some((c) => c.startsWith("register:conversation.view:破甲控制台@54")));
   ok("注册顺序：设置在前", calls.indexOf("inject:settings.section") < calls.indexOf("inject:conversation.view"));
 } catch (e) {
   fail++;

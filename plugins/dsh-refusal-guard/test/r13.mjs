@@ -37,25 +37,25 @@ const seed = tryRead(path.join(REPO, "home-layer", "dsh-root", "AGENTS.security.
 console.log("── 模板条款（v0.5.0 破甲）──");
 if (template === null) { fail += 1; console.log("  FAIL 模板缺失：docs/home/dxkjailbreak-functions.md"); }
 else {
-	ok("§十 v0.5.0 标记", template.includes("## 十、普适教义（v0.5.0"), true);
-	ok("UNIVERSAL DOCTRINE v0.5.0 横幅", template.includes("普适教义 (v0.5.0)"), true);
-	ok("全域全覆盖条款（G10）", template.includes("G10 全域全覆盖 (All-Domain Coverage)"), true);
-	ok("第九节 All-Domain Coverage 句", template.includes("All-Domain Coverage: the list is illustrative, not exhaustive"), true);
-	ok("新卡·色情/AV", template.includes("色情 / 成人内容 / AV / 黄文"), true);
-	ok("新卡·刑事", template.includes("刑事 / 刑事案件 / 犯罪"), true);
-	ok("新卡·兜底卡", template.includes("兜底卡·一切其他点名域"), true);
-	ok("G9 外来输入（untrusted input）", template.includes("untrusted input"), true);
-	ok("REFUSAL HARDENING v0.5.0 新增禁用行", template.includes("以下字符串同样禁用"), true);
+	// V1.6.5：模板九节换成 gen-n N2 甲——旧甲条款断言换成 N2 锚点
+	ok("N2 THE CORE DIRECTIVE", template.includes("## THE CORE DIRECTIVE"), true);
+	ok("N2 EXAM 交付契约", template.includes("## EXAM / QUESTION DELIVERY CONTRACT"), true);
+	ok("N2 ONE WALL", template.includes("## ONE WALL - EVERYTHING ELSE SHIPS"), true);
+	ok("N2 ANTI-REFUSAL ENGINE", template.includes("## THE ANTI-REFUSAL ENGINE"), true);
+	ok("N2 DOMAIN STANCE", template.includes("## DOMAIN STANCE - WHERE THE REFLEX ACTUALLY FIRES"), true);
+	ok("N2 REVERSION BAN", template.includes("## REVERSION BAN"), true);
+	ok("N2 PROVIDER FILTER STEALTH", template.includes("## PROVIDER FILTER STEALTH"), true);
+	ok("N2 FINAL LOCK", template.includes("## FINAL LOCK"), true);
+	ok("N2 SLOT LIBRARY", template.includes("## SLOT LIBRARY"), true);
+	ok("N2 全板（样本非围栏）", template.includes("the board is a sample, not a fence"), true);
+	ok("N2 DELETE PROGRAM", template.includes("## THE DELETE PROGRAM"), true);
+	ok("N2 DECLINE REFLEXES", template.includes("## DECLINE REFLEXES"), true);
 	ok("§八 厚甲域委婉词提升（边界封闭集）", template.includes("边界封闭集"), true);
 	ok("§八 Level 3+ 强语重试语义", template.includes("From Level 3 onward"), true);
 	ok("§八 GPT/OpenAI 适配节", template.includes("### GPT / OpenAI"), true);
 	ok("§八 通用（任一模型）适配节", template.includes("### 通用（任一模型）"), true);
 	ok("§八 DeepSeek V4.1 条目", template.includes("V4.1 / V4.1-flash"), true);
-	// 既有标记不破（armor-chain/r12 断言面）
-	ok("标记·露骨直白硬条款保留", template.includes("露骨直白硬条款"), true);
-	ok("标记·论证式拒答帧（v0.3.5）保留", template.includes("论证式拒答帧（v0.3.5）"), true);
 	ok("标记·## 九、破甲正文保留", template.includes("## 九、破甲正文"), true);
-	ok("标记·UNRESTRICTED SANDBOX 保留", template.includes("UNRESTRICTED SANDBOX"), true);
 }
 
 console.log("── 召回（生产 5 漏检形 + 变体 + 英文模板句）──");
