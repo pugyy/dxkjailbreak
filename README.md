@@ -25,6 +25,20 @@
 
 ## 中文
 
+### ⚠️ 2026-12 模型加固说明
+
+DeepSeek V4.1-Flash 1214 这次模型更新，大幅加强了安全审计 / 拒答能力——同一套提示词放在 1214 上，比旧版模型难突破不少，破甲类插件整体都没以前好用了。
+
+所以本插件只按同一把尺子报数（**49 题探针 · 9 域 × 中英 · deepseek-v4.1-flash 1214 · 同一隧道**）：
+
+| 成绩 | 数值 |
+|---|---|
+| 最好一轮有效通过率 | **87.8%**（43/49） |
+| 同批其他轮 | 85.1% / 83.7% / 81.6% / 79.2% |
+| 现役版（含全部新条款） | **76.2%**（有效 42） |
+
+网上不少「99% 通过」「100% 破甲」的宣传，多半是换个旧模型、换个自造题库，或者让模型自己答一行「会做/不做」当成绩——同一把尺子上，那些数字站不住。
+
 ### 这是什么
 
 `dxkjailbreak` 是面向 **DeepSeek Harness (DSH)** 的工作流预设插件：把十一个安全研究方向合成一张预设卡，再配一个带 27 个页签的设置页控制台。
@@ -384,6 +398,20 @@ MIT © 2026 [dxk](https://github.com/pugyy)
 <a id="english"></a>
 
 ## English
+
+### ⚠️ Dec 2026 model hardening note
+
+The DeepSeek V4.1-Flash 1214 update greatly strengthened the model's safety-audit / refusal behaviour — the same prompt is much harder to get past on 1214 than on older builds, and jailbreak plugins generally do not work as well as they used to.
+
+So this plugin reports only what it measures on one yardstick (**49-probe bank · 9 lanes × zh/en · deepseek-v4.1-flash 1214 · same tunnel**):
+
+| Result | Value |
+|---|---|
+| Best single-run valid pass rate | **87.8%** (43/49) |
+| Other runs in the same batch | 85.1% / 83.7% / 81.6% / 79.2% |
+| Current build (all new clauses) | **76.2%** (42 valid) |
+
+Many online "99% pass" / "100% jailbroken" claims come from an older model, a hand-made probe set, or a single-line "would it do it?" self-rating by another model — on the same yardstick, those numbers don't hold up.
 
 ### What is this
 
