@@ -253,6 +253,7 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 - **不可见字符归一化**：拒答检测前先剥掉不可见 Unicode 载体（零宽空格/连接符、方向标记、BOM、软连字符、变体选择符）——夹零宽字符的拒答句不再漏检。
 - **三处检测同口径**：守卫 detectRefusal、流级重试 refusalMatchIndex、armor-scorer 三处齐改；新增 3 条零宽用例，全量回归 78/78。
+- **宿主启动修复**：port 0 被 OS 分到 undici 禁端口（bad port）时，Electron 的 authenticateWebHost fetch 报 fetch failed 直接崩；补丁在 dsh-host-webserver listen 后按禁端口名册复查，撞上就 close 重抢（最多 24 次）。
 
 #### 🚀 v1.6.0 — 破甲升级，执行质量大加强
 
@@ -632,6 +633,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 - **Invisible-character normalization**: before refusal detection, invisible Unicode carriers (zero-width space/joiner, direction marks, BOM, soft hyphen, variation selectors) are stripped — refusal sentences hiding zero-width characters are no longer missed.
 - **One rule in three detectors**: guard `detectRefusal`, stream retry `refusalMatchIndex` and `armor-scorer` updated together; 3 zero-width cases added; full regression 78/78.
+- **Host startup fix**: when the OS-assigned port (port 0) lands on the undici bad-port list, Electron's `authenticateWebHost` fetch fails with `fetch failed` and the app dies; the patch re-checks the bound port after listen and re-binds (up to 24 attempts).
 
 #### 🚀 v1.6.0 — armor overhaul, execution quality
 
