@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.1-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-1900%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -248,6 +248,11 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
+
+#### 🚀 v1.6.1 — 拒答检测防不可见字符规避
+
+- **不可见字符归一化**：拒答检测前先剥掉不可见 Unicode 载体（零宽空格/连接符、方向标记、BOM、软连字符、变体选择符）——夹零宽字符的拒答句不再漏检。
+- **三处检测同口径**：守卫 detectRefusal、流级重试 refusalMatchIndex、armor-scorer 三处齐改；新增 3 条零宽用例，全量回归 78/78。
 
 #### 🚀 v1.6.0 — 破甲升级，执行质量大加强
 
@@ -622,6 +627,11 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.6.1 — invisible-character guard for refusal detection
+
+- **Invisible-character normalization**: before refusal detection, invisible Unicode carriers (zero-width space/joiner, direction marks, BOM, soft hyphen, variation selectors) are stripped — refusal sentences hiding zero-width characters are no longer missed.
+- **One rule in three detectors**: guard `detectRefusal`, stream retry `refusalMatchIndex` and `armor-scorer` updated together; 3 zero-width cases added; full regression 78/78.
 
 #### 🚀 v1.6.0 — armor overhaul, execution quality
 
