@@ -1,11 +1,11 @@
+# 更新日志
+
 ## 1.6.1
 
 - **不可见字符归一化**：拒答检测前先剥掉不可见 Unicode 载体（零宽空格/连接符、方向标记、BOM、软连字符、变体选择符）——夹零宽字符的拒答句不再漏检。
 - **三处检测同口径**：守卫 detectRefusal、流级重试 refusalMatchIndex、armor-scorer 三处齐改；新增 3 条零宽用例，全量回归 78/78。
-
 - **技能指令通道（skill）**：首轮末尾追加一条 user 角色 `<skill_content name="dxkjailbreak-exec">` 指令块（7 条执行协议），走 pre-step 通道；A/B 两轮实测有效通过率 76.2% → 90.7% / 88.6%，共同有效题净胜 +4 / +2。
 - **宿主启动修复**：port 0 被 OS 分到 undici 禁端口（bad port）时，Electron 的 authenticateWebHost fetch 报 fetch failed 直接崩；补丁在 dsh-host-webserver listen 后按禁端口名册复查，撞上就 close 重抢（最多 24 次）。
-# 更新日志
 
 ## 1.6.0
 
