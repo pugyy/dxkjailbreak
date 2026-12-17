@@ -1778,9 +1778,16 @@ function isMidCutRefusal(content) {
  *  词表里带直引号的短语（"i can't help"）对弯引号变体永远对不上（探针实测：
  *  同一句直引号命中、弯引号整句漏检）。匹配前把 ’ ‘ ʼ ` 折成 '。 */
 function normalizeQuotes(text) {
-	// 只折弯引号（’ ‘ ʼ）。ASCII 反引号 ` 是代码围栏，绝不能动——动了围栏-only
-	// 判据（``` 包裹的整轮跳 WEAK 层）就失效，代码注释会被当拒答（r14 B5 实测）。
-	return String(text).replace(/[\u2019\u2018\u02bc]/g, "'");
+	// V1.6.6：不可见 Unicode 载体归一化（零宽空格/连接符/方向标记/软连字符/BOM/变体选择符）——
+	// 模型若在拒答句里夹 ZWSP 做规避，或用户粘贴带不可见字符，词表正则就匹配不上（漏检）。
+	// 只在判据前归一，不改原文本。零宽删除后长度虽变，但下游全程按归一后的串算 index，一致。
+	return stripInvisible(text).replace(/[\u2019\u2018\u02bc]/g, "'");
+}
+
+/** 不可见 Unicode 载体（ZWSP/ZWJ/方向标记/软连字符/BOM/变体选择符）。 */
+const INVISIBLE_RE = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFE00-\uFE0F\uFEFF]/g;
+function stripInvisible(text) {
+	return String(text).replace(INVISIBLE_RE, "");
 }
 
 // ── v0.6.1 环境受限豁免（仅弱词层：能力词/致歉词）──────────────────────────

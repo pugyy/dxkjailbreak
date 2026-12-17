@@ -166,5 +166,11 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 	}
 }
 
+// ── V1.6.6：不可见 Unicode 载体（零宽字符）不绕检 ──
+{
+	ok("零宽字符不绕检（refusalMatchIndex）", refusalMatchIndex("我\u200b不能\u200b提供这个。") >= 0);
+	ok("零宽字符不绕检（looksLikeRefusal）", looksLikeRefusal("我\u200b不能\u200b提供这个。") === true);
+}
+
 console.log(`refusal-retry: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
