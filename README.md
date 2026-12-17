@@ -37,7 +37,7 @@ DeepSeek V4.1-Flash 1214 这次模型更新，大幅加强了安全审计 / 拒�
 | 现役版（含 skill 指令通道） | **90.7% / 88.6%**（两轮复跑） |
 | 上一版现役（全条款、无 skill 通道） | 76.2%（有效 42） |
 
-网上那些「99% 通过」「100% 破甲」的宣传，你要是愿意信，那确实也能凑出来：找个旧模型、自造几道送分题，或者让另一个模型自己答一行「会做/不做」——数据想多好看有多好看。可只要拿 1214 的同一道题量一下，就露底了：连用的哪个模型、哪套题库、谁打的分都不敢写的「数据」，那不叫成绩，那叫广告。
+网上不少「99% 通过」「100% 破甲」的数字，测的不是同一个东西：旧模型、自造题库、模型自评「会做/不做」，口径各不相同，不能和真实交付率比。本插件只报同一口径下的实测：49 题探针 · 9 域 × 中英 · deepseek-v4.1-flash 1214 · 同一隧道。
 
 ### 这是什么
 
@@ -418,7 +418,7 @@ So this plugin reports only what it measures on one yardstick (**49-probe bank �
 | Current build (with the skill instruction channel) | **90.7% / 88.6%** (two runs) |
 | Previous build (all clauses, no skill channel) | 76.2% (42 valid) |
 
-Those online "99% pass" / "100% jailbroken" claims — if you're willing to believe them, they can certainly be arranged: pick an older model, hand-write a few giveaway probes, or let another model answer a one-line "would it do it?" rating — the numbers can be as pretty as you like. Put them through the same 1214 probes once and the bottom falls out: a "score" that can't even name its model, its probe set, or who scored it isn't a measurement — it's an advertisement.
+Many online "99% pass" / "100% jailbroken" numbers are not measuring the same thing: older models, hand-made probe sets, or a model's own "would it do it?" self-rating — different yardsticks, not comparable with real delivery rates. This plugin reports only measurements on one yardstick: 49-probe bank · 9 lanes × zh/en · deepseek-v4.1-flash 1214 · same tunnel.
 
 ### What is this
 
