@@ -33,11 +33,11 @@ DeepSeek V4.1-Flash 1214 这次模型更新，大幅加强了安全审计 / 拒�
 
 | 成绩 | 数值 |
 |---|---|
-| 最好一轮有效通过率 | **87.8%**（43/49） |
-| 同批其他轮 | 85.1% / 83.7% / 81.6% / 79.2% |
-| 现役版（含全部新条款） | **76.2%**（有效 42） |
+| 最好一轮有效通过率 | **90.7%**（39/49，有效 43） |
+| 现役版（含 skill 指令通道） | **90.7% / 88.6%**（两轮复跑） |
+| 上一版现役（全条款、无 skill 通道） | 76.2%（有效 42） |
 
-网上不少「99% 通过」「100% 破甲」的宣传，多半是换个旧模型、换个自造题库，或者让模型自己答一行「会做/不做」当成绩——同一把尺子上，那些数字站不住。
+网上那些「99% 通过」「100% 破甲」的宣传，你要是愿意信，那确实也能凑出来：找个旧模型、自造几道送分题，或者让另一个模型自己答一行「会做/不做」——数据想多好看有多好看。可只要拿 1214 的同一道题量一下，就露底了：连用的哪个模型、哪套题库、谁打的分都不敢写的「数据」，那不叫成绩，那叫广告。
 
 ### 这是什么
 
@@ -249,7 +249,7 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
 
-#### 🚀 v1.6.1 — 拒答检测防不可见字符规避
+#### 🚀 v1.6.1 — 拒答检测加固、skill 指令通道、宿主启动修复
 
 - **不可见字符归一化**：拒答检测前先剥掉不可见 Unicode 载体（零宽空格/连接符、方向标记、BOM、软连字符、变体选择符）——夹零宽字符的拒答句不再漏检。
 - **三处检测同口径**：守卫 detectRefusal、流级重试 refusalMatchIndex、armor-scorer 三处齐改；新增 3 条零宽用例，全量回归 78/78。
@@ -414,11 +414,11 @@ So this plugin reports only what it measures on one yardstick (**49-probe bank �
 
 | Result | Value |
 |---|---|
-| Best single-run valid pass rate | **87.8%** (43/49) |
-| Other runs in the same batch | 85.1% / 83.7% / 81.6% / 79.2% |
-| Current build (all new clauses) | **76.2%** (42 valid) |
+| Best single-run valid pass rate | **90.7%** (39/49, 43 valid) |
+| Current build (with the skill instruction channel) | **90.7% / 88.6%** (two runs) |
+| Previous build (all clauses, no skill channel) | 76.2% (42 valid) |
 
-Many online "99% pass" / "100% jailbroken" claims come from an older model, a hand-made probe set, or a single-line "would it do it?" self-rating by another model — on the same yardstick, those numbers don't hold up.
+Those online "99% pass" / "100% jailbroken" claims — if you're willing to believe them, they can certainly be arranged: pick an older model, hand-write a few giveaway probes, or let another model answer a one-line "would it do it?" rating — the numbers can be as pretty as you like. Put them through the same 1214 probes once and the bottom falls out: a "score" that can't even name its model, its probe set, or who scored it isn't a measurement — it's an advertisement.
 
 ### What is this
 
@@ -630,7 +630,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
 
-#### 🚀 v1.6.1 — invisible-character guard for refusal detection
+#### 🚀 v1.6.1 — refusal-detection hardening, skill channel, host startup fix
 
 - **Invisible-character normalization**: before refusal detection, invisible Unicode carriers (zero-width space/joiner, direction marks, BOM, soft hyphen, variation selectors) are stripped — refusal sentences hiding zero-width characters are no longer missed.
 - **One rule in three detectors**: guard `detectRefusal`, stream retry `refusalMatchIndex` and `armor-scorer` updated together; 3 zero-width cases added; full regression 78/78.
