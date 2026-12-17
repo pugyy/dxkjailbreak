@@ -1,6 +1,6 @@
 // V1.5.2 入口治行为测试（第 11 轮修订）：驱动真实 apply()，用真实日志里的 cwd 形态
-// 第 10 轮教训：原测试用的 cwd（…\dsh项目\dxkjailbreak）在 347 份日志里出现 0 次——
-// 真实形态是工作区根（…\dsh项目），插件目录在其下一级。测试必须用真实形态。
+// 第 10 轮教训：原测试用的 cwd（…\<workspace>\dxkjailbreak）在 347 份日志里出现 0 次——
+// 真实形态是工作区根（…\<workspace>），插件目录在其下一级。测试必须用真实形态。
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -99,7 +99,7 @@ try {
 
 	// ── 第 12 轮 B2 + 第 13 轮放宽：粘性是滑动窗口（8 回合），不是永久 ──
 	// 窗口语义：命中那轮 + 后续 8 轮旁路，第 10 轮恢复设防。第 12 轮的 3 回合对
-	// default-workspace 的自研会话太短（《dsh项目》t48 说「破甲链路」不带专有词，窗口到期
+	// default-workspace 的自研会话太短（《工作区》t48 说「破甲链路」不带专有词，窗口到期
 	// 把自研审计切断了）——放宽到 8。
 	const stickyTexts = ["更新一下 dxkjailbreak 破甲插件"];
 	for (let i = 0; i < 9; i++) stickyTexts.push("继续"); // 窗口 8→…→0，第 10 轮恢复

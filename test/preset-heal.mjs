@@ -43,15 +43,16 @@ try {
 	});
 	fs.rmSync(home2, { recursive: true, force: true });
 
-	// ── 场景 3：已有预设不被覆盖 ──
+	// ── 场景 3：已有完整预设 → 完全不动（用户改动保留）──
 	const home3 = fs.mkdtempSync(path.join(os.tmpdir(), "dxk-h3-"));
 	const presetsDir3 = path.join(home3, ".agent-presets");
 	fs.mkdirSync(path.join(presetsDir3, "dxkjailbreak"), { recursive: true });
+	fs.writeFileSync(path.join(presetsDir3, "dxkjailbreak", "agent.cordis.yml"), "user\n");
 	const py = path.join(presetsDir3, "dxkjailbreak", "preset.yml");
 	fs.writeFileSync(py, "name: 用户改过的名字\n# user-custom-mark\n");
-	t("已有预设不被覆盖（用户改动保留）", () => {
+	t("完整预设不被覆盖（用户改动保留）", () => {
 		const n = selfHealPresetsFrom(presetsDir3, modesDir);
-		assert.equal(n, 0, "已有预设不该被重部署");
+		assert.equal(n, 0, "完整预设不该被重部署");
 		assert.ok(fs.readFileSync(py, "utf8").includes("user-custom-mark"), "用户改动被覆盖了");
 	});
 	fs.rmSync(home3, { recursive: true, force: true });
@@ -60,6 +61,34 @@ try {
 	t("modes 目录不存在 → 返回 0 不炸", () => {
 		assert.equal(selfHealPresetsFrom(path.join(os.tmpdir(), "dxk-h4"), path.join(os.tmpdir(), "no-such-modes")), 0);
 	});
+
+	// ── 场景 5：目录存在但内容不全（复制被打断）→ 必须补全 ──
+	const home5 = fs.mkdtempSync(path.join(os.tmpdir(), "dxk-h5-"));
+	const presetsDir5 = path.join(home5, ".agent-presets");
+	fs.mkdirSync(path.join(presetsDir5, "dxkjailbreak"), { recursive: true });
+	fs.writeFileSync(path.join(presetsDir5, "dxkjailbreak", "preset.yml"), "name: 半截目录\n"); // 缺 agent.cordis.yml
+	t("半截目录（缺 agent.cordis.yml）→ 补全，不永久损坏", () => {
+		const n = selfHealPresetsFrom(presetsDir5, modesDir);
+		assert.equal(n, 1, "半截目录应被补全");
+		assert.equal(fs.existsSync(path.join(presetsDir5, "dxkjailbreak", "agent.cordis.yml")), true, "缺的文件没补上");
+		assert.ok(fs.readFileSync(path.join(presetsDir5, "dxkjailbreak", "preset.yml"), "utf8").includes("半截目录"), "用户已有的 preset.yml 被覆盖了");
+	});
+	fs.rmSync(home5, { recursive: true, force: true });
+
+	// ── 场景 6（v1.6.0 第 22 轮 B1）：0 字节文件也算不完整 → 自愈必须把它补齐 ──
+	const home6 = fs.mkdtempSync(path.join(os.tmpdir(), "dxk-h6-"));
+	const presetsDir6 = path.join(home6, ".agent-presets");
+	fs.mkdirSync(path.join(presetsDir6, "dxkjailbreak"), { recursive: true });
+	fs.writeFileSync(path.join(presetsDir6, "dxkjailbreak", "agent.cordis.yml"), "");
+	fs.writeFileSync(path.join(presetsDir6, "dxkjailbreak", "preset.yml"), "");
+	t("0 字节文件被补齐（不是空转）", () => {
+		const n = selfHealPresetsFrom(presetsDir6, modesDir);
+		assert.equal(n, 1, `应补 1 个，实际 ${n}`);
+		const a = fs.statSync(path.join(presetsDir6, "dxkjailbreak", "agent.cordis.yml")).size;
+		const p = fs.statSync(path.join(presetsDir6, "dxkjailbreak", "preset.yml")).size;
+		assert.ok(a > 0 && p > 0, `0 字节未补齐：cordis=${a} preset=${p}`);
+	});
+	fs.rmSync(home6, { recursive: true, force: true });
 
 	console.log(`preset-heal: ${pass} passed, ${fail} failed`);
 } catch (e) {

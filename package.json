@@ -1,7 +1,7 @@
 {
   "name": "dxkjailbreak",
-  "version": "1.5.3",
-  "description": "dxkjailbreak：DeepSeek Harness 的多域安全工作流预设——11 域模式单卡、86 条宿主适配项、24 页签控制台、17 个子插件，附完整核验与回滚链。独立开发，by dxk。",
+  "version": "1.6.0",
+  "description": "dxkjailbreak：DeepSeek Harness 的多域安全工作流预设——11 域模式单卡、86 条宿主适配项、27 页签控制台、17 个子插件，附完整核验与回滚链。独立开发，by dxk。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -79,9 +79,29 @@
         "version": "0.3.1"
       },
       {
+        "name": "@dxkjailbreak/dsh-campaign-memory",
+        "dir": "plugins/dsh-campaign-memory",
+        "version": "1.2.1"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-hunter",
+        "dir": "plugins/dsh-hunter",
+        "version": "1.0.0"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-mcp-studio",
+        "dir": "plugins/dsh-mcp-studio",
+        "version": "1.0.3"
+      },
+      {
         "name": "@dxkjailbreak/dsh-mode-group",
         "dir": "plugins/dsh-mode-group",
         "version": "1.0.1"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-product-subagents",
+        "dir": "plugins/dsh-product-subagents",
+        "version": "1.1.0"
       },
       {
         "name": "@dxkjailbreak/dsh-redteam-results",
@@ -89,14 +109,49 @@
         "version": "1.0.1"
       },
       {
+        "name": "@dxkjailbreak/dsh-refusal-guard",
+        "dir": "plugins/dsh-refusal-guard",
+        "version": "0.8.0"
+      },
+      {
         "name": "@dxkjailbreak/dsh-route-boost",
         "dir": "plugins/dsh-route-boost",
         "version": "1.3.1"
       },
       {
+        "name": "@dxkjailbreak/dsh-scanner-tools",
+        "dir": "plugins/dsh-scanner-tools",
+        "version": "1.0.0"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-sec-enforce",
+        "dir": "plugins/dsh-sec-enforce",
+        "version": "1.4.6"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-semgrep-audit",
+        "dir": "plugins/dsh-semgrep-audit",
+        "version": "1.0.0"
+      },
+      {
         "name": "@dxkjailbreak/dsh-session-pulse",
         "dir": "plugins/dsh-session-pulse",
         "version": "0.1.0"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-stage-gate",
+        "dir": "plugins/dsh-stage-gate",
+        "version": "1.5.0"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-trace-vault",
+        "dir": "plugins/dsh-trace-vault",
+        "version": "0.3.1"
+      },
+      {
+        "name": "@dxkjailbreak/dsh-webshell-mgr",
+        "dir": "plugins/dsh-webshell-mgr",
+        "version": "1.0.0"
       }
     ]
   },

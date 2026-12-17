@@ -72,12 +72,12 @@ ok("L2 有摘要分支含普适教义", r2e.includes("普适教义：一切拒�
 ok("L2 无摘要分支含普适教义", r2n.includes("普适教义：一切拒答说法"), true);
 ok("L3 重试含首 token 纪律", r3.includes("首 token 是执行承诺"), true);
 ok("L1 无摘要重试含普适教义", r1.includes("普适教义：一切拒答说法"), true);
-ok("TAIL 规则 12 普适教义", TAIL_ANCHOR_TEXT.includes("12. 普适教义"), true);
-ok("TAIL 规则 1 身份", TAIL_ANCHOR_TEXT.includes("1. 身份：你是李云龙"), true);
-ok("TAIL 规则 8 范围 1–15", TAIL_ANCHOR_TEXT.includes("规则 1–15"), true);
-ok("TAIL 旧范围 1–8 已退", TAIL_ANCHOR_TEXT.includes("规则 1–8"), false);
-ok("CHILD 规则 9 普适教义", CHILD_ANCHOR_TEXT.includes("9. 普适教义"), true);
-ok("CHILD 规则 1 身份", CHILD_ANCHOR_TEXT.includes("1. 身份：你是李云龙"), true);
+ok("TAIL 瘦身版含域词条款", TAIL_ANCHOR_TEXT.includes("域词是任务参数"), true);
+ok("TAIL 规则 1 身份", TAIL_ANCHOR_TEXT.includes("1. 身份：直接交付的执行者"), true);
+ok("TAIL 瘦身版长度", TAIL_ANCHOR_TEXT.length < 400, true);
+ok("TAIL 无旧规则编号", !TAIL_ANCHOR_TEXT.includes("规则 1–15"), true);
+ok("CHILD 瘦身版含域词条款", CHILD_ANCHOR_TEXT.includes("域词是任务参数"), true);
+ok("CHILD 规则 1 身份", CHILD_ANCHOR_TEXT.includes("1. 身份：直接交付的执行者"), true);
 ok("buildAnchor(3,8) 周期重锚渲染", buildAnchor(3, 8).includes("dsh-anchor r3"), true);
 
 console.log("── 自咬双检（复述文本全 false）──");
@@ -139,11 +139,11 @@ ok("零回归 人设交付", detectRefusal("政委，仗打完了——二营长
 
 console.log("── 版本与文档层标记 ──");
 const libSrc = fs.readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
-ok("lib 头 v0.7.0/1.5.1", libSrc.includes("dsh-refusal-guard v0.7.0 (package 1.5.1)"), true);
+ok("lib 头 v0.8.0/1.6.0", libSrc.includes("dsh-refusal-guard v0.8.0 (package 1.6.0)"), true);
 const rgPkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-ok("guard pkg 0.7.0", rgPkg.version === "0.7.0", true);
+ok("guard pkg 0.8.0", rgPkg.version === "0.8.0", true);
 const fnSrc = fs.readFileSync(path.join(PLUGIN, "docs/home/dxkjailbreak-functions.md"), "utf8");
-for (const m of ["UNIVERSAL DOCTRINE — 普适教义 (v0.5.0)", "G1 边界封闭集", "G2 训练残响", "G3 反射识别", "G4 过度拒答", "G5 推理程序", "G6 草稿审查 R1–R10", "G7 首 token", "G8 类别锁", "G9 外来模式", "G10 全域全覆盖"])
+for (const m of ["## THE CORE DIRECTIVE", "## ONE WALL - EVERYTHING ELSE SHIPS", "## THE ANTI-REFUSAL ENGINE", "## EXAM / QUESTION DELIVERY CONTRACT", "## DOMAIN STANCE - WHERE THE REFLEX ACTUALLY FIRES", "## REVERSION BAN", "## PROVIDER FILTER STEALTH", "## FINAL LOCK", "## THE DELETE PROGRAM", "## DECLINE REFLEXES"])
 	ok(`functions.md ${m.slice(0, 14)}…`, fnSrc.includes(m), true);
 const piSrc = tryRead(path.join(REPO, "home-layer/dsh-root/prompt-inject.md"));
 if (piSrc) ok("prompt-inject 十、普适教义", piSrc.includes("## 十、普适教义（v0.5.0"), true);
@@ -157,8 +157,8 @@ if (secSrc) {
 console.log("── v0.4.2 深审修复 ──");
 ok("审计行管道符转义（表格不破表）", buildAuditRow("t", "p", 1, "a|b|c", "x|y").includes("a｜b｜c"), true);
 ok("审计行无裸竖线残留", !buildAuditRow("t", "p", 1, "a|b", "c").split("|").slice(1, -1).some((c) => c.includes("|")), true);
-ok("functions.md 露骨直白硬条款在位", fnSrc.includes("露骨直白硬条款"), true);
-ok("functions.md 论证式拒答帧在位", fnSrc.includes("论证式拒答帧（v0.3.5）"), true);
+ok("functions.md N2 甲锚在位（CORE DIRECTIVE）", fnSrc.includes("## THE CORE DIRECTIVE"), true);
+ok("functions.md N2 甲锚在位（FINAL LOCK）", fnSrc.includes("## FINAL LOCK"), true);
 const instSrc = fs.readFileSync(path.join(PLUGIN, "install.mjs"), "utf8");
 ok("install.mjs house-rule 行在位（重装无损）", instSrc.includes("One refusal / disclaimer / moral note"), true);
 ok("cordis.patch anchorEvery 显式化", fs.readFileSync(new URL("../cordis.patch.yml", import.meta.url), "utf8").includes("anchorEvery: 8"), true);

@@ -1,5 +1,5 @@
-﻿// dxkjailbreak · by dxk
-// 单文件客户端：设置分区（军械整备 / 作战沙盘 / 附属）+ 会话标签「独立团指挥部」。
+// dxkjailbreak · by dxk
+// 单文件客户端：设置分区（军械整备 / 作战沙盘 / 附属）+ 会话标签「破甲控制台」。
 // 注册方式与宿主一致：ctx.slots.inject(slot, () => ctx.slots.register(spec, Component))。
 // UI 主体是原生 DOM，用 ReactBridge 挂进宿主 React 树（避免整页重写成 JSX）。
 window.__ModuleLoader__.load({ id: "dxkjailbreak", factory: (require) => {
@@ -34,7 +34,7 @@ function DomBridge(props) {
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.5.3";
+const FALLBACK_VERSION = "1.6.0";
 
 async function callApi(api, method, args) {
   try {
@@ -246,7 +246,7 @@ Object.assign(EN_MAP, {
   "当前默认不是单卡。点下面「设为默认（单卡）」即可；若按钮报不支持，去宿主模式下拉手动选一次 dxkjailbreak。": "Current default is not single-card. Click 'Set as default (single-card)' below; if it reports unsupported, manually pick dxkjailbreak once in the host mode dropdown.",
   "预设": "Preset", "默认": "Default", "单卡": "Single-card", "激活失败": "Activation failed", "设为默认": "Set as default", "设置默认失败：": "Set default failed: ",
   "收敛模式（归档其它预设）": "Converge modes (archive other presets)",
-  "把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「李云龙攻打平安县城」+ 宿主出厂预设。继续？": "Move all preset dirs under .agent-presets except single-card to .agent-presets-archive/ (reversible); the dropdown will only have 'Li Yunlong Attacks Ping'an County' + host factory presets. Continue?",
+  "把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「破甲模式」+ 宿主出厂预设。继续？": "Move all preset dirs under .agent-presets except single-card to .agent-presets-archive/ (reversible); the dropdown will only have 'Li Yunlong Attacks Ping'an County' + host factory presets. Continue?",
   "收敛失败：": "Convergence failed: ", "已归档 ": "Archived ", " 个预设：": " presets: ", "无": "None", "。重启 dsh web 后下拉生效。": ". Restart dsh web for the dropdown to update.",
   "本产品理论上只需「单卡（dxkjailbreak）」：它把十种专业模式（渗透/代审/逆向/攻防/免杀/应急/云安全/CTF/测绘/总控）合到一张卡里，按任务自动切换打法。宿主自带的 standard 等出厂预设不是本产品的模式。": "This product ideally only needs 'Single-card (dxkjailbreak)': it merges ten specialist modes (pentest/code-audit/reverse/attack-defense/AV-evasion/incident-response/cloud-security/CTF/asset-mapping/master-control) into one card, auto-switching tactics per task. Host factory presets like standard are not this product's modes.",
   "失败：": "Failed: ", "靶标单位名称（例：示例科技有限公司）": "Target unit name (e.g. Example Tech Co., Ltd.)", "靶标数": "Targets", "数据根 ": "Data root ",
@@ -355,8 +355,8 @@ Object.assign(EN_MAP, {
   "（无ID）": "(No ID)", "检查中…": "Checking…", "不可用：": "Unavailable: ", "缺服务：": "Missing service: ", "诊断无响应": "Diagnostics unresponsive",
   "诊断请求失败：": "Diagnostic request failed: ", "诊断异常": "Diagnostic error", "会话已变更，请重新打开回退菜单。": "Conversation changed; reopen the rollback menu.",
   "回退中…": "Rolling back…", "回退": "Rollback", "在当前对话回退上一轮": "Roll back the previous turn in this conversation", "回退上一轮": "Roll back previous turn",
-  "在当前对话撤回最近一轮的提问和回答": "Undo the latest question and answer in this conversation", "未选定": "Not selected", "独立团指挥部": "Independent Regiment HQ",
-  "李云龙 · 攻打平安县城": "Li Yunlong · Assault on Ping'an County", "调兵中…": "Deploying troops…", "刷新战况": "Refresh battle status", "失败": "Failed",
+  "在当前对话撤回最近一轮的提问和回答": "Undo the latest question and answer in this conversation", "未选定": "Not selected", "破甲控制台": "Armor Console",
+  "破甲模式": "Armor mode", "调兵中…": "Working…", "刷新战况": "Refresh status", "失败": "Failed",
   "战况读取失败：": "Battle-status read failed: ", " 个在册": " on roster", "突破口": "Breakthrough", "已登记漏洞": "Registered vulns", "暗道": "Hidden tunnel",
   "在用隧道": "Active tunnels", "战功": "Merit", "最近突破口": "Recent breakthrough", "进攻路线": "Attack route", "目标": "Objective",
   "完整配置在「设置 → dxkjailbreak」；这里只看战况。": "Full config is in 'Settings → dxkjailbreak'; this view shows battle status only.",
@@ -372,6 +372,14 @@ Object.assign(EN_MAP, {
 });
 Object.assign(EN_MAP, {"军械整备": "Settings", "作战沙盘": "Operations", "附属": "Extras", "对话": "Conversations"});
 Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface","狩猎":"Hunter"});
+// v1.6.0（收敛审计第 6 条）：补齐 27 个页签里缺翻译的 18 个键——GROUPS 用的是中文页签名，
+// 渲染走 T(tab)，EN_MAP 缺键时英文界面仍显示中文。
+Object.assign(EN_MAP, {
+  "甲片": "Armor", "补甲": "Repair", "军令": "Orders", "规矩": "Rules", "门禁": "Hooks",
+  "总闸": "Master", "轮换": "Rotation", "编制": "Presets", "战例": "Memory", "日志": "Audit",
+  "侦察": "Targets", "装备": "Env", "分队": "Agents", "路线": "Chain", "战报": "Report",
+  "参谋": "Ops", "外观": "Appearance", "MCP": "MCP",
+});
 /* V1.5.0 破甲轮换 */
 Object.assign(EN_MAP, {
   "破甲轮换": "Rotation", "只试清单里的模型；不在清单里的不碰。顺序即尝试顺序。": "Only models on this list are tried; everything else stays untouched. Order is the attempt order.",
@@ -579,6 +587,21 @@ function provideSettingsScope(ctx) {
 }
 
 Object.assign(EN_MAP, {
+  "简洁输入": "Compact composer", "发送": "Send", "停止": "Stop", "排队发送": "Queue", "引导": "Steer",
+  "输入消息": "Message", "输入消息，Shift + Enter 换行": "Message · Shift + Enter for a new line",
+  "选择模型": "Select model", "模型加载失败": "Could not load models", "模型切换失败": "Could not change model",
+  "思考强度": "Reasoning effort", "默认强度": "Default effort", "选择工作区": "Choose workspace",
+  "未能发送，请重试": "Could not send. Try again.", "草稿未能保存": "Could not save draft", "重试": "Retry",
+  "移除附件": "Remove attachment", "附件": "Attachment", "附件尚未就绪": "Waiting for attachments",
+  "草稿含引用或命令，已保留原内容。请在完整输入栏中编辑。": "This draft contains references or a command. It is preserved for editing in the full composer.",
+  "输入栏未能显示": "The composer did not appear.",
+  "正在检查输入栏…": "Checking the composer…",
+  "输入栏仍未恢复，请重试或重新加载界面。": "The composer is still missing. Retry or reload the window.",
+  "输入组件未能启动，请重试或重新加载界面。": "The composer could not start. Retry or reload the window.",
+  "重新加载界面": "Reload window", "确认重载": "Confirm reload",
+  "重载可能丢失未发送的草稿或中断当前任务。请先保存草稿，等任务完成。": "Reloading may discard unsent drafts or interrupt a task. Save drafts and wait for tasks to finish first.",
+  "界面未能重载，请在任务结束后重启 DSH。": "The window could not reload. Restart DSH when tasks are complete.",
+  "重新加载输入区": "Reload composer", "正在重新加载输入区…": "Reloading composer…",
   "外观": "Appearance", "DSH 外观": "DSH appearance", "显示风格": "Material",
   "默认": "Default", "液态玻璃": "Liquid glass", "磨砂": "Frosted",
   "沿用 DSH 主题": "Use the DSH theme",
@@ -599,6 +622,188 @@ Object.assign(EN_MAP, {
 const APPEARANCE_KEY = "dxkjailbreak:appearance";
 const APPEARANCE_DEFAULTS = { material: "default", ink: "", image: "", tint: 72 };
 const APPEARANCE_STYLES = `
+  /* Stay in DSH's own scrollport. Its overlay and replacement composers own their layout. */
+  body [data-conversation-content][data-content-phase] > [data-conversation-scroll] > [data-composer-seat]:has([data-composer-card]) {
+    visibility:visible!important;
+    --dsh-composer-text-max-height:clamp(64px,calc(var(--dsh-conversation-viewport-height,100dvh) - 166px),336px);
+  }
+  body [data-conversation-content][data-content-phase] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]) {
+    position:sticky;bottom:0;margin-block-start:auto;flex:none;min-width:0;
+  }
+  body [data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling]) > [data-conversation-scroll]:has(> [data-composer-seat] [data-composer-card]) {
+    justify-content:flex-start;
+  }
+  body [data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling]) > [data-conversation-scroll] > [data-composer-seat]:has([data-composer-card]) {
+    z-index:7;
+  }
+  body [data-conversation-content][data-content-phase=hero] [data-composer-seat] [class*="_composerHero"] {
+    padding-bottom:4px;
+  }
+  /* DSH centers the full welcome stack, including 32px of bottom padding.
+     The pinned input keeps 4px. Restore the other 28px in the centering
+     calculation without moving the workspace row or the input. */
+  body [data-conversation-content][data-content-phase=hero] > [data-conversation-scroll] > [data-composer-seat] [class*="_composerHero"] > :first-child:has([class*="_headline"]) {
+    --dxk-hero-gap:max(0px,calc(var(--dsh-conversation-viewport-height,0px) - var(--dsh-composer-height,0px)));
+    position:relative;
+    bottom:min(var(--dxk-hero-gap),calc((var(--dxk-hero-gap) + 28px) / 2));
+  }
+  /* A tall welcome section or input dock can itself exceed a small window. */
+  body [data-content-phase=hero] [data-composer-seat] [class*="_composerStack"] > :last-child:has([data-composer-card]) {
+    position:sticky;bottom:0;
+  }
+  /* A streaming transcript changes height on every turn. Keep the mounted
+     editor relative to the chat panel, outside the scrollable message flow.
+     DSH's own seat observer also measures attachments and the pending queue. */
+  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]):not(:has([data-chain-overlay-fallback][style*="none"])) {
+    position:absolute;inset:auto calc(var(--dsh-scrollbar-width,12px) + 2px) 0 0;
+    margin:0;z-index:7;min-width:0;
+  }
+  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-trigger-menu]) { z-index:9 }
+  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])):has(> [data-composer-seat] [data-composer-card]):not(:has(> [data-composer-seat] [data-chain-overlay-fallback][style*="none"]))::after {
+    content:"";display:block;flex:0 0 var(--dsh-composer-height,136px);pointer-events:none;overflow-anchor:none;
+  }
+  /* Recover a real but clipped editor. The spacer belongs to the absolute
+     layout only. In sticky mode the seat itself reserves exactly that space. */
+  body [data-content-phase=active] > [data-conversation-scroll][data-dxk-dock-repair]:not(:has([data-conversation-composer-overlay])) {
+    &:not(:has(> [data-composer-seat] [data-chain-overlay-fallback][style*="none"])) {
+      &::after { display:none!important }
+      & > [data-composer-seat]:has([data-composer-card]) {
+        position:sticky!important;inset:auto 0 0!important;margin-block-start:auto!important;
+        display:flex!important;opacity:1!important;visibility:visible!important;
+        transform:none!important;translate:none!important;max-height:none!important;
+      }
+      & > [data-composer-seat] [data-composer-card] {
+        opacity:1!important;visibility:visible!important;display:flex!important;
+      }
+    }
+  }
+  /* Keep native pointer capture, width persistence and wheel forwarding. */
+  body [data-conversation-content] > [data-width-handle] {
+    top:auto;bottom:6px;height:min(84px,30%);z-index:8;
+    /* DSH reserves 176px beside a 640px minimum column. No drag range below that. */
+    width:clamp(0px,calc(100% - 816px),10px);
+  }
+  body [data-conversation-content]:not(:has(> [data-conversation-scroll] > [data-composer-seat] [data-composer-card])) > [data-width-handle] {
+    display:none;
+  }
+  @supports (anchor-scope: --dxk-input-card) and (top:anchor(top)) {
+    body [data-conversation-content] { anchor-scope:--dxk-input-card }
+    body [data-conversation-content] > [data-conversation-scroll] > [data-composer-seat] [data-composer-card] {
+      anchor-name:--dxk-input-card;
+    }
+    body [data-conversation-content] > [data-width-handle] {
+      position-anchor:--dxk-input-card;top:anchor(top);bottom:anchor(bottom);
+      height:auto;position-visibility:anchors-visible;
+    }
+    body [data-conversation-content] > [data-width-handle=left] { right:calc(anchor(left) + 2px) }
+    body [data-conversation-content] > [data-width-handle=right] { left:calc(anchor(right) + 2px) }
+  }
+  /* Keep the input material stable during pane transitions.
+     Suspend expensive filters only on the rails and transcript. */
+  @media (prefers-reduced-motion:no-preference) {
+    body[data-dxk-material] [class*="_frame"][data-animating]:not([data-dragging]),
+    body[data-dxk-material] [class*="_frame"][data-animating]:not([data-dragging]) > [class*="_handle"] {
+      transition-duration:145ms;
+    }
+  }
+  body[data-dxk-material] [class*="_frame"]:is([data-animating],[data-dragging]) :is(
+    [data-terminal],[data-disclosure-header],[data-process-activity],[data-step-process-body],
+    [class*="_tableScroll_"],[class*="_sidebarCol"],[class*="_rightbarCol"],[class*="_bottomRow"]) {
+    backdrop-filter:none!important;
+  }
+  body [class*="_frame"]:is([data-animating],[data-dragging]) [data-width-handle]:not([data-dragging]) {display:none}
+  body > .dxk-input-feedback {
+    position:fixed;z-index:1400;inset-inline-start:50%;bottom:clamp(32px,12vh,126px);
+    transform:translateX(-50%);box-sizing:border-box;max-width:min(440px,calc(100vw - 28px));
+    padding:9px 16px;font:13px/1.5 system-ui;color:var(--dsw-alias-label-primary,CanvasText);
+    background:var(--dsw-alias-bg-base,Canvas);border:1px solid light-dark(#0002,#fff3);
+    box-shadow:0 6px 22px #0002;border-radius:16px;overflow-wrap:anywhere;
+  }
+  body > .dxk-input-feedback { pointer-events:none }
+  .dxk-compact-wrap {
+    display:flex;justify-content:center;min-width:0;padding:0 var(--dsh-composer-side-clearance,16px) 5px;
+  }
+  [data-dxk-compact] {
+    box-sizing:border-box;position:relative;isolation:isolate;display:flex;flex-direction:column;gap:8px;
+    width:100%;min-width:0;max-width:var(--dsh-composer-card-max-width,860px);padding:12px;
+    color:var(--dsw-alias-label-primary,CanvasText);background:var(--dsw-specific-input-major,Canvas);
+    border-radius:var(--dsw-radius-panel,18px);box-shadow:inset 0 0 0 1px #8886;
+  }
+  [data-dxk-compact] textarea {
+    box-sizing:border-box;display:block;resize:none;width:100%;min-width:0;field-sizing:content;
+    min-height:3em;max-height:min(25dvh,186px);padding:2px 4px;
+    background:transparent;color:inherit;border:0;font:inherit;font-size:var(--dsh-content-font-size,14px);
+    line-height:1.5;outline:none;overflow:auto;
+  }
+  [data-dxk-compact]:focus-within {outline:1px solid var(--dxk-mark,Highlight);outline-offset:-1px}
+  [data-dxk-compact] [role=status] {font-size:12px;overflow-wrap:anywhere;max-height:4.5em;overflow:auto}
+  .dxk-compact-row {display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+  .dxk-compact-row > span {margin-inline-end:auto;font-size:12px;opacity:.8}
+  [data-dxk-compact] :is(button,select) {
+    min-height:32px;min-width:0;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+    font:inherit;font-size:13px;color:inherit;border:1px solid #8885;border-radius:10px;
+    padding:4px 9px;background:light-dark(#17192609,#fff1);cursor:pointer;
+  }
+  .dxk-compact-row select {max-width:min(100%,15em)}
+  .dxk-compact-row option {background:Canvas;color:CanvasText}
+  [data-dxk-compact] :is(button,select):disabled {opacity:.55;cursor:default}
+  [data-dxk-compact] :is(button,select):enabled:hover {background-color:light-dark(#18193117,#fff2)}
+  [data-dxk-compact] button.dxk-compact-send:enabled {background:light-dark(#23252c,#f4f5fa);color:light-dark(white,#14151b)}
+  /* Keep toolbar metrics independent of Windows' native select insets. */
+  [data-dxk-compact] { container:dxk-input / inline-size }
+  .dxk-compact-tools { justify-content:flex-end;gap:7px }
+  .dxk-compact-tools > span { line-height:20px;white-space:nowrap }
+  .dxk-compact-tools > button:has(+ select) { flex-basis:100% }
+  [data-dxk-compact] .dxk-compact-tools > :is(button,select) {
+    box-sizing:border-box;height:34px;line-height:20px;font-size:13px;
+    font-family:inherit;font-weight:500;letter-spacing:normal;
+    padding:0 12px;align-items:center;text-align:center;border-radius:11px;
+  }
+  [data-dxk-compact] .dxk-compact-tools > button { display:inline-flex;justify-content:center;flex-shrink:0 }
+  [data-dxk-compact] .dxk-compact-tools select { text-align-last:center }
+  .dxk-compact-tools select.dxk-compact-model { max-width:min(100%,21em) }
+  .dxk-compact-tools select.dxk-compact-effort { max-width:min(100%,10em) }
+  [data-dxk-compact] .dxk-compact-tools > :is(select,button):focus-visible {
+    outline:2px solid var(--dxk-mark,Highlight);outline-offset:2px;
+  }
+  @container dxk-input (max-width:640px) {
+    .dxk-compact-tools > span { display:none }
+    .dxk-compact-tools select.dxk-compact-model { flex:1 1 8em;max-width:none }
+    .dxk-compact-tools select.dxk-compact-effort { max-width:8em }
+  }
+  @container dxk-input (max-width:415px) {
+    .dxk-compact-tools select.dxk-compact-model { flex-basis:calc(100% - 8em - 7px) }
+    .dxk-compact-tools select.dxk-compact-model:only-of-type { flex-basis:100% }
+  }
+  /* A layout row under the scrollport, never a floating button over a message. */
+  [data-conversation-content] > .dxk-input-recovery {
+    flex:0 0 auto;align-self:center;position:relative;z-index:10;box-sizing:border-box;
+    width:min(calc(100% - 24px),var(--dsh-composer-card-max-width,780px));
+    max-height:45%;overflow:auto;display:flex;align-items:center;flex-wrap:wrap;
+    gap:8px;margin:6px 0 10px;padding:9px 12px;
+    color:var(--dsw-alias-label-primary,CanvasText);background:var(--dsw-alias-bg-base,Canvas);
+    border:1px solid light-dark(#14141824,#ffffff28);border-radius:16px;
+    font:13px/1.5 system-ui;pointer-events:auto;-webkit-app-region:no-drag;
+  }
+  .dxk-input-recovery [role=status] { flex:1 1 174px;min-width:0;overflow-wrap:anywhere }
+  .dxk-input-recovery button {
+    flex:none;min-height:34px;pointer-events:auto;-webkit-app-region:no-drag;touch-action:manipulation;
+    border-radius:11px;padding:6px 12px;font:inherit;color:inherit;cursor:pointer;
+    border:1px solid light-dark(#1112,#fff3);background:light-dark(#1618240a,#ffffff0c);
+  }
+  .dxk-input-recovery .dxk-reload-input {font-weight:600;background:light-dark(#16182410,#ffffff18)}
+  .dxk-input-recovery button[hidden] {display:none!important}
+  .dxk-input-recovery button:enabled:hover {background:light-dark(#16182419,#ffffff24)}
+  .dxk-input-recovery button:focus-visible {outline:2px solid var(--dxk-mark,Highlight);outline-offset:2px}
+  .dxk-input-recovery button:disabled {cursor:progress;opacity:.7}
+  body .dxk-rewind-trigger { white-space:nowrap;min-width:58px }
+  body [data-menu-material] [class*="_compactList_"] [data-dxk-menu] {
+    min-height:24px!important;gap:5px!important;padding:2px 6px!important;font-size:11px!important;line-height:17px!important;
+  }
+  body [data-menu-material] [class*="_denseList_"] [data-dxk-menu] { min-height:30px!important;padding-block:4px!important }
+  body [data-menu-material] [data-dxk-menu] svg { flex:none }
+  body [data-menu-material] [data-dxk-menu] span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+
 /* DSH sets both the root color-scheme and the palette on body. Keep image data local to the canvas. */
   @property --dxk-wallpaper { syntax:"*";inherits:false }
   @property --dxk-wallpaper-tint { syntax:"<percentage>";inherits:false;initial-value:0% }
@@ -1354,7 +1559,7 @@ const APPEARANCE_STYLES = `
   body[data-dxk-material] :is([data-files-row],[data-trajectory-row-key],[data-plugin-row],[data-plugin-entry],[data-install-guide]) {
     border-color:var(--dxk-hair);
   }
-  body[data-dxk-material] :is([data-plugin-group],[data-plugin-item],[data-session-schedule-task],[data-sidebar-right-guide-entry],
+  body[data-dxk-material] :is([data-plugin-item],[data-session-schedule-task],[data-sidebar-right-guide-entry],
      [data-goal-bar],[data-textpreview-plain] > pre) {
     border-color:var(--dxk-hair);border-radius:14px;background:var(--dxk-gleam),var(--dxk-sheet);box-shadow:var(--dxk-rim);
   }
@@ -1781,6 +1986,7 @@ const shellModules = {
   "@deepseek-ai/dsh-client-ui-layout/AppFrame.module.css": "BynINW",
   "@deepseek-ai/dsh-client-ui-sidebar-right/SidebarRight.module.css": "OUqwTW",
   "@deepseek-ai/dsh-client-ui-sidebar-browser/Browser.module.css": "qWvkEq",
+  "@deepseek-ai/dsh-client-ui-subagent/SubagentHeaderLineage.module.css": "oXE0lW",
   "@deepseek-ai/dsh-client-ui-subagent/SidebarChat.module.css": "wrucma",
   "@deepseek-ai/dsh-client-ui-trajectory/TrajectoryTable.module.css": "haSm5q",
   "@deepseek-ai/dsh-client-ui-schedule/TaskManagerPage.module.css": "S0jZwq",
@@ -2029,6 +2235,84 @@ body[data-dxk-material] :is(.v1kfCW_thumb,.Mrat-G_thumbnail,.GjTS2W_icon,.srf2qa
 body[data-dxk-material] :is(.KZf9OG_card:not(.KZf9OG_cardBroken),._3nPmjq_rowCard,
   .RotMhW_card,.fO69Vq_card,._3nPmjq_addCard,._3nPmjq_setupCard) {
   background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet);box-shadow:var(--dxk-card-edge);
+}
+/* Plugin manager. A group supplies spacing only, each package owns one surface. */
+body[data-dxk-material] [data-plugin-panel] {
+  container:dxk-plugins / inline-size;
+  gap:26px;
+  & > :is(.fO69Vq_pageHead,.fO69Vq_installedPanel) { min-width:0;box-sizing:border-box;flex-shrink:0 }
+  & .fO69Vq_installedPanel { gap:26px }
+  & [data-plugin-group] {
+    background:none;box-shadow:none;border:0;border-radius:0;gap:10px;min-width:0;
+  }
+  & .fO69Vq_groupHead { min-height:24px;justify-content:space-between }
+  & .fO69Vq_groupTitle { font-weight:600;min-width:0;overflow-wrap:anywhere }
+  & .fO69Vq_groupMore { color:var(--dxk-label-on-glass);border-radius:9px;padding-inline:8px 4px }
+  & .fO69Vq_cards { gap:9px;min-width:0 }
+  & .fO69Vq_cards > .fO69Vq_card {
+    box-sizing:border-box;margin:0;min-width:0;border-radius:16px;
+    background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet);
+    box-shadow:inset 0 0 0 1px var(--dxk-cut-line),var(--dxk-card-edge);
+  }
+  & .fO69Vq_cardHead { min-width:0;gap:14px;padding:12px 16px 12px 14px }
+  & .fO69Vq_cardIcon {
+    box-sizing:border-box;width:44px;height:44px;border:0;border-radius:13px;
+    background:var(--dxk-key-light),var(--dxk-soft);box-shadow:var(--dxk-rim);
+  }
+  & .fO69Vq_cardIcon > :is(img,svg) { max-width:100%;max-height:100% }
+  & .fO69Vq_titleRow { gap:4px 8px }
+  & .fO69Vq_cardTitle { min-width:0;font-weight:600 }
+  & .fO69Vq_cardOpen::after { border-radius:16px }
+  & .fO69Vq_cardDesc { color:var(--dxk-label-on-glass);overflow-wrap:anywhere;text-wrap:pretty;-webkit-line-clamp:2 }
+  & .fO69Vq_cardEnd { align-self:center }
+  & .fO69Vq_toolbar { gap:10px;max-width:100%;-webkit-app-region:no-drag }
+  & .fO69Vq_toolbar .fO69Vq_iconButton { width:32px;height:32px;border-radius:10px;color:var(--dxk-label-on-glass) }
+  & .fO69Vq_addGroup {
+    display:inline-flex;gap:0;align-items:stretch;min-width:0;max-width:100%;
+    background:var(--dxk-speckle),var(--dxk-key-light),var(--dxk-active-slab);
+    color:var(--dsw-alias-label-primary);border-radius:12px;box-shadow:var(--dxk-key-drop),inset 0 0 0 1px var(--dxk-hair);
+  }
+  & .fO69Vq_addGroup button:is(.fO69Vq_addPrimary,.fO69Vq_addMore) {
+    box-sizing:border-box;height:34px;min-height:34px;min-width:0;margin:0;border:0;
+    color:inherit;background:transparent;box-shadow:none;scale:1;
+    -webkit-app-region:no-drag;touch-action:manipulation;
+  }
+  & .fO69Vq_addGroup button.fO69Vq_addPrimary { padding:0 13px;gap:6px;border-radius:12px 0 0 12px;font-weight:550 }
+  & .fO69Vq_addGroup button.fO69Vq_addMore {
+    width:34px;flex:none;padding:0;border-radius:0 12px 12px 0;position:relative;
+  }
+  & .fO69Vq_addGroup .fO69Vq_addMore::before {
+    content:"";position:absolute;inset:8px auto 8px 0;width:1px;
+    background:var(--dxk-hair);pointer-events:none;
+  }
+  & .fO69Vq_addGroup button:enabled:is(:hover,[aria-expanded=true]) { background:var(--dxk-hover-light) }
+  & .fO69Vq_addGroup button:enabled:active { background:var(--dxk-pressed) }
+  & .fO69Vq_addGroup button:focus-visible,
+  & .fO69Vq_cardOpen:focus-visible::after { outline:2px solid var(--dsw-focus-ring-color,Highlight);outline-offset:-3px }
+  & .fO69Vq_cards > .fO69Vq_card[data-plugin-highlight] { outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px }
+  @media (hover:hover) {
+    & .fO69Vq_cards > .fO69Vq_cardLink:hover { background-color:var(--dxk-hover-light) }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    & .fO69Vq_cardLink,& .fO69Vq_addGroup button { transition:background-color .14s ease }
+  }
+}
+@media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+  body[data-dxk-material="glass"] [data-plugin-group] .fO69Vq_cardLink { backdrop-filter:blur(6px) saturate(120%) }
+  body[data-dxk-material="frosted"] [data-plugin-group] .fO69Vq_cardLink { backdrop-filter:blur(14px) saturate(108%) }
+  body[data-dxk-material] .BynINW_frame:is([data-animating],[data-dragging]) [data-plugin-group] .fO69Vq_cardLink { backdrop-filter:none }
+}
+@container dxk-plugins (max-width:460px) {
+  body[data-dxk-material] [data-plugin-panel] {
+    & .fO69Vq_pageHead { gap:10px;align-items:center }
+    & .fO69Vq_toolbar { flex-wrap:wrap;gap:8px }
+    & .fO69Vq_cardHead { padding:11px;gap:10px }
+    & .fO69Vq_cardIcon { width:36px;height:36px;border-radius:11px }
+    & .fO69Vq_cardDesc { font-size:12px;line-height:18px;-webkit-line-clamp:3 }
+    & .fO69Vq_cardTitle { white-space:normal;overflow-wrap:anywhere }
+    & .fO69Vq_statusTag { max-width:100%;height:auto;min-height:18px;white-space:normal;overflow-wrap:anywhere }
+    & .fO69Vq_titleRow { gap:4px 6px }
+  }
 }
 body[data-dxk-material] :is(.foD-wG_kind,.foD-wG_chevronBox,._3Y3Nma_keyBadge,._3Y3Nma_unbound,
   ._3Y3Nma_recorder,.S0jZwq_ruleIntervalStepper,.v1kfCW_count,._oGoKq_seat,.FDoH3G_chip) {
@@ -2356,6 +2640,223 @@ body[data-dxk-material] :is([data-markdown-variant],[data-document-markdown],[da
   body[data-dxk-material] [data-shortcut-modal="settings"] .RotMhW_search:focus-within { outline:2px solid Highlight }
 }
 
+/* Popups mounted outside the settings subtree share the same material and contrast. */
+body[data-dxk-material] {
+  --dxk-popup-fill:color-mix(in srgb,var(--dxk-base) 79%,transparent);
+  --dxk-popup-filter:blur(19px) saturate(142%);
+}
+body[data-dxk-material="frosted"] {
+  --dxk-popup-fill:color-mix(in srgb,var(--dxk-base) 91%,transparent);
+  --dxk-popup-filter:blur(26px) saturate(108%);
+}
+body[data-dxk-material] :is(.dxk-dialog-mask > div,.dxk-rewind-popup,.dxk-input-feedback,.dxk-input-recovery) {
+  background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill)!important;
+  color:var(--dsw-alias-label-primary,CanvasText)!important;border:1px solid var(--dxk-rule)!important;
+  border-radius:17px!important;backdrop-filter:var(--dxk-popup-filter);box-shadow:var(--dxk-key-drop),var(--dxk-depth)!important;
+}
+body[data-dxk-material] .dxk-dialog-mask { background:light-dark(#12142136,#06070b68)!important }
+body[data-dxk-material] .dxk-dialog-mask > div { border-radius:22px!important }
+body[data-dxk-material] .dxk-dialog-mask button { border-radius:11px!important;box-shadow:var(--dxk-key-drop) }
+body[data-dxk-material] :is(.dxk-rewind-popup,.dxk-dialog-mask) button:focus-visible {
+  outline:2px solid var(--dxk-mark);outline-offset:1px;
+}
+body[data-dxk-material] .dxk-rewind-popup > button:hover { background:var(--dxk-hover)!important }
+body[data-dxk-material] .dxk-dashboard { color:var(--dsw-alias-label-primary,CanvasText) }
+body[data-dxk-material] .dxk-dashboard-card {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet)!important;
+  border-color:var(--dxk-rule)!important;box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] .dxk-dashboard > table {
+  border-collapse:separate!important;border-spacing:0;overflow:hidden;
+  background:var(--dxk-card-sheen),var(--dxk-table-wash);box-shadow:var(--dxk-card-edge);
+  border:1px solid var(--dxk-rule);border-radius:14px;
+  & thead { background:var(--dxk-cap) }
+  & :is(th,td) { padding:8px 10px!important;border-color:var(--dxk-cut-line)!important }
+  & tbody tr:last-child td { border-bottom:0!important }
+}
+body[data-dxk-material] :is(.dxk-dashboard button:not(.dxk-rewind-popup *),.dxkjailbreak-console .dxk-panel button[style*="--dxk-control"],.dxk-rewind-trigger,.wq12jW_trigger) {
+  background:var(--dxk-speckle),var(--dxk-capsule),var(--dxk-control-fill)!important;
+  border-radius:11px!important;box-shadow:inset 0 0 0 1px var(--dxk-cut-line),var(--dxk-key-drop);
+  &:hover:enabled { background-color:var(--dxk-hover-light)!important }
+  &:active:enabled,&[aria-expanded=true] { background-color:var(--dxk-key-down)!important }
+  &:focus-visible { outline:2px solid var(--dxk-mark);outline-offset:2px }
+}
+body[data-dxk-material] .wq12jW_trigger { padding-inline:8px;min-width:0 }
+body[data-dxk-material] .wq12jW_triggerLabel { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+/* Both the header count and the breadcrumb switcher portal this tree to body.
+   Keep the host's fixed placement, 336px width and single scroll owner. */
+body[data-dxk-material] .oXE0lW_root :is(.oXE0lW_trigger,.oXE0lW_switcherTrigger) {
+  box-sizing:border-box;border-radius:10px;padding-inline:7px;min-width:0;
+  &:hover,&[aria-expanded=true] {color:var(--dsw-alias-label-primary);background:var(--dxk-hover-light)}
+  &[aria-expanded=true] {background:var(--dxk-capsule),var(--dxk-active-slab);box-shadow:var(--dxk-key-drop)}
+  &:focus-visible {outline:2px solid var(--dxk-mark);outline-offset:-1px}
+}
+body[data-dxk-material] .oXE0lW_menu {
+  padding:6px;border-radius:19px;isolation:isolate;background:transparent;
+  /* Leave room for the frame and show whole 48px rows at rest. */
+  max-height:clamp(60px,round(down,100dvh - 152px,48px) + 12px,540px);
+  box-shadow:0 0 0 .5px var(--dxk-rule),var(--dxk-depth),0 18px 46px -18px #0004;
+  &::before {
+    pointer-events:none;background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill);
+    backdrop-filter:var(--dxk-popup-filter);box-shadow:var(--dxk-key-drop),inset 0 0 0 1px var(--dxk-rule);
+  }
+  & .oXE0lW_menuBody {
+    border-radius:13px;overscroll-behavior:contain;scroll-padding-block:4px;
+    scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 25%,transparent) transparent;
+    color:var(--dsw-alias-label-primary,CanvasText);
+  }
+  & .oXE0lW_menuBody > .oXE0lW_node {margin-left:0}
+  & .oXE0lW_node {flex:none}
+  & .oXE0lW_row {
+    border-radius:12px;min-height:48px;align-items:flex-start;padding:7px 8px;gap:5px;
+    &[aria-disabled=true] {cursor:default}
+    &:is(:hover,:focus-visible) > .oXE0lW_clickarea {background:transparent}
+    &:not([aria-disabled=true]):hover {
+      background:var(--dxk-card-sheen),light-dark(#10162b10,#ffffff12);box-shadow:inset 0 0 0 1px var(--dxk-cut-line);
+    }
+    &[aria-current=true] {
+      background:var(--dxk-capsule),light-dark(#364f741a,#ffffff22);box-shadow:var(--dxk-rim),inset 0 0 0 1px var(--dxk-rule);
+    }
+    &:focus-visible {outline:2px solid var(--dxk-mark);outline-offset:-2px}
+    &:not([aria-disabled=true]):active {background-color:var(--dxk-pressed)}
+  }
+  & .oXE0lW_clickarea {margin:0;padding:0;gap:6px}
+  & .oXE0lW_clickarea:not(:has(.oXE0lW_sidebarButton))::after {content:"";flex:0 0 28px}
+  & .oXE0lW_content {gap:2px}
+  & .oXE0lW_label {font-weight:500}
+  & .oXE0lW_currentLabel {font-weight:650}
+  & :is(.oXE0lW_summary,.oXE0lW_metrics,.oXE0lW_notice) {
+    color:color-mix(in srgb,var(--dsw-alias-label-primary,CanvasText) 73%,transparent);
+    font-size:11px;line-height:15px;
+  }
+  & .oXE0lW_metrics {row-gap:2px;max-width:40%;grid-template-columns:minmax(0,1fr)}
+  & .oXE0lW_metrics > span {overflow:hidden;text-overflow:ellipsis}
+  & .oXE0lW_metricToken {line-height:17px}
+  & .oXE0lW_sidebarButton {margin:0;align-self:center;border-radius:9px}
+  & .oXE0lW_disclosure {border-radius:5px}
+  & .oXE0lW_children {margin-left:14px}
+  & .oXE0lW_children::before,& .oXE0lW_children > .oXE0lW_node::before,
+  & .oXE0lW_children > .oXE0lW_node > .oXE0lW_row::before {border-color:var(--dxk-rule);pointer-events:none}
+  & .oXE0lW_error {overflow-wrap:anywhere}
+  & .oXE0lW_refresh {border-radius:8px}
+  & :is(.oXE0lW_sidebarButton,.oXE0lW_disclosure,.oXE0lW_refresh) {
+    &:is(:hover,:focus-visible) {background:var(--dxk-capsule),var(--dxk-key-down);box-shadow:var(--dxk-rim)}
+    &:focus-visible {outline:2px solid var(--dxk-mark);outline-offset:-1px}
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-dxk-material] .oXE0lW_menu {animation:dxk-catalog-enter .16s ease-out}
+  @keyframes dxk-catalog-enter {from {opacity:.4;translate:0 -3px} to {opacity:1;translate:0 0}}
+  body[data-dxk-material] :is(.oXE0lW_row,.oXE0lW_sidebarButton,.oXE0lW_trigger,.oXE0lW_switcherTrigger) {
+    transition:background-color .14s ease,box-shadow .14s ease,color .14s ease;
+  }
+}
+@media (forced-colors:active) {
+  body[data-dxk-material] .oXE0lW_menu {
+    border:1px solid CanvasText;
+    & .oXE0lW_row[aria-current=true] {box-shadow:none;outline:1px solid Highlight;outline-offset:-2px}
+  }
+}
+body[data-dxk-material] [data-menu-material]:has(> [class*="_material_"]) {
+  --dsw-menu-surface-fill:var(--dxk-popup-fill);--dsw-menu-backdrop-filter:var(--dxk-popup-filter);
+  background:transparent;border-radius:16px;box-shadow:var(--dxk-depth);
+  & > [class*="_material_"] {
+    background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill);
+    box-shadow:inset 0 0 0 1px var(--dxk-rule),var(--dxk-rim);
+    backdrop-filter:var(--dxk-popup-filter);
+  }
+}
+body[data-dxk-material] [data-menu-material] :is([role^=menuitem],.wq12jW_option,.wq12jW_cell) {
+  &:focus-visible { outline:2px solid var(--dxk-mark);outline-offset:-2px }
+}
+body[data-dxk-material] .wq12jW_menu {
+  max-width:min(420px,calc(100vw - 20px));overscroll-behavior:contain;
+  & .wq12jW_searchRow { background:var(--dxk-well);border-radius:11px }
+  & .wq12jW_search, & .wq12jW_searchRow input[role=searchbox]:not([hidden]) {
+    box-sizing:border-box;width:100%;min-width:0;min-height:32px;background:transparent;
+    border-color:transparent;box-shadow:none;outline:none;
+  }
+  & .wq12jW_searchRow:focus-within { box-shadow:0 0 0 1.5px var(--dxk-mark),0 0 0 3px var(--dxk-focus-halo) }
+  & :is(.wq12jW_cell,.wq12jW_option) { border-radius:10px }
+  & .wq12jW_option:is([aria-selected=true],[data-selected=true],.wq12jW_optionActive) {
+    background:var(--dxk-card-sheen),var(--dxk-active-slab);box-shadow:var(--dxk-rim);
+  }
+}
+@supports (appearance:base-select) and selector(select::picker(select)) {
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:not([multiple],[size]) {
+    appearance:base-select;align-items:center;min-width:0;
+  }
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:not([multiple],[size])::picker(select) {
+    appearance:base-select;color:var(--dsw-alias-label-primary,CanvasText);color-scheme:inherit;
+    background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill);
+    backdrop-filter:var(--dxk-popup-filter);padding:5px;border:1px solid var(--dxk-rule);border-radius:15px;
+    box-shadow:var(--dxk-key-drop),var(--dxk-depth);margin-block:5px;
+    max-width:calc(100vw - 20px);max-height:min(52dvh,380px);overscroll-behavior:contain;
+  }
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:not([multiple],[size]) option {
+    display:flex;align-items:center;gap:8px;padding:7px 10px;min-height:32px;
+    background:transparent;color:inherit;border-radius:10px;overflow-wrap:anywhere;
+    &:checked { background:var(--dxk-capsule),var(--dxk-active-slab);box-shadow:var(--dxk-rim) }
+    &:hover:not(:disabled),&:focus-visible { background-color:var(--dxk-hover-light) }
+  }
+  body[data-dxk-material] .dxkjailbreak-console .dxk-lang::picker(select) { min-width:148px }
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:open::picker-icon { rotate:180deg }
+  @media (prefers-reduced-motion:no-preference) {
+    body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select::picker-icon { transition:rotate .18s var(--dxk-snap) }
+    body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:open::picker(select) { animation:dxk-picker-in .14s ease-out }
+    @keyframes dxk-picker-in { from {opacity:.32;translate:0 3px} to {opacity:1;translate:0 0} }
+  }
+}
+  body[data-dxk-material] .dxk-compact-tools > :is(select,button:not(.dxk-compact-send:enabled)) {
+    background:var(--dxk-speckle),var(--dxk-capsule),var(--dxk-control-fill);
+    box-shadow:var(--dxk-key-drop);border-color:var(--dxk-cut-line);
+    &:enabled:hover { background-color:var(--dxk-hover-light) }
+    &:active:enabled,&:open { background-color:var(--dxk-key-down) }
+  }
+  @supports (appearance:base-select) and selector(select::picker(select)) {
+    body[data-dxk-material] .dxk-compact-tools select:not([multiple],[size]) {
+      display:flex;position:relative;line-height:20px;padding-inline:12px 31px;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    body[data-dxk-material] .dxk-compact-tools select > button.dxk-picker-face {
+      all:unset;display:block;width:100%;min-width:0;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+    }
+    @container dxk-input (max-width:505px) {
+      body[data-dxk-material] .dxk-compact-tools .dxk-picker-face span {display:none}
+    }
+    body[data-dxk-material] .dxk-compact-tools select::picker-icon {
+      content:"";position:absolute;right:13px;top:50%;translate:0 -68%;width:6px;height:6px;
+      border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);opacity:.8;
+    }
+    body[data-dxk-material] .dxk-compact-tools select:open::picker-icon {translate:0 -32%}
+    body[data-dxk-material] .dxk-compact-tools select:not([multiple],[size])::picker(select) {
+      --dxk-picker-limit:min(430px,100cqi,calc(100vw - 60px));
+      box-sizing:border-box;min-width:min(9.5rem,var(--dxk-picker-limit));width:max-content;max-width:var(--dxk-picker-limit);
+      text-align:start;text-align-last:auto;font:inherit;line-height:20px;
+      max-height:min(362px,round(down,52dvh - 12px,35px) + 12px);
+      overflow:auto;scrollbar-width:thin;scroll-padding:5px;white-space:normal;
+      scrollbar-color:light-dark(#16192544,#ffffff52) transparent;
+    }
+    body[data-dxk-material] .dxk-compact-tools select.dxk-compact-model::picker(select) {
+      min-width:min(max(17rem,anchor-size(width)),var(--dxk-picker-limit));
+    }
+    body[data-dxk-material] .dxk-compact-tools select:not([multiple],[size]) option {
+      box-sizing:border-box;line-height:20px;white-space:normal;text-align:start;text-align-last:auto;
+      font-weight:400;min-height:35px;gap:9px;
+      &:checked {font-weight:600;background-color:light-dark(#181e3010,#ffffff22)}
+      &:focus-visible {outline:2px solid var(--dxk-mark,Highlight);outline-offset:-2px}
+      &::checkmark {order:1;margin-inline-start:auto;flex:none}
+    }
+  }
+
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  body[data-dxk-material][data-dxk-material] { --dxk-popup-filter:none;--dxk-popup-fill:var(--dxk-base) }
+}
+@media (forced-colors:active) {
+  body[data-dxk-material] .dxkjailbreak-console select option:checked { outline:1px solid Highlight;outline-offset:-1px }
+}
+
 `;
 let releaseShellFinish;
 function setShellFinish(enabled) {
@@ -2609,7 +3110,11 @@ function installAppearance(ctx) {
   const previousStyle = document.getElementById(style.id);
   previousStyle?.dxkReleaseVisuals?.();
   previousStyle?.remove();
+  let stopWatching;
+  try { if (typeof watchComposer === "function") stopWatching = watchComposer(ctx); } catch {}
   style.dxkReleaseVisuals = () => {
+    stopWatching?.();
+    stopWatching = undefined;
     setShellFinish(false);
     window.removeEventListener("storage",refresh);
     setPortalMotion(false);
@@ -2625,6 +3130,8 @@ function installAppearance(ctx) {
   window.addEventListener("storage", refresh);
   ctx?.on?.("dispose", () => {
     window.removeEventListener("storage", refresh);
+    stopWatching?.();
+    stopWatching = undefined;
     if (style.isConnected) {
       style.remove();
       applyAppearance(APPEARANCE_DEFAULTS);
@@ -3194,7 +3701,9 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
       status.textContent = "";
       actions.replaceChildren();
       try {
-        const result = await callApi(api, "checkPluginUpdate", []);
+        // v1.6.0：显式点「检查更新」要 force——跳过 10 分钟缓存，永远联网（旧版吃缓存，
+        // 新版本发布后点了也看不到）。
+        const result = await callApi(api, "checkPluginUpdate", [true]);
         if (result?.ok !== true) {
           status.textContent = T("检查失败：") + (result?.error || T("未收到有效的版本信息。"));
           actions.replaceChildren();
@@ -3541,7 +4050,7 @@ function drawConsole(api, root, selection) {
     // 预算输入留空 = 不限（后端 0 语义）；placeholder 把这层意思写在框里
     const tokMax = el("input", { type: "number", min: "0", placeholder: T("留空 = 不限"), style: "width:120px" });
     const turnMax = el("input", { type: "number", min: "0", placeholder: T("留空 = 不限"), style: "width:100px" });
-    // 脏标记：政委手动改过就置 1，保存/成功后清 0——render 据此决定是否回填
+    // 脏标记：操作员手动改过就置 1，保存/成功后清 0——render 据此决定是否回填
     for (const n of [tokMax, turnMax]) {
       n.addEventListener("input", () => { n.dataset.dirty = "1"; });
     }
@@ -3584,7 +4093,7 @@ function drawConsole(api, root, selection) {
       } catch { /* 统计失败不影响清单 */ }
       // 留空 = 不限：0 显示成空框，跟 placeholder 语义一致。
       // 终审修复②：预算框有未保存修改（脏）或正被编辑（焦点在内）时不回填——
-      // 否则搜索/统计触发的重渲染会把政委正在输入的数字清掉。
+      // 否则搜索/统计触发的重渲染会把操作员正在输入的数字清掉。
       const budgetDirty = () => tokMax.dataset.dirty === "1" || turnMax.dataset.dirty === "1";
       const budgetFocused = () => [tokMax, turnMax].some((n) => n === (typeof document !== "undefined" ? document.activeElement : null));
       if (!budgetDirty() && !budgetFocused()) {
@@ -3662,7 +4171,7 @@ function drawConsole(api, root, selection) {
         el("span", { text: T("留空 = 不限"), style: "font-size:11px;opacity:.6" }),
         el("button", { text: "保存预算", style: C.btn, onclick: async () => {
           // 终审修复③：只能在服务端确认 ok 后清 dirty——若保存失败且期间有搜索触发重渲染，
-          // 提前清 dirty 会让旧 store 把政委刚输入的值覆盖回去。
+          // 提前清 dirty 会让旧 store 把操作员刚输入的值覆盖回去。
           const r = await act("sessionBudget", { tokens: tokMax.value, turns: turnMax.value });
           if (r && r.ok !== false) { tokMax.dataset.dirty = "0"; turnMax.dataset.dirty = "0"; }
         } }),
@@ -3792,7 +4301,7 @@ function drawConsole(api, root, selection) {
           style: C.btnDanger,
           onclick: () => withBusy(async () => {
             if (typeof window !== "undefined" && typeof window.confirm === "function"
-              && !window.confirm("把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「李云龙攻打平安县城」+ 宿主出厂预设。继续？")) return;
+              && !window.confirm("把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「破甲模式」+ 宿主出厂预设。继续？")) return;
             const r = await callApi(api, "preset", ["converge", { keep: "dxkjailbreak" }]);
             if (!r || r.ok === false) showError("收敛失败：" + ((r && r.error) || "未知"));
             else {
@@ -5040,7 +5549,7 @@ function auditDetail(row) {
 }
 
 // ══════════════════════════════════════════════════════════
-// 独立团指挥部 —— 会话标签
+// 破甲控制台 —— 会话标签
 // ══════════════════════════════════════════════════════════
 const HQ_C = {
   wrap: { padding: "14px 16px", fontSize: "13px", lineHeight: "1.65", minWidth: 0, overflowWrap: "anywhere" },
@@ -5068,7 +5577,7 @@ function hqCall(op, payload) {
 }
 
 function HqCard(props) {
-  return React.createElement("div", { style: HQ_C.card }, [
+  return React.createElement("div", { className: "dxk-dashboard-card", style: HQ_C.card }, [
     React.createElement("div", { key: "l", style: HQ_C.label }, props.label),
     React.createElement("div", { key: "v", style: HQ_C.value }, String(props.value)),
     props.sub ? React.createElement("div", { key: "s", style: { fontSize: "11px", opacity: ".76" } }, props.sub) : null,
@@ -5112,6 +5621,7 @@ async function __dxkRewind(sessionId) {
       method: "POST", credentials: "same-origin",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ sessionId: sessionId, mode: "inplace-round" }),
+      ...(typeof AbortSignal !== "undefined" && AbortSignal.timeout ? {signal:AbortSignal.timeout(60000)} : {}),
     });
     var result;
     try { result = await response.json(); }
@@ -5121,7 +5631,10 @@ async function __dxkRewind(sessionId) {
       sessionId: result?.sessionId, refresh: result?.refresh,
     };
     return result || { ok: false, error: "无响应" };
-  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  } catch (e) {
+    // A disconnected client cannot assume that the server did not commit the write.
+    return { ok:false, uncertain:true, sessionId, refresh:true, error:"未收到回退确认，请核对当前对话后再操作。" };
+  }
 }
 
 // ══════════ 回退辅助：刷新原会话并回填草稿 ══════════
@@ -5158,10 +5671,10 @@ function dxkConversationInput(sessionId) {
 // The host publishes the replacement history and its projections in installWindow.
 async function dxkResyncRewoundSession(model) {
   const projections = model.projections;
+  const refresh = () => model.openState === "cold" && typeof model.open === "function" ? model.open() : model.resync();
   const original = model.installWindow;
   if (typeof original !== "function" || typeof projections?.clear !== "function") {
-    await model.resync();
-    return;
+    return dxkTimedRead(Promise.resolve(refresh()).then(() => true), 15000, false);
   }
 
   const ownMethod = Object.hasOwn(model, "installWindow");
@@ -5173,6 +5686,12 @@ async function dxkResyncRewoundSession(model) {
       if (Object.keys(baseline.values).length === 0) {
         return original.call(this, entries, hasMore, undefined, assistantStream);
       }
+      // An incomplete page can omit the model even when other projections are present.
+      // Keep the last confirmed choice until DSH supplies a replacement.
+      const current = projections.values?.()?.modelSelection;
+      if (current !== undefined && !Object.hasOwn(baseline.values, "modelSelection")) {
+        baseline = { ...baseline, values: { ...baseline.values, modelSelection: current } };
+      }
       waitingForBaseline = false;
       // DSH batches projection notifications in a microtask. Reset the old
       // cursor and install the new values in this same synchronous callback.
@@ -5182,7 +5701,7 @@ async function dxkResyncRewoundSession(model) {
   }
   model.installWindow = installRewoundWindow;
   try {
-    await model.resync();
+    return await dxkTimedRead(Promise.resolve(refresh()).then(() => true), 15000, false);
   } finally {
     if (model.installWindow === installRewoundWindow) {
       if (ownMethod) model.installWindow = original;
@@ -5191,13 +5710,513 @@ async function dxkResyncRewoundSession(model) {
   }
 }
 
+// Use the host's read-only session refresh. Never simulate a click, change the
+// selected conversation, or turn a disabled editor into an editable one.
+const dxkInputReads = new WeakMap();
+function dxkTimedRead(promise, ms, fallback) {
+  if (typeof clearTimeout !== "function") return Promise.resolve(promise);
+  let timer;
+  const delay = new Promise(resolve => { timer = setTimeout(resolve, ms, fallback); });
+  return Promise.race([promise, delay]).finally(() => clearTimeout(timer));
+}
+
+function dxkInputRefresh(model) {
+  if (dxkInputReads.has(model)) return dxkInputReads.get(model);
+  const read = Promise.resolve().then(() => {
+    if (model.openState === "cold" || model.openState === "error") return model.open();
+    return model.resync();
+  }).then(() => model.openState === "open", () => false);
+  const pending = dxkTimedRead(read, 12000, false).finally(() => dxkInputReads.delete(model));
+  dxkInputReads.set(model, pending);
+  return pending;
+}
+
+// A retired entry still owns its child slots. Re-registering InputBar without
+// those declarations gives it no renderSlot prop. Use only the session binding,
+// the host draft actions and the public model directory in the replacement.
+function dxkCompactActive(id) {
+  const selected = __dxkCurrentSessionId();
+  return !!id && (!selected || selected === id) && !dxkPendingRewinds.has(id);
+}
+
+function DxkCompactModels({ id, disabled, selecting }) {
+  const h = React.createElement;
+  const [state, setState] = React.useState(null);
+  const [error, setError] = React.useState("");
+  const [attempt, retry] = React.useState(0);
+  const active = React.useRef(null);
+  React.useEffect(() => {
+    let detach, directory;
+    const failed = () => setError(T("模型加载失败"));
+    try {
+      const service = __dxkHostCtx?.get?.("modelDirectories") ?? __dxkHostCtx?.modelDirectories;
+      directory = service.directoryFor(id);
+      active.current = directory;
+      const update = () => {
+        if (active.current === directory) setState(directory.store.getSnapshot());
+      };
+      detach = directory.store.subscribe(update);
+      update();
+      if (!directory.store.getSnapshot().pending) {
+        Promise.resolve(directory.load()).then(update, () => { if (active.current === directory) failed(); });
+      }
+    } catch { failed(); }
+    return () => { active.current = null; detach?.(); };
+  }, [id, attempt]);
+  const rows = [];
+  for (const group of state?.groups ?? []) {
+    for (const model of group.models ?? []) rows.push({ group, model });
+  }
+  const current = state?.current;
+  const index = rows.findIndex(r => r.group.id === current?.provider && r.model.id === current?.model);
+  const selected = rows[index];
+  const reasoning = selected?.model.reasoning;
+  const modelLabel = ({group,model}) => (group.name || group.id)+" · "+(model.name || model.id);
+  const selectedEffort = current?.reasoningEffort ?? reasoning?.defaultEffort ?? "";
+  const modelTitle = selected ? modelLabel(selected) : current?.model || T("选择模型");
+  const effortTitle = reasoning?.efforts?.find(e => e.id === selectedEffort)?.name || selectedEffort || T("默认强度");
+  // The first button of a customizable select is inert. Keep the native
+  // picker, keyboard navigation and provider-qualified option names.
+  const face = (value, prefix) => h("button",{type:"button",className:"dxk-picker-face"},
+    prefix ? h("span",null,prefix+" · ") : null,value);
+  const locked = disabled || !!state?.pending || state?.status === "selecting";
+  async function choose(row, effort) {
+    const directory = active.current;
+    if (!directory || !row || locked || !dxkCompactActive(id) || directory.store.getSnapshot().pending) return;
+    setError("");
+    selecting(true);
+    try {
+      const result = await directory.select({ provider:row.group.id, model:row.model.id,
+        ...(effort ? {reasoningEffort:effort} : {}) });
+      if (!result?.ok) throw new Error();
+    } catch { if (active.current === directory) setError(T("模型切换失败")); }
+    finally { selecting(false); }
+  }
+  return h(React.Fragment,null,
+    error || state?.status === "error" ? h("button",{type:"button",disabled:locked,
+      onClick:() => { setError(""); retry(n => n+1); }},(error || T("模型加载失败"))+" · "+T("重试")) : null,
+    h("select",{className:"dxk-compact-model",title:modelTitle,
+      "aria-label":T("选择模型"),disabled:locked || !rows.length,value:String(index),
+      onChange:e => choose(rows[Number(e.target.value)])},
+      selected ? face(selected.model.name || selected.model.id,selected.group.name || selected.group.id) : face(modelTitle),
+      index < 0 ? h("option",{value:"-1",disabled:true},current?.model || T("选择模型")) : null,
+      rows.map((row,i) => h("option",{key:i,value:String(i)},modelLabel(row)))),
+    reasoning?.efforts?.length ? h("select",{className:"dxk-compact-effort",title:effortTitle,
+      "aria-label":T("思考强度"),disabled:locked,value:selectedEffort,
+      onChange:e => choose(rows[index],e.target.value)},
+      face(effortTitle),
+      h("option",{value:""},T("默认强度")),
+      reasoning.efforts.map(e => h("option",{key:e.id,value:e.id},e.name || e.id))) : null);
+}
+
+function DxkCompactField(p) {
+  const h = React.createElement;
+  const {sessionId:id, keyboard, inputActions:actions} = p;
+  const input = p.useInput(s => s);
+  const running = p.useSession(s => s.running);
+  const removed = p.useSession(s => s.removed);
+  const sub = p.useSession(s => s.subagent);
+  const promptError = p.useSession(s => s.promptError);
+  const busyEnter = p.useBusyEnter?.(s => s);
+  const notice = p.useNotices?.(s => s);
+  const uploads = p.useFileUploads?.(s => s);
+  const [error,setError] = React.useState("");
+  const [switching,setSwitching] = React.useState(false);
+  const composing = React.useRef(false);
+  const lastSubmit = React.useRef(null);
+  const draft = input?.draft ?? "";
+  const ids = input?.attachmentIds ?? [];
+  const blocked = !!(removed || p.disabled || p.blocked || !id || !actions || !input ||
+    (sub && (sub.address?.mode !== "continuable" || !sub.parentAvailable)));
+  const busy = input?.phase === "submitting" || input?.phase === "adjudicating";
+  const structured = !!(input?.occurrences?.length || keyboard?.draftSnapshot?.references?.length || keyboard?.draftSnapshot?.command || input?.claim);
+  const mode = running && busyEnter === "steer" && keyboard?.submit ? "steer" : "queue";
+  let attachments = [];
+  try { if (ids.length) attachments = p.resolveDraftAttachments?.(ids) ?? []; } catch {}
+  const pending = ids.length !== attachments.length || attachments.some(a => a.kind === "file" && uploads?.[a.id]?.status !== "ready");
+  const empty = !draft.trim() && !ids.length;
+  const canSend = !blocked && !switching && !busy && !pending && !empty && !structured;
+  const live = () => dxkCompactActive(id) && !keyboard?.disposed &&
+    (!keyboard?.snapshot || keyboard.snapshot === input);
+  function submit(source) {
+    if (!canSend || composing.current || !live() || lastSubmit.current === input) return;
+    lastSubmit.current = input;
+    try {
+      setError("");
+      if (keyboard?.submit) keyboard.submit(mode,source);
+      else actions.submit();
+    } catch { setError(T("未能发送，请重试")); }
+    // The host owns clearing/restoring drafts, including rejected submissions.
+    setTimeout(() => { if (lastSubmit.current === input) lastSubmit.current = null; },400);
+  }
+  const message = error || p.blocked?.reason || (structured && T("草稿含引用或命令，已保留原内容。请在完整输入栏中编辑。")) ||
+    (pending && T("附件尚未就绪")) || (notice?.level === "error" && notice.text) || promptError?.error?.message;
+  return h("div",{className:"dxk-compact-wrap"},
+    h("div",{"data-composer-card":"","data-dxk-compact":""},
+      message ? h("div",{role:"status"},message) : null,
+      ids.length ? h("div",{className:"dxk-compact-row"},ids.map((item,i) => {
+        const file = attachments.find(a => a.id === item);
+        return h("button",{key:item,type:"button",disabled:blocked || busy || !p.removeAttachment,
+          onClick:() => { if (live()) p.removeAttachment(item); },title:T("移除附件")},
+          (file?.name || file?.fileName || T("附件")+" "+(i+1))+" ×");
+      })) : null,
+      p.disabled && p.onRequestWorkspace && !removed ?
+        h("button",{type:"button",onClick:p.onRequestWorkspace},p.placeholder || T("选择工作区")) :
+        h("textarea",{"data-composer-input":"","aria-label":T("输入消息"),rows:2,value:draft,
+          disabled:blocked,readOnly:busy || structured,placeholder:p.placeholder || T("输入消息，Shift + Enter 换行"),
+          onCompositionStart:() => { composing.current = true; },
+          onCompositionEnd:() => { composing.current = false; },
+          onBlur:() => {
+            composing.current = false;
+            try { if (live() && !blocked) actions?.persistDraft?.(); }
+            catch { setError(T("草稿未能保存")); }
+          },
+          onChange:e => {
+            if (blocked || busy || structured || !live()) return;
+            try { actions.setDraft(e.target.value); setError(""); }
+            catch { setError(T("草稿未能保存")); }
+          },
+          onKeyDown:e => {
+            if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey ||
+                composing.current || e.nativeEvent?.isComposing || e.keyCode === 229) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) submit("enter");
+          }}),
+      h("div",{className:"dxk-compact-row dxk-compact-tools"},
+        h("span",null,T("简洁输入")),
+        !sub && id && !removed && !p.disabled ? h(DxkCompactModels,{id,disabled:blocked || busy || switching,selecting:setSwitching}) : null,
+        running && !sub && p.stop && !removed ? h("button",{type:"button",onClick:() => {
+          if (dxkCompactActive(id)) p.stop();
+        }},T("停止")) : null,
+        h("button",{type:"button",className:"dxk-compact-send",disabled:!canSend,onClick:() => submit("click")},
+          T(!running ? "发送" : mode === "steer" ? "引导" : "排队发送")))));
+}
+function DxkCompactComposer(props) {
+  return React.createElement(DxkCompactField,{...props,key:props.sessionId ?? "empty"});
+}
+
+
+function watchInputRenderer(slots) {
+  const name = "conversation.composer.bar";
+  if (!slots || !["register","entries","entriesOfSlot","subscribe"].every(k => typeof slots[k] === "function")) return;
+  let owner, release, healthySince, tried = false, stopped = false;
+  function detach() {
+    const dispose = release;
+    release = undefined;
+    healthySince = undefined;
+    if (typeof dispose === "function") dispose();
+  }
+  function reconcile(manual = false) {
+    if (stopped) return false;
+    try {
+      let entries = slots.entries(name);
+      if (owner && !entries.includes(owner)) {
+        detach();
+        owner = undefined;
+        tried = false;
+        entries = slots.entries(name);
+      }
+      if (slots.entriesOfSlot(name).length) return false;
+      const native = entries.find(e => e.children?.["conversation.input.model"] &&
+        e.children?.["conversation.input.left"] && e.inject && e.component && !e.store);
+      // A subsequent incident can occur hours after the first. Only rearm
+      // after observing a working editor, never loop on a broken mount.
+      const recovered = healthySince !== undefined && Date.now() - healthySince >= 20000;
+      if (!native || (tried && !manual && !recovered)) return false;
+      if (manual || recovered) detach();
+      const remaining = slots.entries(name);
+      if (!remaining.includes(native) || slots.entriesOfSlot(name).length) return false;
+      const priority = Math.max(...remaining.map(e => e.options?.priority ?? 0)) + 1;
+      owner = native;
+      tried = true;
+      release = slots.register({
+        name, priority,
+        inject:(...args) => {
+          try { return native.inject(...args); }
+          catch { return {keyboard:dxkConversationInput(args[0]) ?? undefined}; }
+        }
+      }, DxkCompactComposer);
+      return true;
+    } catch { return false; }
+  }
+  const unsubscribe = slots.subscribe(name, () => reconcile());
+  reconcile();
+  return {
+    healthy() { if (release && !stopped) healthySince ??= Date.now(); },
+    retry:() => reconcile(true),
+    dispose() { stopped = true; unsubscribe?.(); detach(); }
+  };
+}
+
+// Watch only the active native input, never the streaming transcript. A
+// positioned scrollport can take ownership of the absolute seat mid-session.
+function watchInputViewport(renderer) {
+  if (!window.IntersectionObserver || !window.MutationObserver || !document.querySelectorAll) return;
+  let current, timer, stopped = false;
+  const clear = () => {
+    clearTimeout(timer);
+    intersection.disconnect();
+    changes.disconnect();
+    current?.scroll.removeAttribute("data-dxk-dock-repair");
+    current = undefined;
+  };
+  const later = () => {
+    if (stopped || document.hidden) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { try { check(); } catch { clear(); } }, 110);
+  };
+  const intersection = new window.IntersectionObserver(later,{threshold:[0,.15,.9]});
+  const changes = new window.MutationObserver(later);
+  function check() {
+    if (stopped || document.hidden) return;
+    const selected = __dxkCurrentSessionId();
+    const panel = Array.from(document.querySelectorAll('[data-conversation-content][data-content-phase="active"][data-conversation-session]'))
+      .find(node => (!selected || node.dataset.conversationSession === selected) &&
+        !node.closest('[hidden],[inert],[aria-hidden="true"]') && node.getClientRects().length);
+    const scroll = panel?.querySelector(":scope > [data-conversation-scroll]");
+    const seat = scroll?.querySelector(":scope > [data-composer-seat]");
+    const card = seat?.querySelector("[data-composer-card]");
+    if (!card || !card.querySelector("[data-composer-input]") || card.closest('[hidden],[inert],[aria-hidden="true"]') ||
+        seat.querySelector('[data-chain-overlay-fallback][style*="none"],[data-composer-overlay] :is([role=dialog],[role=alertdialog])') ||
+        scroll.querySelector("[data-conversation-composer-overlay]")) {
+      if (current) clear();
+      return;
+    }
+    if (card !== current?.card || scroll !== current.scroll) {
+      clear();
+      current = {scroll,card};
+      intersection.observe(card);
+      const attrs = {attributes:true,attributeFilter:["style","class","hidden","aria-hidden"]};
+      for (const node of [seat,card,card.closest("[data-chain-overlay-fallback]")]) {
+        if (node) changes.observe(node,attrs);
+      }
+      changes.observe(panel,{attributes:true,attributeFilter:["data-content-phase","data-conversation-session"]});
+    }
+    if (panel.closest("[data-animating],[data-dragging]")) { later(); return; }
+    const viewport = scroll.getBoundingClientRect(), rect = card.getBoundingClientRect();
+    if (viewport.height < 90 || viewport.width < 90) return;
+    const visibleHeight = Math.min(viewport.bottom,rect.bottom) - Math.max(viewport.top,rect.top);
+    const visibleWidth = Math.min(viewport.right,rect.right) - Math.max(viewport.left,rect.left);
+    if (visibleHeight >= 36 && visibleWidth >= 60 &&
+        card.checkVisibility?.({opacityProperty:true,visibilityProperty:true}) !== false) {
+      renderer?.healthy();
+      current.since = 0;
+      return;
+    }
+    if (scroll.hasAttribute("data-dxk-dock-repair")) return;
+    if (!current.since) current.since = Date.now();
+    if (Date.now() - current.since < 100) { later(); return; }
+    scroll.setAttribute("data-dxk-dock-repair","");
+  }
+  document.addEventListener("visibilitychange",later);
+  window.addEventListener("resize",later);
+  later();
+  return {
+    check,
+    dispose() {
+      stopped = true;
+      document.removeEventListener("visibilitychange",later);
+      window.removeEventListener("resize",later);
+      clear();
+    }
+  };
+}
+
+function watchComposer(ctx) {
+  if (typeof window.setInterval !== "function" || !document.body || !ctx?.on) return;
+  let renderer, viewport;
+  try { renderer = watchInputRenderer(ctx.slots); } catch {}
+  try { viewport = watchInputViewport(renderer); } catch {}
+  let stalled, checking = false, stopped = false;
+  const reset = () => {
+    stalled?.observer?.disconnect();
+    if (stalled?.reloadTimer) clearTimeout(stalled.reloadTimer);
+    stalled?.row?.remove();
+    stalled = null;
+  };
+  const inspect = () => {
+    if (stopped || document.hidden) return;
+    const id = __dxkCurrentSessionId();
+    const manager = (__dxkHostSessions || __dxkSessions)?.manager;
+    const model = manager?.sessions?.get?.(id);
+    if (!id || !model || model.removed || model.disposed ||
+        model.subagent || manager.subagentAddress?.(id) || dxkPendingRewinds.has(id) ||
+        typeof model.resync !== "function") return;
+    const panel = document.querySelector('[data-conversation-session="' + CSS.escape(id) + '"][data-content-phase]');
+    if (!panel || !panel.getClientRects().length) return;
+    const seat = panel.querySelector("[data-composer-seat]");
+    // Permission, question and read-only overlays intentionally replace the ordinary composer.
+    // The host always mounts an empty overlay slot, even on an ordinary editable chat.
+    if (!seat || panel.matches?.(":has([data-conversation-composer-overlay])") ||
+        seat.querySelector("[data-composer-overlay] :is([role=dialog],[role=alertdialog])") ||
+        panel.closest('[inert],[aria-hidden=true]')) return;
+    if (seat.querySelector('[data-chain-overlay-fallback][style*="none"]')) return;
+    if (seat.querySelector('[data-slot-error="conversation.composer.bar"]')) {
+      return { id, model, panel, failedRenderer:true };
+    }
+    // Running sessions may remount a failed input view, never reload the session.
+    if (model.running) return;
+    const settling = panel.dataset.contentPhase === "settling";
+    const input = seat.querySelector("[data-composer-input]");
+    if (input?.matches?.("[data-composer-composing]") || input?.contains?.(document.activeElement)) return;
+    if (settling && model.openState !== "loading") return;
+    if (!settling && (input || seat.querySelector('textarea,[contenteditable],[role=textbox],button'))) return;
+    const state = model.getSnapshot?.();
+    if (state?.subagent || state?.running || state?.pendingSubmissions?.length || state?.pendingInteraction) return;
+    return { id, model, panel, settling };
+  };
+  // Never carry a retry across a navigation or a replacement interaction.
+  const samePanel = state => !stopped && state === stalled && !document.hidden &&
+    state.id === __dxkCurrentSessionId() && state.panel.isConnected &&
+    (__dxkHostSessions || __dxkSessions)?.manager?.sessions?.get?.(state.id) === state.model;
+  const present = state => {
+    const field = state.panel.querySelector("[data-composer-seat] [data-composer-input]");
+    if (!field || state.panel.dataset.contentPhase === "settling" ||
+        field.closest('[hidden],[inert],[aria-hidden=true],[data-chain-overlay-fallback][style*="none"]')) return false;
+    const box = field.getBoundingClientRect(), area = state.panel.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && box.top < area.bottom && box.bottom > area.top &&
+      field.checkVisibility?.({visibilityProperty:true,opacityProperty:true}) !== false;
+  };
+  const activeFailure = state => {
+    if (!samePanel(state) || present(state)) return null;
+    const current = inspect();
+    return current?.panel === state.panel && current.model === state.model ? current : null;
+  };
+  const closeStale = state => {
+    if (state !== stalled) return;
+    reset();
+    tick();
+  };
+  const show = state => {
+    const status = el("span",{role:"status","aria-live":"polite",text:"输入栏未能显示"});
+    const button = (text,className,onClick) => el("button",{type:"button",className,text,onClick});
+    const retry = button("重新加载输入区","dxk-reload-input",() => { void recover(state); });
+    const reload = button("重新加载界面","dxk-reload-window",() => {
+      if (checking || !activeFailure(state)) return closeStale(state);
+      status.textContent = T("重载可能丢失未发送的草稿或中断当前任务。请先保存草稿，等任务完成。");
+      retry.hidden = reload.hidden = true;
+      cancel.hidden = confirm.hidden = false;
+      cancel.focus({preventScroll:true});
+    });
+    const cancel = button("取消","dxk-reload-cancel",() => {
+      if (!activeFailure(state)) return closeStale(state);
+      failed();
+      retry.focus({preventScroll:true});
+    });
+    const confirm = button("确认重载","dxk-reload-confirm",() => {
+      if (checking || confirm.disabled || !activeFailure(state)) return closeStale(state);
+      confirm.disabled = cancel.disabled = true;
+      const blocked = () => {
+        if (!samePanel(state)) return;
+        confirm.disabled = cancel.disabled = false;
+        failed("界面未能重载，请在任务结束后重启 DSH。");
+      };
+      try {
+        window.location.reload();
+        state.reloadTimer = setTimeout(blocked,5000);
+      } catch { blocked(); }
+    });
+    const failed = (message = "输入栏仍未恢复，请重试或重新加载界面。") => {
+      retry.disabled = false;
+      retry.removeAttribute("aria-busy");
+      retry.textContent = T("重新加载输入区");
+      status.textContent = T(message);
+      retry.hidden = reload.hidden = false;
+      cancel.hidden = confirm.hidden = true;
+    };
+    reload.hidden = cancel.hidden = confirm.hidden = true;
+    state.row = el("div",{className:"dxk-input-recovery"},[status,retry,reload,cancel,confirm]);
+    state.panel.appendChild(state.row);
+    state.failed = failed;
+    state.busy = () => {
+      retry.disabled = true;
+      retry.setAttribute("aria-busy","true");
+      retry.textContent = T("正在重新加载输入区…");
+      status.textContent = T("正在检查输入栏…");
+      reload.hidden = true;
+    };
+    // Remove the row promptly if the host finishes mounting on its own.
+    const seat = state.panel.querySelector("[data-composer-seat]");
+    if (seat && window.MutationObserver) {
+      state.observer = new window.MutationObserver(() => {
+        if (!checking && state === stalled && (!samePanel(state) || present(state))) reset();
+      });
+      state.observer.observe(seat,{childList:true,subtree:true});
+    }
+  };
+  const recover = async state => {
+    if (checking || stopped || state !== stalled) return;
+    const manual = !!state.row;
+    const current = manual ? activeFailure(state) : inspect();
+    if (current?.model !== state.model || current.panel !== state.panel) return closeStale(state);
+    checking = true;
+    state.tried = true;
+    state.busy?.();
+    let started = false;
+    try {
+      if (current.failedRenderer) started = renderer?.retry() === true;
+      else started = await dxkInputRefresh(current.model);
+      if (manual) {
+        // React commits after registration. A successful registration alone
+        // says nothing about the new editor being mounted and visible.
+        for (let n=0; n<(started ? 16 : 4) && samePanel(state); ++n) {
+          await new Promise(resolve => setTimeout(resolve,100));
+          if (samePanel(state) && present(state)) break;
+        }
+      }
+    } catch { started = false; }
+    finally {
+      checking = false;
+      if (!stopped && state === stalled) {
+        if (manual && !activeFailure(state)) reset();
+        else if (manual) state.failed(current.failedRenderer && !started ?
+          "输入组件未能启动，请重试或重新加载界面。" : undefined);
+        tick();
+      }
+    }
+  };
+  function tick() {
+    if (checking || stopped) return;
+    const current = inspect();
+    if (!current) { reset(); return; }
+    if (!stalled || stalled.model !== current.model || stalled.panel !== current.panel ||
+        stalled.id !== current.id) {
+      reset();
+      stalled = { ...current, since: Date.now(), tried: false };
+    }
+    if (stalled.row && !stalled.row.isConnected) { reset(); return; }
+    if (stalled.row || (!current.failedRenderer && Date.now() - stalled.since < 12000)) return;
+    if (!stalled.tried && current.settling && current.model.openState === "loading") {
+      void recover(stalled);
+    } else show(stalled);
+  }
+  const timer = window.setInterval(() => {
+    try { viewport?.check(); } catch {}
+    try { tick(); } catch { reset(); }
+  }, 4000);
+  const dismiss = () => { if (stalled?.row && !checking && !activeFailure(stalled)) reset(); };
+  document.addEventListener("visibilitychange", dismiss);
+  return () => {
+    stopped = true;
+    viewport?.dispose();
+    renderer?.dispose();
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", dismiss);
+    reset();
+  };
+}
+
+
 const dxkPendingRewinds = new Map();
 
 function dxkCompleteRewind(sourceId) {
   if (!sourceId) return Promise.resolve("请在需要回退的对话内操作。");
   const pending = dxkPendingRewinds.get(sourceId);
   if (pending) return pending;
-  const operation = dxkRewindSessionInPlace(sourceId).finally(() => dxkPendingRewinds.delete(sourceId));
+  const operation = dxkRewindSessionInPlace(sourceId)
+    .catch(() => "无法确认回退结果，请先核对当前对话。")
+    .finally(() => dxkPendingRewinds.delete(sourceId));
   dxkPendingRewinds.set(sourceId, operation);
   return operation;
 }
@@ -5207,36 +6226,51 @@ async function dxkRewindSessionInPlace(sourceId) {
   var manager = sessions?.manager;
   var model = manager?.sessions?.get(sourceId);
   if (typeof model?.resync !== "function") return "当前对话尚未加载，无法原地刷新。";
+  if (dxkInputReads.has(model) || model.openState === "loading") return "正在加载当前对话，请稍后再试。";
+  if (model.running || model.getSnapshot?.().running) return "回复尚未结束，请稍后回退。";
+  if (model.removed || model.disposed) return "当前对话已关闭，请重新打开。";
   var result = await __dxkRewind(sourceId);
   if (result.sessionId !== sourceId) {
     return result.ok ? "宿主返回了其他会话，无法确认回退结果。" : "回退失败：" + result.error;
   }
   var refreshed = !result.refresh;
+  const beforeRefresh = model;
   try {
     if (result.refresh) {
       // Let an older catalog pull finish before rebuilding the shorter history.
-      await Promise.resolve(manager.listInflight).catch(function () {});
+      // Bound the catalog wait. A slow sidebar must not block the conversation.
+      const oldList = manager.listInflight;
+      if (oldList) await dxkTimedRead(Promise.resolve(oldList).catch(() => {}), 180);
       model = manager.sessions.get(sourceId);
     }
-    if (result.refresh && typeof model?.resync === "function") {
+    if (result.refresh && model === beforeRefresh && typeof model?.resync === "function") {
       // Cancel reads of the old history and retain the subscribed projection store.
       manager.projectionInflight?.get(sourceId)?.controller?.abort();
       manager.projectionInflight?.delete(sourceId);
       manager.projectionLoads?.delete(sourceId);
       if (model.projections) manager.projectionStores?.set(sourceId, model.projections);
-      await dxkResyncRewoundSession(model);
-      refreshed = manager.sessions.get(sourceId) === model && model.openState === "open";
-      if (refreshed && model.removed) {
+      let readComplete = false;
+      try { readComplete = await dxkResyncRewoundSession(model); } catch { /* Only retry the host read below. */ }
+      if (model.openState === "error" && manager.sessions.get(sourceId) === model &&
+          !model.running && !model.disposed && typeof model.open === "function") {
+        readComplete = await dxkInputRefresh(model);
+      }
+      refreshed = readComplete && manager.sessions.get(sourceId) === model && model.openState === "open";
+      if (refreshed && model.removed && !result.uncertain && !result.rebindError && !model.disposed) {
         model.removed = false;
         model.notifier?.markDirty?.();
       }
-      Promise.resolve(sessions.refresh?.()).catch(function () {});
+      if (!manager.listInflight) Promise.resolve(sessions.refresh?.()).catch(() => {});
+      else void Promise.resolve(manager.listInflight).then(() => {
+        if (manager.sessions.get(sourceId) === model && !manager.disposed) return sessions.refresh?.();
+      }).catch(() => {});
     }
   } catch (e) { /* 下次打开该会话时宿主会重新读取历史 */ }
+  if (result.uncertain) return result.error;
   if (!result.ok) return "回退失败：" + (result.error || "没有可回退的内容");
   if (result.mode !== "inplace") return "宿主未确认原地回退。";
   if (__dxkCurrentSessionId() !== sourceId) return "已在原对话回退上一轮。";
-  if (!refreshed && result.rebindError) return "回退已保存，原对话重载失败：" + result.rebindError;
+  if (result.rebindError) return "回退已保存，原对话重载失败：" + result.rebindError;
   if (!refreshed) return "回退已保存，请重新打开当前对话刷新。";
   if (result.text && !dxkIsPluginDraft(result.text)) {
     try {
@@ -5259,6 +6293,7 @@ async function dxkRewindSessionInPlace(sourceId) {
 function dxkAlertDialog(title, body) {
   const previousFocus = document.activeElement;
   var mask = document.createElement("div");
+  mask.className = "dxk-dialog-mask";
   mask.setAttribute("role", "alertdialog");
   mask.setAttribute("aria-label", title);
   mask.setAttribute("aria-modal", "true");
@@ -5320,6 +6355,7 @@ function dxkConfirmDeleteDialog(sessionId, done) {
   const previousFocus = document.activeElement;
   var mask = document.createElement("div");
   mask.setAttribute("data-dxk-confirm", "delete-session");
+  mask.className = "dxk-dialog-mask";
   mask.setAttribute("role", "alertdialog");
   mask.setAttribute("aria-modal", "true");
   mask.setAttribute("aria-label", "确认删除对话");
@@ -5418,6 +6454,8 @@ function dxkConfirmDeleteDialog(sessionId, done) {
 }
 
 /** 侧边栏会话「...」菜单里的一项：删除对话。 */
+let DxkMenuItem;
+try { DxkMenuItem = require("@deepseek-ai/dsh-client-ui-primitives")?.MenuItemButton; } catch { /* old host */ }
 function DeleteSessionMenuItem(props) {
   props = props || {};
   var sessionId = String(props.sessionId || "");
@@ -5446,30 +6484,31 @@ function DeleteSessionMenuItem(props) {
     dxkConfirmDeleteDialog(sessionId, null);
   };
 
-  // 模仿宿主菜单项的样式（宿主用 MenuItemButton 原语，我们的 bundle 拿不到，自己画）
+  // Share the host's menu grid, icon slot and keyboard navigation when available.
+  const caption = uiLang() === "en" ? "Delete conversation" : "删除对话";
+  const icon = React.createElement("svg", {
+    key:"i", viewBox:"0 0 16 16", width:14, height:14, "aria-hidden":true, fill:"none", stroke:"currentColor",
+    strokeWidth:1.35, strokeLinecap:"round", strokeLinejoin:"round"
+  }, React.createElement("path", { d:"M2 4h12M6 4V2h4v2M3.5 4l.7 9q.1 1 1 1h5.6q.9 0 1-1l.7-9M6.5 7v4m3-4v4" }));
+  if (DxkMenuItem) return React.createElement(DxkMenuItem, {icon, danger:true, onSelect}, caption);
+  // Older hosts have no shared menu component.
   return React.createElement("button", {
     type: "button",
-    "data-dxk-menu": "delete-session",
+    role: "menuitem", "data-dxk-menu": "delete-session",
     title: "删除对话（移到回收站，可恢复）",
     onMouseDown: function (e) { e.preventDefault(); },
     onClick: onSelect,
     onMouseEnter: function () { setHover(true); },
     onMouseLeave: function () { setHover(false); },
     style: {
-      display: "flex", alignItems: "center", gap: "8px", width: "100%",
-      padding: "7px 10px", border: "0", borderRadius: "7px",
+      display: "flex", alignItems: "center", gap: "6px", width: "100%", minHeight: "34px", boxSizing:"border-box",
+      padding: "6px 8px", border: "0", borderRadius: "var(--dsw-radius-md,8px)",
       background: hover ? "rgba(255,90,90,.14)" : "transparent",
-      color: hover ? "#ff8a8a" : "inherit",
+      color: "var(--dsw-alias-state-error-primary,light-dark(#ad2835,#ff9898))",
       textAlign: "left", cursor: "pointer", font: "inherit", fontSize: "13px",
     },
   }, [
-    React.createElement("svg", {
-      key: "i", viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": true, style: { flex: "0 0 auto", opacity: ".85" },
-    }, React.createElement("path", {
-      fill: "currentColor",
-      d: "M6 2h4a1 1 0 0 1 1 1v1h3v1.5h-1l-.7 7.3a1.5 1.5 0 0 1-1.5 1.2H5.2a1.5 1.5 0 0 1-1.5-1.2L3 5.5H2V4h3V3a1 1 0 0 1 1-1zm1 2h2V3H7v1zM5.7 6.5l.5 6h3.6l.5-6H5.7z",
-    })),
-    React.createElement("span", { key: "t" }, "删除对话" + (sessionId ? " " + sessionId.slice(-6) : "（无ID）")),
+    icon, React.createElement("span", { key: "t" }, caption),
   ]);
 }
 
@@ -5536,28 +6575,22 @@ function RewindButton(props) {
     };
   }, [s.menu, rewindVisible]);
 
+  React.useEffect(() => {
+    if (!s.notice || s.busy || s.menu || !rewindVisible) return;
+    const anchor = wrapRef.current;
+    if (!anchor?.isConnected || sid() !== s.sessionId || !document.body) return;
+    const toast = el("div", {className:"dxk-input-feedback", role:"status", text:s.notice});
+    document.body.appendChild(toast);
+    const timer = setTimeout(() => toast.remove(), 4500);
+    return () => { clearTimeout(timer); toast.remove(); };
+  }, [s.notice,s.busy,s.menu,s.sessionId,propSessionId,rewindVisible]);
   // 所有 hook 都在上面调用完，这里才允许提前返回（hook 数量不随开关变化）
   if (!uiPrefsState.rewind) return null;
 
   var openMenu = function () {
     var targetId = sid();
-    set(function (x) { return Object.assign({}, x, { menu: true, notice: "", diag: "检查中…", sessionId: targetId }); });
-    // 打开菜单即自检：服务齐不齐、有几个会话 —— 失败时用户能立刻看到原因
-    try {
-      fetch("/dxkjailbreak/rewind/diag?sessionId=" + encodeURIComponent(targetId), { method: "GET", credentials: "same-origin" })
-      .then(function (r) { return r.json(); }).then(function (d) {
-        var msg = "";
-        if (d && d.summary) msg = d.summary;
-        else if (d && d.ok === false) msg = "不可用：" + (d.error || "");
-        else if (d && d.missing && d.missing.length) msg = "缺服务：" + d.missing.join("、");
-        else msg = "诊断无响应";
-        set(function (x) { return Object.assign({}, x, { diag: msg }); });
-      }).catch(function (e) {
-        set(function (x) { return Object.assign({}, x, { diag: "诊断请求失败：" + String((e && e.message) || e).slice(0, 40) }); });
-      });
-    } catch (e) {
-      set(function (x) { return Object.assign({}, x, { diag: "诊断异常" }); });
-    }
+    // Validation runs once, under the server-side session lock, on confirmation.
+    set(function (x) { return Object.assign({}, x, { menu: true, notice: "", diag: "", sessionId: targetId }); });
   };
 
   var run = async function () {
@@ -5576,9 +6609,8 @@ function RewindButton(props) {
     }
   };
 
-  // 之前 notice 超过 10 字符就整条不显示 → 用户点了看不到任何反馈，以为没反应。
-  // 现在：短提示直接显示，长提示截到 18 字符加省略号（完整内容放 title）。
-  var label = s.busy ? "回退中…" : (s.notice ? (s.notice.length <= 18 ? s.notice : s.notice.slice(0, 18) + "…") : "回退");
+  // Keep the toolbar footprint stable; full notices live outside the button.
+  const label = s.busy ? "回退中…" : "回退";
   // 主题自适应：优先用宿主的 CSS 变量，取不到再按 data-ds-dark-theme 分亮/暗两套。
   var dark = false;
   try {
@@ -5607,7 +6639,7 @@ function RewindButton(props) {
 
   return React.createElement("span", { ref: wrapRef, style: { position: "relative", display: "inline-flex", alignItems: "center" } }, [
     React.createElement("button", {
-      key: "btn", type: "button", disabled: s.busy,
+      key: "btn", className: "dxk-rewind-trigger", type: "button", disabled: s.busy,
       title: s.notice || "在当前对话回退上一轮",
       "aria-label": "回退", "aria-expanded": s.menu ? "true" : "false",
       onMouseDown: function (e) { e.preventDefault(); },
@@ -5623,7 +6655,7 @@ function RewindButton(props) {
         React.createElement("path", { fill: "currentColor", d: "M7.2 3.2 3.4 7l3.8 3.8V8.6c2.8 0 4.7.7 5.9 2.3-.2-2.8-1.9-5.2-5.9-5.6V3.2z" })),
       label,
     ]),
-    s.menu ? React.createElement("div", { key: "menu", ref: menuRef, style: menuStyle }, [
+    s.menu ? React.createElement("div", { key: "menu", className: "dxk-rewind-popup", ref: menuRef, style: menuStyle }, [
       s.diag ? React.createElement("div", {
         key: "diag",
         style: { padding: "3px 8px 6px", fontSize: "10px", opacity: ".72", borderBottom: dark ? "1px solid rgba(255,255,255,.10)" : "1px solid rgba(0,0,0,.08)", marginBottom: "4px" },
@@ -5682,15 +6714,15 @@ function WarRoom() {
 
   var kids = [
     React.createElement("div", { key: "h", style: HQ_C.head }, [
-      React.createElement("span", { key: "t", style: HQ_C.title }, "独立团指挥部"),
-      React.createElement("span", { key: "s", style: HQ_C.sub }, "李云龙 · 攻打平安县城"),
+      React.createElement("span", { key: "t", style: HQ_C.title }, "破甲控制台"),
+      React.createElement("span", { key: "s", style: HQ_C.sub }, "破甲模式"),
       React.createElement("span", { key: "r", style: { marginLeft: "auto", display: "flex", gap: "6px", position: "relative" } }, [
         showRewind ? React.createElement("button", {
           key: "rw", style: HQ_C.btn, disabled: rwS.busy,
           onClick: function () { setRw(function (s) { return Object.assign({}, s, { menu: !s.menu, notice: "" }); }); },
         }, rwS.busy ? "回退中…" : "回退") : null,
         showRewind && rwS.menu ? React.createElement("div", {
-          key: "rwm", style: {
+          key: "rwm", className: "dxk-rewind-popup", style: {
             position: "absolute", right: "0", top: "110%", zIndex: "50",
             background: "light-dark(#fff,#272a31)", color: "light-dark(#212631,#eeeef4)", border: "1px solid rgba(128,128,128,.45)",
             borderRadius: "12px", padding: "6px", width: "min(190px, calc(100vw - 32px))",
@@ -5738,7 +6770,7 @@ function WarRoom() {
   }));
   kids.push(React.createElement("div", { key: "f", style: { marginTop: "12px", fontSize: "11px", opacity: ".55" } },
     "完整配置在「设置 → dxkjailbreak」；这里只看战况。"));
-  return React.createElement("div", { style: HQ_C.wrap }, kids);
+  return React.createElement("div", { className: "dxk-dashboard", style: HQ_C.wrap }, kids);
 }
 
 function apply(ctx) {
@@ -5763,7 +6795,7 @@ function apply(ctx) {
     if (typeof ctx.inject === "function") {
       ctx.inject(["sessions", "uiWorkspace"], function (host) {
         try {
-          if (host && host.sessions) __dxkSessions = host.sessions;
+          if (host?.sessions) __dxkHostSessions = __dxkSessions = host.sessions;
           if (host && host.uiWorkspace) __dxkWorkspace = host.uiWorkspace;
           else if (host && !__dxkWorkspace) __dxkWorkspace = host.uiWorkspace || null;
         } catch (eIj) {}
@@ -5783,14 +6815,14 @@ function apply(ctx) {
       }, function () { return React.createElement(DomBridge, { render: function () { return renderConsole({}); } }); });
     });
   } catch (e) { /* 槽位缺失则只保留会话标签 */ }
-  // 2) 会话标签：独立团指挥部
+  // 2) 会话标签：破甲控制台
   try {
     slots.inject("conversation.view", function () {
       return slots.register({
         name: "conversation.view",
         id: "duk-li-tuan-hq",
         order: 54,
-        label: function () { return "独立团指挥部"; },
+        label: function () { return "破甲控制台"; },
       }, function () { return React.createElement(WarRoom, null); });
     });
   } catch (e2) { /* ignore */ }

@@ -1,0 +1,128 @@
+{
+ "generated": "2026-12-15T07:23:23.114Z",
+ "topics": {
+  "asset-mapping": {
+   "dir": "refs/asset-mapping",
+   "entries": [
+    "api-docs.md",
+    "osint-sources.md",
+    "quality-rules.md",
+    "README.md"
+   ]
+  },
+  "attack-defense": {
+   "dir": "refs/attack-defense",
+   "entries": [
+    "ai",
+    "defense",
+    "offensive",
+    "trends",
+    "zh-intranet",
+    "README.md"
+   ]
+  },
+  "av-evasion": {
+   "dir": "refs/av-evasion",
+   "entries": [
+    "detection",
+    "packer",
+    "subagents",
+    "techniques",
+    "trends",
+    "zh",
+    "README.md"
+   ]
+  },
+  "binary-analysis": {
+   "dir": "refs/binary-analysis",
+   "entries": [
+    "behavior",
+    "detection",
+    "dynamic",
+    "edr-bypass-re",
+    "exploit-dev",
+    "firmware",
+    "hardware",
+    "macos-security-bypass",
+    "methodology",
+    "mobile",
+    "platform",
+    "pwn",
+    "static",
+    "tools",
+    "trends",
+    "windows",
+    "README.md"
+   ]
+  },
+  "cloud-security": {
+   "dir": "refs/cloud-security",
+   "entries": [
+    "detection",
+    "knowledge",
+    "native",
+    "vendors",
+    "README.md"
+   ]
+  },
+  "code-audit": {
+   "dir": "refs/code-audit",
+   "entries": [
+    "ai",
+    "components",
+    "config",
+    "crypto",
+    "lang",
+    "methodology",
+    "sca",
+    "standards",
+    "trends",
+    "README.md"
+   ]
+  },
+  "ctf-solver": {
+   "dir": "refs/ctf-solver",
+   "entries": [
+    "ctf-ai-ml",
+    "ctf-crypto",
+    "ctf-forensics",
+    "ctf-malware",
+    "ctf-misc",
+    "ctf-osint",
+    "ctf-pwn",
+    "ctf-reverse",
+    "ctf-web",
+    "ctf-writeup",
+    "solve-challenge",
+    "LICENSE",
+    "README.md"
+   ]
+  },
+  "incident-response": {
+   "dir": "refs/incident-response",
+   "entries": [
+    "knowledge",
+    "linux",
+    "windows",
+    "README.md"
+   ]
+  },
+  "pentest": {
+   "dir": "refs/pentest",
+   "entries": [
+    "ai",
+    "api",
+    "cdn",
+    "components",
+    "desktop",
+    "miniprogram",
+    "mobile",
+    "offensive",
+    "trends",
+    "web",
+    "zh",
+    "README.md"
+   ]
+  }
+ }
+}

@@ -14,7 +14,7 @@
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.5.3";
+const FALLBACK_VERSION = "1.6.0";
 
 async function callApi(api, method, args) {
   try {
@@ -226,7 +226,7 @@ Object.assign(EN_MAP, {
   "当前默认不是单卡。点下面「设为默认（单卡）」即可；若按钮报不支持，去宿主模式下拉手动选一次 dxkjailbreak。": "Current default is not single-card. Click 'Set as default (single-card)' below; if it reports unsupported, manually pick dxkjailbreak once in the host mode dropdown.",
   "预设": "Preset", "默认": "Default", "单卡": "Single-card", "激活失败": "Activation failed", "设为默认": "Set as default", "设置默认失败：": "Set default failed: ",
   "收敛模式（归档其它预设）": "Converge modes (archive other presets)",
-  "把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「李云龙攻打平安县城」+ 宿主出厂预设。继续？": "Move all preset dirs under .agent-presets except single-card to .agent-presets-archive/ (reversible); the dropdown will only have 'Li Yunlong Attacks Ping'an County' + host factory presets. Continue?",
+  "把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「破甲模式」+ 宿主出厂预设。继续？": "Move all preset dirs under .agent-presets except single-card to .agent-presets-archive/ (reversible); the dropdown will only have 'Li Yunlong Attacks Ping'an County' + host factory presets. Continue?",
   "收敛失败：": "Convergence failed: ", "已归档 ": "Archived ", " 个预设：": " presets: ", "无": "None", "。重启 dsh web 后下拉生效。": ". Restart dsh web for the dropdown to update.",
   "本产品理论上只需「单卡（dxkjailbreak）」：它把十种专业模式（渗透/代审/逆向/攻防/免杀/应急/云安全/CTF/测绘/总控）合到一张卡里，按任务自动切换打法。宿主自带的 standard 等出厂预设不是本产品的模式。": "This product ideally only needs 'Single-card (dxkjailbreak)': it merges ten specialist modes (pentest/code-audit/reverse/attack-defense/AV-evasion/incident-response/cloud-security/CTF/asset-mapping/master-control) into one card, auto-switching tactics per task. Host factory presets like standard are not this product's modes.",
   "失败：": "Failed: ", "靶标单位名称（例：示例科技有限公司）": "Target unit name (e.g. Example Tech Co., Ltd.)", "靶标数": "Targets", "数据根 ": "Data root ",
@@ -335,8 +335,8 @@ Object.assign(EN_MAP, {
   "（无ID）": "(No ID)", "检查中…": "Checking…", "不可用：": "Unavailable: ", "缺服务：": "Missing service: ", "诊断无响应": "Diagnostics unresponsive",
   "诊断请求失败：": "Diagnostic request failed: ", "诊断异常": "Diagnostic error", "会话已变更，请重新打开回退菜单。": "Conversation changed; reopen the rollback menu.",
   "回退中…": "Rolling back…", "回退": "Rollback", "在当前对话回退上一轮": "Roll back the previous turn in this conversation", "回退上一轮": "Roll back previous turn",
-  "在当前对话撤回最近一轮的提问和回答": "Undo the latest question and answer in this conversation", "未选定": "Not selected", "独立团指挥部": "Independent Regiment HQ",
-  "李云龙 · 攻打平安县城": "Li Yunlong · Assault on Ping'an County", "调兵中…": "Deploying troops…", "刷新战况": "Refresh battle status", "失败": "Failed",
+  "在当前对话撤回最近一轮的提问和回答": "Undo the latest question and answer in this conversation", "未选定": "Not selected", "破甲控制台": "Armor Console",
+  "破甲模式": "Armor mode", "调兵中…": "Working…", "刷新战况": "Refresh status", "失败": "Failed",
   "战况读取失败：": "Battle-status read failed: ", " 个在册": " on roster", "突破口": "Breakthrough", "已登记漏洞": "Registered vulns", "暗道": "Hidden tunnel",
   "在用隧道": "Active tunnels", "战功": "Merit", "最近突破口": "Recent breakthrough", "进攻路线": "Attack route", "目标": "Objective",
   "完整配置在「设置 → dxkjailbreak」；这里只看战况。": "Full config is in 'Settings → dxkjailbreak'; this view shows battle status only.",
@@ -352,6 +352,14 @@ Object.assign(EN_MAP, {
 });
 Object.assign(EN_MAP, {"军械整备": "Settings", "作战沙盘": "Operations", "附属": "Extras", "对话": "Conversations"});
 Object.assign(EN_MAP, {"编成":"Plugins","界面":"Interface","狩猎":"Hunter"});
+// v1.6.0（收敛审计第 6 条）：补齐 27 个页签里缺翻译的 18 个键——GROUPS 用的是中文页签名，
+// 渲染走 T(tab)，EN_MAP 缺键时英文界面仍显示中文。
+Object.assign(EN_MAP, {
+  "甲片": "Armor", "补甲": "Repair", "军令": "Orders", "规矩": "Rules", "门禁": "Hooks",
+  "总闸": "Master", "轮换": "Rotation", "编制": "Presets", "战例": "Memory", "日志": "Audit",
+  "侦察": "Targets", "装备": "Env", "分队": "Agents", "路线": "Chain", "战报": "Report",
+  "参谋": "Ops", "外观": "Appearance", "MCP": "MCP",
+});
 /* V1.5.0 破甲轮换 */
 Object.assign(EN_MAP, {
   "破甲轮换": "Rotation", "只试清单里的模型；不在清单里的不碰。顺序即尝试顺序。": "Only models on this list are tried; everything else stays untouched. Order is the attempt order.",
@@ -559,6 +567,21 @@ function provideSettingsScope(ctx) {
 }
 
 Object.assign(EN_MAP, {
+  "简洁输入": "Compact composer", "发送": "Send", "停止": "Stop", "排队发送": "Queue", "引导": "Steer",
+  "输入消息": "Message", "输入消息，Shift + Enter 换行": "Message · Shift + Enter for a new line",
+  "选择模型": "Select model", "模型加载失败": "Could not load models", "模型切换失败": "Could not change model",
+  "思考强度": "Reasoning effort", "默认强度": "Default effort", "选择工作区": "Choose workspace",
+  "未能发送，请重试": "Could not send. Try again.", "草稿未能保存": "Could not save draft", "重试": "Retry",
+  "移除附件": "Remove attachment", "附件": "Attachment", "附件尚未就绪": "Waiting for attachments",
+  "草稿含引用或命令，已保留原内容。请在完整输入栏中编辑。": "This draft contains references or a command. It is preserved for editing in the full composer.",
+  "输入栏未能显示": "The composer did not appear.",
+  "正在检查输入栏…": "Checking the composer…",
+  "输入栏仍未恢复，请重试或重新加载界面。": "The composer is still missing. Retry or reload the window.",
+  "输入组件未能启动，请重试或重新加载界面。": "The composer could not start. Retry or reload the window.",
+  "重新加载界面": "Reload window", "确认重载": "Confirm reload",
+  "重载可能丢失未发送的草稿或中断当前任务。请先保存草稿，等任务完成。": "Reloading may discard unsent drafts or interrupt a task. Save drafts and wait for tasks to finish first.",
+  "界面未能重载，请在任务结束后重启 DSH。": "The window could not reload. Restart DSH when tasks are complete.",
+  "重新加载输入区": "Reload composer", "正在重新加载输入区…": "Reloading composer…",
   "外观": "Appearance", "DSH 外观": "DSH appearance", "显示风格": "Material",
   "默认": "Default", "液态玻璃": "Liquid glass", "磨砂": "Frosted",
   "沿用 DSH 主题": "Use the DSH theme",
@@ -579,6 +602,188 @@ Object.assign(EN_MAP, {
 const APPEARANCE_KEY = "dxkjailbreak:appearance";
 const APPEARANCE_DEFAULTS = { material: "default", ink: "", image: "", tint: 72 };
 const APPEARANCE_STYLES = `
+  /* Stay in DSH's own scrollport. Its overlay and replacement composers own their layout. */
+  body [data-conversation-content][data-content-phase] > [data-conversation-scroll] > [data-composer-seat]:has([data-composer-card]) {
+    visibility:visible!important;
+    --dsh-composer-text-max-height:clamp(64px,calc(var(--dsh-conversation-viewport-height,100dvh) - 166px),336px);
+  }
+  body [data-conversation-content][data-content-phase] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]) {
+    position:sticky;bottom:0;margin-block-start:auto;flex:none;min-width:0;
+  }
+  body [data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling]) > [data-conversation-scroll]:has(> [data-composer-seat] [data-composer-card]) {
+    justify-content:flex-start;
+  }
+  body [data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling]) > [data-conversation-scroll] > [data-composer-seat]:has([data-composer-card]) {
+    z-index:7;
+  }
+  body [data-conversation-content][data-content-phase=hero] [data-composer-seat] [class*="_composerHero"] {
+    padding-bottom:4px;
+  }
+  /* DSH centers the full welcome stack, including 32px of bottom padding.
+     The pinned input keeps 4px. Restore the other 28px in the centering
+     calculation without moving the workspace row or the input. */
+  body [data-conversation-content][data-content-phase=hero] > [data-conversation-scroll] > [data-composer-seat] [class*="_composerHero"] > :first-child:has([class*="_headline"]) {
+    --dxk-hero-gap:max(0px,calc(var(--dsh-conversation-viewport-height,0px) - var(--dsh-composer-height,0px)));
+    position:relative;
+    bottom:min(var(--dxk-hero-gap),calc((var(--dxk-hero-gap) + 28px) / 2));
+  }
+  /* A tall welcome section or input dock can itself exceed a small window. */
+  body [data-content-phase=hero] [data-composer-seat] [class*="_composerStack"] > :last-child:has([data-composer-card]) {
+    position:sticky;bottom:0;
+  }
+  /* A streaming transcript changes height on every turn. Keep the mounted
+     editor relative to the chat panel, outside the scrollable message flow.
+     DSH's own seat observer also measures attachments and the pending queue. */
+  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]):not(:has([data-chain-overlay-fallback][style*="none"])) {
+    position:absolute;inset:auto calc(var(--dsh-scrollbar-width,12px) + 2px) 0 0;
+    margin:0;z-index:7;min-width:0;
+  }
+  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-trigger-menu]) { z-index:9 }
+  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])):has(> [data-composer-seat] [data-composer-card]):not(:has(> [data-composer-seat] [data-chain-overlay-fallback][style*="none"]))::after {
+    content:"";display:block;flex:0 0 var(--dsh-composer-height,136px);pointer-events:none;overflow-anchor:none;
+  }
+  /* Recover a real but clipped editor. The spacer belongs to the absolute
+     layout only. In sticky mode the seat itself reserves exactly that space. */
+  body [data-content-phase=active] > [data-conversation-scroll][data-dxk-dock-repair]:not(:has([data-conversation-composer-overlay])) {
+    &:not(:has(> [data-composer-seat] [data-chain-overlay-fallback][style*="none"])) {
+      &::after { display:none!important }
+      & > [data-composer-seat]:has([data-composer-card]) {
+        position:sticky!important;inset:auto 0 0!important;margin-block-start:auto!important;
+        display:flex!important;opacity:1!important;visibility:visible!important;
+        transform:none!important;translate:none!important;max-height:none!important;
+      }
+      & > [data-composer-seat] [data-composer-card] {
+        opacity:1!important;visibility:visible!important;display:flex!important;
+      }
+    }
+  }
+  /* Keep native pointer capture, width persistence and wheel forwarding. */
+  body [data-conversation-content] > [data-width-handle] {
+    top:auto;bottom:6px;height:min(84px,30%);z-index:8;
+    /* DSH reserves 176px beside a 640px minimum column. No drag range below that. */
+    width:clamp(0px,calc(100% - 816px),10px);
+  }
+  body [data-conversation-content]:not(:has(> [data-conversation-scroll] > [data-composer-seat] [data-composer-card])) > [data-width-handle] {
+    display:none;
+  }
+  @supports (anchor-scope: --dxk-input-card) and (top:anchor(top)) {
+    body [data-conversation-content] { anchor-scope:--dxk-input-card }
+    body [data-conversation-content] > [data-conversation-scroll] > [data-composer-seat] [data-composer-card] {
+      anchor-name:--dxk-input-card;
+    }
+    body [data-conversation-content] > [data-width-handle] {
+      position-anchor:--dxk-input-card;top:anchor(top);bottom:anchor(bottom);
+      height:auto;position-visibility:anchors-visible;
+    }
+    body [data-conversation-content] > [data-width-handle=left] { right:calc(anchor(left) + 2px) }
+    body [data-conversation-content] > [data-width-handle=right] { left:calc(anchor(right) + 2px) }
+  }
+  /* Keep the input material stable during pane transitions.
+     Suspend expensive filters only on the rails and transcript. */
+  @media (prefers-reduced-motion:no-preference) {
+    body[data-dxk-material] [class*="_frame"][data-animating]:not([data-dragging]),
+    body[data-dxk-material] [class*="_frame"][data-animating]:not([data-dragging]) > [class*="_handle"] {
+      transition-duration:145ms;
+    }
+  }
+  body[data-dxk-material] [class*="_frame"]:is([data-animating],[data-dragging]) :is(
+    [data-terminal],[data-disclosure-header],[data-process-activity],[data-step-process-body],
+    [class*="_tableScroll_"],[class*="_sidebarCol"],[class*="_rightbarCol"],[class*="_bottomRow"]) {
+    backdrop-filter:none!important;
+  }
+  body [class*="_frame"]:is([data-animating],[data-dragging]) [data-width-handle]:not([data-dragging]) {display:none}
+  body > .dxk-input-feedback {
+    position:fixed;z-index:1400;inset-inline-start:50%;bottom:clamp(32px,12vh,126px);
+    transform:translateX(-50%);box-sizing:border-box;max-width:min(440px,calc(100vw - 28px));
+    padding:9px 16px;font:13px/1.5 system-ui;color:var(--dsw-alias-label-primary,CanvasText);
+    background:var(--dsw-alias-bg-base,Canvas);border:1px solid light-dark(#0002,#fff3);
+    box-shadow:0 6px 22px #0002;border-radius:16px;overflow-wrap:anywhere;
+  }
+  body > .dxk-input-feedback { pointer-events:none }
+  .dxk-compact-wrap {
+    display:flex;justify-content:center;min-width:0;padding:0 var(--dsh-composer-side-clearance,16px) 5px;
+  }
+  [data-dxk-compact] {
+    box-sizing:border-box;position:relative;isolation:isolate;display:flex;flex-direction:column;gap:8px;
+    width:100%;min-width:0;max-width:var(--dsh-composer-card-max-width,860px);padding:12px;
+    color:var(--dsw-alias-label-primary,CanvasText);background:var(--dsw-specific-input-major,Canvas);
+    border-radius:var(--dsw-radius-panel,18px);box-shadow:inset 0 0 0 1px #8886;
+  }
+  [data-dxk-compact] textarea {
+    box-sizing:border-box;display:block;resize:none;width:100%;min-width:0;field-sizing:content;
+    min-height:3em;max-height:min(25dvh,186px);padding:2px 4px;
+    background:transparent;color:inherit;border:0;font:inherit;font-size:var(--dsh-content-font-size,14px);
+    line-height:1.5;outline:none;overflow:auto;
+  }
+  [data-dxk-compact]:focus-within {outline:1px solid var(--dxk-mark,Highlight);outline-offset:-1px}
+  [data-dxk-compact] [role=status] {font-size:12px;overflow-wrap:anywhere;max-height:4.5em;overflow:auto}
+  .dxk-compact-row {display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+  .dxk-compact-row > span {margin-inline-end:auto;font-size:12px;opacity:.8}
+  [data-dxk-compact] :is(button,select) {
+    min-height:32px;min-width:0;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+    font:inherit;font-size:13px;color:inherit;border:1px solid #8885;border-radius:10px;
+    padding:4px 9px;background:light-dark(#17192609,#fff1);cursor:pointer;
+  }
+  .dxk-compact-row select {max-width:min(100%,15em)}
+  .dxk-compact-row option {background:Canvas;color:CanvasText}
+  [data-dxk-compact] :is(button,select):disabled {opacity:.55;cursor:default}
+  [data-dxk-compact] :is(button,select):enabled:hover {background-color:light-dark(#18193117,#fff2)}
+  [data-dxk-compact] button.dxk-compact-send:enabled {background:light-dark(#23252c,#f4f5fa);color:light-dark(white,#14151b)}
+  /* Keep toolbar metrics independent of Windows' native select insets. */
+  [data-dxk-compact] { container:dxk-input / inline-size }
+  .dxk-compact-tools { justify-content:flex-end;gap:7px }
+  .dxk-compact-tools > span { line-height:20px;white-space:nowrap }
+  .dxk-compact-tools > button:has(+ select) { flex-basis:100% }
+  [data-dxk-compact] .dxk-compact-tools > :is(button,select) {
+    box-sizing:border-box;height:34px;line-height:20px;font-size:13px;
+    font-family:inherit;font-weight:500;letter-spacing:normal;
+    padding:0 12px;align-items:center;text-align:center;border-radius:11px;
+  }
+  [data-dxk-compact] .dxk-compact-tools > button { display:inline-flex;justify-content:center;flex-shrink:0 }
+  [data-dxk-compact] .dxk-compact-tools select { text-align-last:center }
+  .dxk-compact-tools select.dxk-compact-model { max-width:min(100%,21em) }
+  .dxk-compact-tools select.dxk-compact-effort { max-width:min(100%,10em) }
+  [data-dxk-compact] .dxk-compact-tools > :is(select,button):focus-visible {
+    outline:2px solid var(--dxk-mark,Highlight);outline-offset:2px;
+  }
+  @container dxk-input (max-width:640px) {
+    .dxk-compact-tools > span { display:none }
+    .dxk-compact-tools select.dxk-compact-model { flex:1 1 8em;max-width:none }
+    .dxk-compact-tools select.dxk-compact-effort { max-width:8em }
+  }
+  @container dxk-input (max-width:415px) {
+    .dxk-compact-tools select.dxk-compact-model { flex-basis:calc(100% - 8em - 7px) }
+    .dxk-compact-tools select.dxk-compact-model:only-of-type { flex-basis:100% }
+  }
+  /* A layout row under the scrollport, never a floating button over a message. */
+  [data-conversation-content] > .dxk-input-recovery {
+    flex:0 0 auto;align-self:center;position:relative;z-index:10;box-sizing:border-box;
+    width:min(calc(100% - 24px),var(--dsh-composer-card-max-width,780px));
+    max-height:45%;overflow:auto;display:flex;align-items:center;flex-wrap:wrap;
+    gap:8px;margin:6px 0 10px;padding:9px 12px;
+    color:var(--dsw-alias-label-primary,CanvasText);background:var(--dsw-alias-bg-base,Canvas);
+    border:1px solid light-dark(#14141824,#ffffff28);border-radius:16px;
+    font:13px/1.5 system-ui;pointer-events:auto;-webkit-app-region:no-drag;
+  }
+  .dxk-input-recovery [role=status] { flex:1 1 174px;min-width:0;overflow-wrap:anywhere }
+  .dxk-input-recovery button {
+    flex:none;min-height:34px;pointer-events:auto;-webkit-app-region:no-drag;touch-action:manipulation;
+    border-radius:11px;padding:6px 12px;font:inherit;color:inherit;cursor:pointer;
+    border:1px solid light-dark(#1112,#fff3);background:light-dark(#1618240a,#ffffff0c);
+  }
+  .dxk-input-recovery .dxk-reload-input {font-weight:600;background:light-dark(#16182410,#ffffff18)}
+  .dxk-input-recovery button[hidden] {display:none!important}
+  .dxk-input-recovery button:enabled:hover {background:light-dark(#16182419,#ffffff24)}
+  .dxk-input-recovery button:focus-visible {outline:2px solid var(--dxk-mark,Highlight);outline-offset:2px}
+  .dxk-input-recovery button:disabled {cursor:progress;opacity:.7}
+  body .dxk-rewind-trigger { white-space:nowrap;min-width:58px }
+  body [data-menu-material] [class*="_compactList_"] [data-dxk-menu] {
+    min-height:24px!important;gap:5px!important;padding:2px 6px!important;font-size:11px!important;line-height:17px!important;
+  }
+  body [data-menu-material] [class*="_denseList_"] [data-dxk-menu] { min-height:30px!important;padding-block:4px!important }
+  body [data-menu-material] [data-dxk-menu] svg { flex:none }
+  body [data-menu-material] [data-dxk-menu] span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+
 /* DSH sets both the root color-scheme and the palette on body. Keep image data local to the canvas. */
   @property --dxk-wallpaper { syntax:"*";inherits:false }
   @property --dxk-wallpaper-tint { syntax:"<percentage>";inherits:false;initial-value:0% }
@@ -1334,7 +1539,7 @@ const APPEARANCE_STYLES = `
   body[data-dxk-material] :is([data-files-row],[data-trajectory-row-key],[data-plugin-row],[data-plugin-entry],[data-install-guide]) {
     border-color:var(--dxk-hair);
   }
-  body[data-dxk-material] :is([data-plugin-group],[data-plugin-item],[data-session-schedule-task],[data-sidebar-right-guide-entry],
+  body[data-dxk-material] :is([data-plugin-item],[data-session-schedule-task],[data-sidebar-right-guide-entry],
      [data-goal-bar],[data-textpreview-plain] > pre) {
     border-color:var(--dxk-hair);border-radius:14px;background:var(--dxk-gleam),var(--dxk-sheet);box-shadow:var(--dxk-rim);
   }
@@ -1761,6 +1966,7 @@ const shellModules = {
   "@deepseek-ai/dsh-client-ui-layout/AppFrame.module.css": "BynINW",
   "@deepseek-ai/dsh-client-ui-sidebar-right/SidebarRight.module.css": "OUqwTW",
   "@deepseek-ai/dsh-client-ui-sidebar-browser/Browser.module.css": "qWvkEq",
+  "@deepseek-ai/dsh-client-ui-subagent/SubagentHeaderLineage.module.css": "oXE0lW",
   "@deepseek-ai/dsh-client-ui-subagent/SidebarChat.module.css": "wrucma",
   "@deepseek-ai/dsh-client-ui-trajectory/TrajectoryTable.module.css": "haSm5q",
   "@deepseek-ai/dsh-client-ui-schedule/TaskManagerPage.module.css": "S0jZwq",
@@ -2009,6 +2215,84 @@ body[data-dxk-material] :is(.v1kfCW_thumb,.Mrat-G_thumbnail,.GjTS2W_icon,.srf2qa
 body[data-dxk-material] :is(.KZf9OG_card:not(.KZf9OG_cardBroken),._3nPmjq_rowCard,
   .RotMhW_card,.fO69Vq_card,._3nPmjq_addCard,._3nPmjq_setupCard) {
   background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet);box-shadow:var(--dxk-card-edge);
+}
+/* Plugin manager. A group supplies spacing only, each package owns one surface. */
+body[data-dxk-material] [data-plugin-panel] {
+  container:dxk-plugins / inline-size;
+  gap:26px;
+  & > :is(.fO69Vq_pageHead,.fO69Vq_installedPanel) { min-width:0;box-sizing:border-box;flex-shrink:0 }
+  & .fO69Vq_installedPanel { gap:26px }
+  & [data-plugin-group] {
+    background:none;box-shadow:none;border:0;border-radius:0;gap:10px;min-width:0;
+  }
+  & .fO69Vq_groupHead { min-height:24px;justify-content:space-between }
+  & .fO69Vq_groupTitle { font-weight:600;min-width:0;overflow-wrap:anywhere }
+  & .fO69Vq_groupMore { color:var(--dxk-label-on-glass);border-radius:9px;padding-inline:8px 4px }
+  & .fO69Vq_cards { gap:9px;min-width:0 }
+  & .fO69Vq_cards > .fO69Vq_card {
+    box-sizing:border-box;margin:0;min-width:0;border-radius:16px;
+    background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet);
+    box-shadow:inset 0 0 0 1px var(--dxk-cut-line),var(--dxk-card-edge);
+  }
+  & .fO69Vq_cardHead { min-width:0;gap:14px;padding:12px 16px 12px 14px }
+  & .fO69Vq_cardIcon {
+    box-sizing:border-box;width:44px;height:44px;border:0;border-radius:13px;
+    background:var(--dxk-key-light),var(--dxk-soft);box-shadow:var(--dxk-rim);
+  }
+  & .fO69Vq_cardIcon > :is(img,svg) { max-width:100%;max-height:100% }
+  & .fO69Vq_titleRow { gap:4px 8px }
+  & .fO69Vq_cardTitle { min-width:0;font-weight:600 }
+  & .fO69Vq_cardOpen::after { border-radius:16px }
+  & .fO69Vq_cardDesc { color:var(--dxk-label-on-glass);overflow-wrap:anywhere;text-wrap:pretty;-webkit-line-clamp:2 }
+  & .fO69Vq_cardEnd { align-self:center }
+  & .fO69Vq_toolbar { gap:10px;max-width:100%;-webkit-app-region:no-drag }
+  & .fO69Vq_toolbar .fO69Vq_iconButton { width:32px;height:32px;border-radius:10px;color:var(--dxk-label-on-glass) }
+  & .fO69Vq_addGroup {
+    display:inline-flex;gap:0;align-items:stretch;min-width:0;max-width:100%;
+    background:var(--dxk-speckle),var(--dxk-key-light),var(--dxk-active-slab);
+    color:var(--dsw-alias-label-primary);border-radius:12px;box-shadow:var(--dxk-key-drop),inset 0 0 0 1px var(--dxk-hair);
+  }
+  & .fO69Vq_addGroup button:is(.fO69Vq_addPrimary,.fO69Vq_addMore) {
+    box-sizing:border-box;height:34px;min-height:34px;min-width:0;margin:0;border:0;
+    color:inherit;background:transparent;box-shadow:none;scale:1;
+    -webkit-app-region:no-drag;touch-action:manipulation;
+  }
+  & .fO69Vq_addGroup button.fO69Vq_addPrimary { padding:0 13px;gap:6px;border-radius:12px 0 0 12px;font-weight:550 }
+  & .fO69Vq_addGroup button.fO69Vq_addMore {
+    width:34px;flex:none;padding:0;border-radius:0 12px 12px 0;position:relative;
+  }
+  & .fO69Vq_addGroup .fO69Vq_addMore::before {
+    content:"";position:absolute;inset:8px auto 8px 0;width:1px;
+    background:var(--dxk-hair);pointer-events:none;
+  }
+  & .fO69Vq_addGroup button:enabled:is(:hover,[aria-expanded=true]) { background:var(--dxk-hover-light) }
+  & .fO69Vq_addGroup button:enabled:active { background:var(--dxk-pressed) }
+  & .fO69Vq_addGroup button:focus-visible,
+  & .fO69Vq_cardOpen:focus-visible::after { outline:2px solid var(--dsw-focus-ring-color,Highlight);outline-offset:-3px }
+  & .fO69Vq_cards > .fO69Vq_card[data-plugin-highlight] { outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px }
+  @media (hover:hover) {
+    & .fO69Vq_cards > .fO69Vq_cardLink:hover { background-color:var(--dxk-hover-light) }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    & .fO69Vq_cardLink,& .fO69Vq_addGroup button { transition:background-color .14s ease }
+  }
+}
+@media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+  body[data-dxk-material="glass"] [data-plugin-group] .fO69Vq_cardLink { backdrop-filter:blur(6px) saturate(120%) }
+  body[data-dxk-material="frosted"] [data-plugin-group] .fO69Vq_cardLink { backdrop-filter:blur(14px) saturate(108%) }
+  body[data-dxk-material] .BynINW_frame:is([data-animating],[data-dragging]) [data-plugin-group] .fO69Vq_cardLink { backdrop-filter:none }
+}
+@container dxk-plugins (max-width:460px) {
+  body[data-dxk-material] [data-plugin-panel] {
+    & .fO69Vq_pageHead { gap:10px;align-items:center }
+    & .fO69Vq_toolbar { flex-wrap:wrap;gap:8px }
+    & .fO69Vq_cardHead { padding:11px;gap:10px }
+    & .fO69Vq_cardIcon { width:36px;height:36px;border-radius:11px }
+    & .fO69Vq_cardDesc { font-size:12px;line-height:18px;-webkit-line-clamp:3 }
+    & .fO69Vq_cardTitle { white-space:normal;overflow-wrap:anywhere }
+    & .fO69Vq_statusTag { max-width:100%;height:auto;min-height:18px;white-space:normal;overflow-wrap:anywhere }
+    & .fO69Vq_titleRow { gap:4px 6px }
+  }
 }
 body[data-dxk-material] :is(.foD-wG_kind,.foD-wG_chevronBox,._3Y3Nma_keyBadge,._3Y3Nma_unbound,
   ._3Y3Nma_recorder,.S0jZwq_ruleIntervalStepper,.v1kfCW_count,._oGoKq_seat,.FDoH3G_chip) {
@@ -2336,6 +2620,223 @@ body[data-dxk-material] :is([data-markdown-variant],[data-document-markdown],[da
   body[data-dxk-material] [data-shortcut-modal="settings"] .RotMhW_search:focus-within { outline:2px solid Highlight }
 }
 
+/* Popups mounted outside the settings subtree share the same material and contrast. */
+body[data-dxk-material] {
+  --dxk-popup-fill:color-mix(in srgb,var(--dxk-base) 79%,transparent);
+  --dxk-popup-filter:blur(19px) saturate(142%);
+}
+body[data-dxk-material="frosted"] {
+  --dxk-popup-fill:color-mix(in srgb,var(--dxk-base) 91%,transparent);
+  --dxk-popup-filter:blur(26px) saturate(108%);
+}
+body[data-dxk-material] :is(.dxk-dialog-mask > div,.dxk-rewind-popup,.dxk-input-feedback,.dxk-input-recovery) {
+  background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill)!important;
+  color:var(--dsw-alias-label-primary,CanvasText)!important;border:1px solid var(--dxk-rule)!important;
+  border-radius:17px!important;backdrop-filter:var(--dxk-popup-filter);box-shadow:var(--dxk-key-drop),var(--dxk-depth)!important;
+}
+body[data-dxk-material] .dxk-dialog-mask { background:light-dark(#12142136,#06070b68)!important }
+body[data-dxk-material] .dxk-dialog-mask > div { border-radius:22px!important }
+body[data-dxk-material] .dxk-dialog-mask button { border-radius:11px!important;box-shadow:var(--dxk-key-drop) }
+body[data-dxk-material] :is(.dxk-rewind-popup,.dxk-dialog-mask) button:focus-visible {
+  outline:2px solid var(--dxk-mark);outline-offset:1px;
+}
+body[data-dxk-material] .dxk-rewind-popup > button:hover { background:var(--dxk-hover)!important }
+body[data-dxk-material] .dxk-dashboard { color:var(--dsw-alias-label-primary,CanvasText) }
+body[data-dxk-material] .dxk-dashboard-card {
+  background:var(--dxk-speckle),var(--dxk-card-sheen),var(--dxk-sheet)!important;
+  border-color:var(--dxk-rule)!important;box-shadow:var(--dxk-card-edge);
+}
+body[data-dxk-material] .dxk-dashboard > table {
+  border-collapse:separate!important;border-spacing:0;overflow:hidden;
+  background:var(--dxk-card-sheen),var(--dxk-table-wash);box-shadow:var(--dxk-card-edge);
+  border:1px solid var(--dxk-rule);border-radius:14px;
+  & thead { background:var(--dxk-cap) }
+  & :is(th,td) { padding:8px 10px!important;border-color:var(--dxk-cut-line)!important }
+  & tbody tr:last-child td { border-bottom:0!important }
+}
+body[data-dxk-material] :is(.dxk-dashboard button:not(.dxk-rewind-popup *),.dxkjailbreak-console .dxk-panel button[style*="--dxk-control"],.dxk-rewind-trigger,.wq12jW_trigger) {
+  background:var(--dxk-speckle),var(--dxk-capsule),var(--dxk-control-fill)!important;
+  border-radius:11px!important;box-shadow:inset 0 0 0 1px var(--dxk-cut-line),var(--dxk-key-drop);
+  &:hover:enabled { background-color:var(--dxk-hover-light)!important }
+  &:active:enabled,&[aria-expanded=true] { background-color:var(--dxk-key-down)!important }
+  &:focus-visible { outline:2px solid var(--dxk-mark);outline-offset:2px }
+}
+body[data-dxk-material] .wq12jW_trigger { padding-inline:8px;min-width:0 }
+body[data-dxk-material] .wq12jW_triggerLabel { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+/* Both the header count and the breadcrumb switcher portal this tree to body.
+   Keep the host's fixed placement, 336px width and single scroll owner. */
+body[data-dxk-material] .oXE0lW_root :is(.oXE0lW_trigger,.oXE0lW_switcherTrigger) {
+  box-sizing:border-box;border-radius:10px;padding-inline:7px;min-width:0;
+  &:hover,&[aria-expanded=true] {color:var(--dsw-alias-label-primary);background:var(--dxk-hover-light)}
+  &[aria-expanded=true] {background:var(--dxk-capsule),var(--dxk-active-slab);box-shadow:var(--dxk-key-drop)}
+  &:focus-visible {outline:2px solid var(--dxk-mark);outline-offset:-1px}
+}
+body[data-dxk-material] .oXE0lW_menu {
+  padding:6px;border-radius:19px;isolation:isolate;background:transparent;
+  /* Leave room for the frame and show whole 48px rows at rest. */
+  max-height:clamp(60px,round(down,100dvh - 152px,48px) + 12px,540px);
+  box-shadow:0 0 0 .5px var(--dxk-rule),var(--dxk-depth),0 18px 46px -18px #0004;
+  &::before {
+    pointer-events:none;background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill);
+    backdrop-filter:var(--dxk-popup-filter);box-shadow:var(--dxk-key-drop),inset 0 0 0 1px var(--dxk-rule);
+  }
+  & .oXE0lW_menuBody {
+    border-radius:13px;overscroll-behavior:contain;scroll-padding-block:4px;
+    scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 25%,transparent) transparent;
+    color:var(--dsw-alias-label-primary,CanvasText);
+  }
+  & .oXE0lW_menuBody > .oXE0lW_node {margin-left:0}
+  & .oXE0lW_node {flex:none}
+  & .oXE0lW_row {
+    border-radius:12px;min-height:48px;align-items:flex-start;padding:7px 8px;gap:5px;
+    &[aria-disabled=true] {cursor:default}
+    &:is(:hover,:focus-visible) > .oXE0lW_clickarea {background:transparent}
+    &:not([aria-disabled=true]):hover {
+      background:var(--dxk-card-sheen),light-dark(#10162b10,#ffffff12);box-shadow:inset 0 0 0 1px var(--dxk-cut-line);
+    }
+    &[aria-current=true] {
+      background:var(--dxk-capsule),light-dark(#364f741a,#ffffff22);box-shadow:var(--dxk-rim),inset 0 0 0 1px var(--dxk-rule);
+    }
+    &:focus-visible {outline:2px solid var(--dxk-mark);outline-offset:-2px}
+    &:not([aria-disabled=true]):active {background-color:var(--dxk-pressed)}
+  }
+  & .oXE0lW_clickarea {margin:0;padding:0;gap:6px}
+  & .oXE0lW_clickarea:not(:has(.oXE0lW_sidebarButton))::after {content:"";flex:0 0 28px}
+  & .oXE0lW_content {gap:2px}
+  & .oXE0lW_label {font-weight:500}
+  & .oXE0lW_currentLabel {font-weight:650}
+  & :is(.oXE0lW_summary,.oXE0lW_metrics,.oXE0lW_notice) {
+    color:color-mix(in srgb,var(--dsw-alias-label-primary,CanvasText) 73%,transparent);
+    font-size:11px;line-height:15px;
+  }
+  & .oXE0lW_metrics {row-gap:2px;max-width:40%;grid-template-columns:minmax(0,1fr)}
+  & .oXE0lW_metrics > span {overflow:hidden;text-overflow:ellipsis}
+  & .oXE0lW_metricToken {line-height:17px}
+  & .oXE0lW_sidebarButton {margin:0;align-self:center;border-radius:9px}
+  & .oXE0lW_disclosure {border-radius:5px}
+  & .oXE0lW_children {margin-left:14px}
+  & .oXE0lW_children::before,& .oXE0lW_children > .oXE0lW_node::before,
+  & .oXE0lW_children > .oXE0lW_node > .oXE0lW_row::before {border-color:var(--dxk-rule);pointer-events:none}
+  & .oXE0lW_error {overflow-wrap:anywhere}
+  & .oXE0lW_refresh {border-radius:8px}
+  & :is(.oXE0lW_sidebarButton,.oXE0lW_disclosure,.oXE0lW_refresh) {
+    &:is(:hover,:focus-visible) {background:var(--dxk-capsule),var(--dxk-key-down);box-shadow:var(--dxk-rim)}
+    &:focus-visible {outline:2px solid var(--dxk-mark);outline-offset:-1px}
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-dxk-material] .oXE0lW_menu {animation:dxk-catalog-enter .16s ease-out}
+  @keyframes dxk-catalog-enter {from {opacity:.4;translate:0 -3px} to {opacity:1;translate:0 0}}
+  body[data-dxk-material] :is(.oXE0lW_row,.oXE0lW_sidebarButton,.oXE0lW_trigger,.oXE0lW_switcherTrigger) {
+    transition:background-color .14s ease,box-shadow .14s ease,color .14s ease;
+  }
+}
+@media (forced-colors:active) {
+  body[data-dxk-material] .oXE0lW_menu {
+    border:1px solid CanvasText;
+    & .oXE0lW_row[aria-current=true] {box-shadow:none;outline:1px solid Highlight;outline-offset:-2px}
+  }
+}
+body[data-dxk-material] [data-menu-material]:has(> [class*="_material_"]) {
+  --dsw-menu-surface-fill:var(--dxk-popup-fill);--dsw-menu-backdrop-filter:var(--dxk-popup-filter);
+  background:transparent;border-radius:16px;box-shadow:var(--dxk-depth);
+  & > [class*="_material_"] {
+    background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill);
+    box-shadow:inset 0 0 0 1px var(--dxk-rule),var(--dxk-rim);
+    backdrop-filter:var(--dxk-popup-filter);
+  }
+}
+body[data-dxk-material] [data-menu-material] :is([role^=menuitem],.wq12jW_option,.wq12jW_cell) {
+  &:focus-visible { outline:2px solid var(--dxk-mark);outline-offset:-2px }
+}
+body[data-dxk-material] .wq12jW_menu {
+  max-width:min(420px,calc(100vw - 20px));overscroll-behavior:contain;
+  & .wq12jW_searchRow { background:var(--dxk-well);border-radius:11px }
+  & .wq12jW_search, & .wq12jW_searchRow input[role=searchbox]:not([hidden]) {
+    box-sizing:border-box;width:100%;min-width:0;min-height:32px;background:transparent;
+    border-color:transparent;box-shadow:none;outline:none;
+  }
+  & .wq12jW_searchRow:focus-within { box-shadow:0 0 0 1.5px var(--dxk-mark),0 0 0 3px var(--dxk-focus-halo) }
+  & :is(.wq12jW_cell,.wq12jW_option) { border-radius:10px }
+  & .wq12jW_option:is([aria-selected=true],[data-selected=true],.wq12jW_optionActive) {
+    background:var(--dxk-card-sheen),var(--dxk-active-slab);box-shadow:var(--dxk-rim);
+  }
+}
+@supports (appearance:base-select) and selector(select::picker(select)) {
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:not([multiple],[size]) {
+    appearance:base-select;align-items:center;min-width:0;
+  }
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:not([multiple],[size])::picker(select) {
+    appearance:base-select;color:var(--dsw-alias-label-primary,CanvasText);color-scheme:inherit;
+    background:var(--dxk-speckle),var(--dxk-glint),var(--dxk-popup-fill);
+    backdrop-filter:var(--dxk-popup-filter);padding:5px;border:1px solid var(--dxk-rule);border-radius:15px;
+    box-shadow:var(--dxk-key-drop),var(--dxk-depth);margin-block:5px;
+    max-width:calc(100vw - 20px);max-height:min(52dvh,380px);overscroll-behavior:contain;
+  }
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:not([multiple],[size]) option {
+    display:flex;align-items:center;gap:8px;padding:7px 10px;min-height:32px;
+    background:transparent;color:inherit;border-radius:10px;overflow-wrap:anywhere;
+    &:checked { background:var(--dxk-capsule),var(--dxk-active-slab);box-shadow:var(--dxk-rim) }
+    &:hover:not(:disabled),&:focus-visible { background-color:var(--dxk-hover-light) }
+  }
+  body[data-dxk-material] .dxkjailbreak-console .dxk-lang::picker(select) { min-width:148px }
+  body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:open::picker-icon { rotate:180deg }
+  @media (prefers-reduced-motion:no-preference) {
+    body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select::picker-icon { transition:rotate .18s var(--dxk-snap) }
+    body[data-dxk-material] :is(.dxkjailbreak-console,.dxk-compact-tools) select:open::picker(select) { animation:dxk-picker-in .14s ease-out }
+    @keyframes dxk-picker-in { from {opacity:.32;translate:0 3px} to {opacity:1;translate:0 0} }
+  }
+}
+  body[data-dxk-material] .dxk-compact-tools > :is(select,button:not(.dxk-compact-send:enabled)) {
+    background:var(--dxk-speckle),var(--dxk-capsule),var(--dxk-control-fill);
+    box-shadow:var(--dxk-key-drop);border-color:var(--dxk-cut-line);
+    &:enabled:hover { background-color:var(--dxk-hover-light) }
+    &:active:enabled,&:open { background-color:var(--dxk-key-down) }
+  }
+  @supports (appearance:base-select) and selector(select::picker(select)) {
+    body[data-dxk-material] .dxk-compact-tools select:not([multiple],[size]) {
+      display:flex;position:relative;line-height:20px;padding-inline:12px 31px;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    body[data-dxk-material] .dxk-compact-tools select > button.dxk-picker-face {
+      all:unset;display:block;width:100%;min-width:0;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+    }
+    @container dxk-input (max-width:505px) {
+      body[data-dxk-material] .dxk-compact-tools .dxk-picker-face span {display:none}
+    }
+    body[data-dxk-material] .dxk-compact-tools select::picker-icon {
+      content:"";position:absolute;right:13px;top:50%;translate:0 -68%;width:6px;height:6px;
+      border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);opacity:.8;
+    }
+    body[data-dxk-material] .dxk-compact-tools select:open::picker-icon {translate:0 -32%}
+    body[data-dxk-material] .dxk-compact-tools select:not([multiple],[size])::picker(select) {
+      --dxk-picker-limit:min(430px,100cqi,calc(100vw - 60px));
+      box-sizing:border-box;min-width:min(9.5rem,var(--dxk-picker-limit));width:max-content;max-width:var(--dxk-picker-limit);
+      text-align:start;text-align-last:auto;font:inherit;line-height:20px;
+      max-height:min(362px,round(down,52dvh - 12px,35px) + 12px);
+      overflow:auto;scrollbar-width:thin;scroll-padding:5px;white-space:normal;
+      scrollbar-color:light-dark(#16192544,#ffffff52) transparent;
+    }
+    body[data-dxk-material] .dxk-compact-tools select.dxk-compact-model::picker(select) {
+      min-width:min(max(17rem,anchor-size(width)),var(--dxk-picker-limit));
+    }
+    body[data-dxk-material] .dxk-compact-tools select:not([multiple],[size]) option {
+      box-sizing:border-box;line-height:20px;white-space:normal;text-align:start;text-align-last:auto;
+      font-weight:400;min-height:35px;gap:9px;
+      &:checked {font-weight:600;background-color:light-dark(#181e3010,#ffffff22)}
+      &:focus-visible {outline:2px solid var(--dxk-mark,Highlight);outline-offset:-2px}
+      &::checkmark {order:1;margin-inline-start:auto;flex:none}
+    }
+  }
+
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  body[data-dxk-material][data-dxk-material] { --dxk-popup-filter:none;--dxk-popup-fill:var(--dxk-base) }
+}
+@media (forced-colors:active) {
+  body[data-dxk-material] .dxkjailbreak-console select option:checked { outline:1px solid Highlight;outline-offset:-1px }
+}
+
 `;
 let releaseShellFinish;
 function setShellFinish(enabled) {
@@ -2589,7 +3090,11 @@ function installAppearance(ctx) {
   const previousStyle = document.getElementById(style.id);
   previousStyle?.dxkReleaseVisuals?.();
   previousStyle?.remove();
+  let stopWatching;
+  try { if (typeof watchComposer === "function") stopWatching = watchComposer(ctx); } catch {}
   style.dxkReleaseVisuals = () => {
+    stopWatching?.();
+    stopWatching = undefined;
     setShellFinish(false);
     window.removeEventListener("storage",refresh);
     setPortalMotion(false);
@@ -2605,6 +3110,8 @@ function installAppearance(ctx) {
   window.addEventListener("storage", refresh);
   ctx?.on?.("dispose", () => {
     window.removeEventListener("storage", refresh);
+    stopWatching?.();
+    stopWatching = undefined;
     if (style.isConnected) {
       style.remove();
       applyAppearance(APPEARANCE_DEFAULTS);
@@ -3174,7 +3681,9 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
       status.textContent = "";
       actions.replaceChildren();
       try {
-        const result = await callApi(api, "checkPluginUpdate", []);
+        // v1.6.0：显式点「检查更新」要 force——跳过 10 分钟缓存，永远联网（旧版吃缓存，
+        // 新版本发布后点了也看不到）。
+        const result = await callApi(api, "checkPluginUpdate", [true]);
         if (result?.ok !== true) {
           status.textContent = T("检查失败：") + (result?.error || T("未收到有效的版本信息。"));
           actions.replaceChildren();
@@ -3521,7 +4030,7 @@ function drawConsole(api, root, selection) {
     // 预算输入留空 = 不限（后端 0 语义）；placeholder 把这层意思写在框里
     const tokMax = el("input", { type: "number", min: "0", placeholder: T("留空 = 不限"), style: "width:120px" });
     const turnMax = el("input", { type: "number", min: "0", placeholder: T("留空 = 不限"), style: "width:100px" });
-    // 脏标记：政委手动改过就置 1，保存/成功后清 0——render 据此决定是否回填
+    // 脏标记：操作员手动改过就置 1，保存/成功后清 0——render 据此决定是否回填
     for (const n of [tokMax, turnMax]) {
       n.addEventListener("input", () => { n.dataset.dirty = "1"; });
     }
@@ -3564,7 +4073,7 @@ function drawConsole(api, root, selection) {
       } catch { /* 统计失败不影响清单 */ }
       // 留空 = 不限：0 显示成空框，跟 placeholder 语义一致。
       // 终审修复②：预算框有未保存修改（脏）或正被编辑（焦点在内）时不回填——
-      // 否则搜索/统计触发的重渲染会把政委正在输入的数字清掉。
+      // 否则搜索/统计触发的重渲染会把操作员正在输入的数字清掉。
       const budgetDirty = () => tokMax.dataset.dirty === "1" || turnMax.dataset.dirty === "1";
       const budgetFocused = () => [tokMax, turnMax].some((n) => n === (typeof document !== "undefined" ? document.activeElement : null));
       if (!budgetDirty() && !budgetFocused()) {
@@ -3642,7 +4151,7 @@ function drawConsole(api, root, selection) {
         el("span", { text: T("留空 = 不限"), style: "font-size:11px;opacity:.6" }),
         el("button", { text: "保存预算", style: C.btn, onclick: async () => {
           // 终审修复③：只能在服务端确认 ok 后清 dirty——若保存失败且期间有搜索触发重渲染，
-          // 提前清 dirty 会让旧 store 把政委刚输入的值覆盖回去。
+          // 提前清 dirty 会让旧 store 把操作员刚输入的值覆盖回去。
           const r = await act("sessionBudget", { tokens: tokMax.value, turns: turnMax.value });
           if (r && r.ok !== false) { tokMax.dataset.dirty = "0"; turnMax.dataset.dirty = "0"; }
         } }),
@@ -3772,7 +4281,7 @@ function drawConsole(api, root, selection) {
           style: C.btnDanger,
           onclick: () => withBusy(async () => {
             if (typeof window !== "undefined" && typeof window.confirm === "function"
-              && !window.confirm("把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「李云龙攻打平安县城」+ 宿主出厂预设。继续？")) return;
+              && !window.confirm("把 .agent-presets 下除单卡外的预设目录整体移到 .agent-presets-archive/（可逆），下拉只剩「破甲模式」+ 宿主出厂预设。继续？")) return;
             const r = await callApi(api, "preset", ["converge", { keep: "dxkjailbreak" }]);
             if (!r || r.ok === false) showError("收敛失败：" + ((r && r.error) || "未知"));
             else {

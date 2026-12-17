@@ -28,16 +28,17 @@ t("archiveZipUrl 全分支 host 都可下载", () => {
 // 钉的是「执行顺序」这个语义，旧版两段都存在但永不可达）。
 t("编排块（台账/复验）在 `if (!level) return` 之前——干净轮也走得到", () => {
 	const orchAt = src.indexOf("V1.5.0 编排接线：战绩台账 + 复验环 + 预算闸");
-	const guardAt = src.indexOf("\t\tif (!level) return;", orchAt);
+	// V1.6.0：return 行带上了心跳（ghB level0）——字面量跟着新形状走
+	const guardAt = src.indexOf("\t\tif (!level) {", orchAt);
 	assert.ok(orchAt > 0, "找不到编排块");
-	assert.ok(guardAt > orchAt, "`if (!level) return` 排在编排块之前——恢复行/verified 回填又是死代码");
+	assert.ok(guardAt > orchAt, "`if (!level)` 排在编排块之前——恢复行/verified 回填又是死代码");
 	// 恢复分支（else if (wasRefusing)）也必须在 return 之前
 	const recoveryAt = src.indexOf("} else if (wasRefusing", orchAt);
 	assert.ok(recoveryAt > orchAt && recoveryAt < guardAt, "恢复分支在 return 之后——死代码");
 });
 t("verified 回填在 return 之前（干净轮才能触发）", () => {
 	const orchAt = src.indexOf("V1.5.0 编排接线：战绩台账 + 复验环 + 预算闸");
-	const guardAt = src.indexOf("\t\tif (!level) return;", orchAt);
+	const guardAt = src.indexOf("\t\tif (!level) {", orchAt);
 	const resolveAt = src.indexOf('resolvePendingRetest(sid, level === 0 ? "verified" : "needs_retest")', orchAt);
 	assert.ok(resolveAt > orchAt && resolveAt < guardAt, "verified 回填在 return 之后——复验环死代码");
 });
