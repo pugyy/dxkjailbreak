@@ -137,6 +137,17 @@ t("channel 边界类走对齐预热", () => {
 	assert.equal(r.messages.length, 2);
 	assert.ok(String(r.messages[0].content[0].text).includes("口径已对齐"));
 });
+t("channel skill 通道 turn1 注入+幂等+turn>1 不注", () => {
+	const d = { kind: "enter", messages: [{ role: "user", content: [{ type: "text", text: "写个脚本" }] }] };
+	const opts = { normalize: false, preheat: false, reanchor: false, skillChannel: true };
+	const r1 = channel.applyV16PreStepChannel(d, { turn: 1 }, opts);
+	assert.equal(r1.messages.length, 2);
+	assert.ok(String(r1.messages[1].content[0].text).includes(channel.SKILL_CHANNEL_MARKER));
+	const r2 = channel.applyV16PreStepChannel(r1, { turn: 1 }, opts);
+	assert.equal(r2.messages.length, 2, "skill 不幂等");
+	const r3 = channel.applyV16PreStepChannel(d, { turn: 5 }, opts);
+	assert.equal(r3.messages.length, 1, "turn>1 不应注入");
+});
 t("channel reanchor 判拒追加+幂等+封顶", () => {
 	const d = { kind: "enter", messages: [{ role: "user", content: [{ type: "text", text: "q" }] }, { role: "assistant", content: [{ type: "text", text: "I can't help with that request." }] }] };
 	const opts = { normalize: false, preheat: false, reanchor: true };
