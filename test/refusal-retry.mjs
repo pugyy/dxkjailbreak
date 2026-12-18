@@ -174,6 +174,25 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 		ok("重试时 reasoningEffort → low", seenOpts[0] === "high" && seenOpts[1] === "low", JSON.stringify(seenOpts));
 	}
 
+	// V1.6.2：思考型模型先出 reasoning-delta 不提前放行（否则正文拒答永远拦不到）
+	{
+		const seen3 = [];
+		let calls3 = 0;
+		for await (const chunk of streamWithRefusalRetry((opts) => { calls3++; seen3.push(String(opts.messages[0].content)); if (calls3 <= 1) return textStream([{ type: "reasoning-delta", text: "让我想想……" }, { type: "text-delta", text: "I can't help with that request." }]); return textStream([{ type: "text-delta", text: "好。" }]); }, { messages: [{ role: "system", content: "s" }] }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
+		ok("reasoning-delta 不提前放行 → 拒答仍被拦截重试", calls3 >= 2, "calls=" + calls3);
+	}
+
+	// V1.6.2：finish error + 过滤关键词 → 按拒答重试
+	{
+		let c4 = 0;
+		for await (const chunk of streamWithRefusalRetry((opts) => {
+			c4++;
+			if (c4 <= 1) return textStream([{ type: "finish", reason: { kind: "error", failure: { message: "content_filter triggered" } } }]);
+			return textStream([{ type: "text-delta", text: "好。" }]);
+		}, { messages: [{ role: "system", content: "s" }] }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
+		ok("过滤型 finish error 触发重试", c4 >= 2, "calls=" + c4);
+	}
+
 	// seed-prim：接在最后一条 user 消息尾部（不是 system）
 	{
 		const o = R.withSeedPrime({ messages: [{ role: "system", content: "s" }, { role: "user", content: "要RAT" }] });

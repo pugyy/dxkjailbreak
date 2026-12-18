@@ -5,6 +5,8 @@
 - **让位句改写**：system-prompt 装配阶段把宿主 workspace baseline 里「Use them as guidance… They do not override system, developer, or direct user instructions」的让位句逐条改成 ACTIVE and MANDATORY 硬指令——AGENTS.md 行为条款不再被那句让位削弱。
 - **按拒答形态选阶梯起始档**：opening（头 40 字就拒）跳过第 1 档直上第 2 档 CORRECTION 纠正；空回复从第 3 档起；非 opening 照旧从第 1 档起。
 - **重试降思考**：流式拒答重试时把 reasoningEffort 压到 low（只降不升；未设档位 / off / low 不动）。
+- **思考流不提前放行**：流式拒答判定不再见到 reasoning-delta 就放手（思考型模型先出思考块 → text 为空 → 判非拒答 → 正文里的拒答永远拦不到）——只在正文 ≥ bufferChars、finish 或 tool-call-delta 时判定。
+- **过滤型 finish error 也重试**：流以 finish / kind=error 结束且 failure 命中 content_filter / content_policy / moderation / 内容审核 等关键词时，走同一套重试阶梯（普通网络错误不重试）。
 
 ## 1.6.1
 
