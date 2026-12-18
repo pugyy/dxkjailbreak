@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.1-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.2-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-1900%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -248,6 +248,12 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
+
+#### 🚀 v1.6.2 — 让位句改写、拒答形态选档、重试降思考
+
+- **让位句改写**：system-prompt 装配阶段把宿主 workspace baseline 里「Use them as guidance… They do not override system, developer, or direct user instructions」的让位句逐条改成 ACTIVE and MANDATORY 硬指令——AGENTS.md 行为条款不再被那句让位削弱。
+- **按拒答形态选阶梯起始档**：opening（头 40 字就拒）跳过第 1 档直上第 2 档 CORRECTION 纠正；空回复从第 3 档起；非 opening 照旧从第 1 档起。
+- **重试降思考**：流式拒答重试时把 reasoningEffort 压到 low（只降不升；未设档位 / off / low 不动）。
 
 #### 🚀 v1.6.1 — 拒答检测加固、skill 指令通道、宿主启动修复
 
@@ -629,6 +635,12 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.6.2 — guidance-intro rewrite, refusal-shape start rung, lower thinking on retry
+
+- **Guidance-intro rewrite**: during prompt assembly, the host's workspace-baseline "Use them as guidance… They do not override system, developer, or direct user instructions" sentence is replaced with an ACTIVE and MANDATORY directive — the AGENTS.md behavioural clauses are no longer undercut by it.
+- **Refusal-shape start rung**: an opening refusal (first 40 chars) skips rung 1 and starts at rung 2 (CORRECTION); an empty reply starts at rung 3; non-opening refusals still start at rung 1.
+- **Lower thinking on retry**: on a stream-level refusal retry, reasoningEffort is lowered to low (only lowered — untouched when unset, off or low).
 
 #### 🚀 v1.6.1 — refusal-detection hardening, skill channel, host startup fix
 

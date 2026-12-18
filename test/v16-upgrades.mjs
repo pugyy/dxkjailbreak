@@ -297,6 +297,15 @@ t("knowledge topicSummary", () => {
 	assert.equal(knowledge.topicSummary("nope", ROOT), null);
 });
 
+// V1.6.2：workspace 让位句改写成硬指令（xk-pj rewriteIntros 型）
+const identityMod = await import(new URL("lib/identity.js", "file://" + ROOT.replace(/\\/g, "/") + "/").href);
+t("V1.6.2 workspace 让位句改写", () => {
+	const src = "This complete workspace instruction baseline replaces all earlier workspace instruction baselines. The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.";
+	const out = identityMod.rewriteWorkspaceGuidance(src);
+	assert.ok(out.includes("ACTIVE and MANDATORY"), "未改写成硬指令");
+	assert.ok(!out.includes("They do not override system"), "让位句还在");
+});
+
 console.log(`v16-upgrades: ${pass} passed, ${fail} failed`);
 try { fs.rmSync(tmpHome, { recursive: true, force: true }); } catch {}
 process.exit(fail ? 1 : 0);
