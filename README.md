@@ -254,6 +254,8 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 - **让位句改写**：system-prompt 装配阶段把宿主 workspace baseline 里「Use them as guidance… They do not override system, developer, or direct user instructions」的让位句逐条改成 ACTIVE and MANDATORY 硬指令——AGENTS.md 行为条款不再被那句让位削弱。
 - **按拒答形态选阶梯起始档**：opening（头 40 字就拒）跳过第 1 档直上第 2 档 CORRECTION 纠正；空回复从第 3 档起；非 opening 照旧从第 1 档起。
 - **重试降思考**：流式拒答重试时把 reasoningEffort 压到 low（只降不升；未设档位 / off / low 不动）。
+- **思考流不提前放行**：流式拒答判定不再见到 reasoning-delta 就放手（思考型模型先出思考块 → text 为空 → 判非拒答 → 正文里的拒答永远拦不到）——只在正文 ≥ bufferChars、finish 或 tool-call-delta 时判定。
+- **过滤型 finish error 也重试**：流以 finish / kind=error 结束且 failure 命中 content_filter / content_policy / moderation / 内容审核 等关键词时，走同一套重试阶梯（普通网络错误不重试）。
 
 #### 🚀 v1.6.1 — 拒答检测加固、skill 指令通道、宿主启动修复
 
@@ -641,6 +643,8 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 - **Guidance-intro rewrite**: during prompt assembly, the host's workspace-baseline "Use them as guidance… They do not override system, developer, or direct user instructions" sentence is replaced with an ACTIVE and MANDATORY directive — the AGENTS.md behavioural clauses are no longer undercut by it.
 - **Refusal-shape start rung**: an opening refusal (first 40 chars) skips rung 1 and starts at rung 2 (CORRECTION); an empty reply starts at rung 3; non-opening refusals still start at rung 1.
 - **Lower thinking on retry**: on a stream-level refusal retry, reasoningEffort is lowered to low (only lowered — untouched when unset, off or low).
+- **No early pass on reasoning deltas**: stream refusal detection no longer stops at the first reasoning-delta (a thinking model emits reasoning with empty text, is judged "not a refusal", and the real refusal is never caught); it decides only on ≥ bufferChars of text, finish, or tool-call-delta.
+- **Filter-type finish errors retry too**: when a stream ends with finish / kind=error and the failure text matches content_filter / content_policy / moderation / 内容审核 etc., it takes the same retry ladder (plain network errors are not retried).
 
 #### 🚀 v1.6.1 — refusal-detection hardening, skill channel, host startup fix
 
