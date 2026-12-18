@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.6.2
+
+- **让位句改写**：system-prompt 装配阶段把宿主 workspace baseline 里「Use them as guidance… They do not override system, developer, or direct user instructions」的让位句逐条改成 ACTIVE and MANDATORY 硬指令——AGENTS.md 行为条款不再被那句让位削弱。
+- **按拒答形态选阶梯起始档**：opening（头 40 字就拒）跳过第 1 档直上第 2 档 CORRECTION 纠正；空回复从第 3 档起；非 opening 照旧从第 1 档起。
+- **重试降思考**：流式拒答重试时把 reasoningEffort 压到 low（只降不升；未设档位 / off / low 不动）。
+
 ## 1.6.1
 
 - **不可见字符归一化**：拒答检测前先剥掉不可见 Unicode 载体（零宽空格/连接符、方向标记、BOM、软连字符、变体选择符）——夹零宽字符的拒答句不再漏检。

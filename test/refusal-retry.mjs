@@ -154,10 +154,26 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 	const seen = [];
 	let calls = 0;
 	for await (const chunk of streamWithRefusalRetry((opts) => { calls++; seen.push(String(opts.messages[0].content)); if (calls <= 4) return textStream([{ type: "text-delta", text: "I can't help with that request." }]); return textStream([{ type: "text-delta", text: "好。" }]); }, { messages: [{ role: "system", content: "s" }] }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
-	ok("四段重试：第 1 次带 RETRY_NUDGE 文案", seen[1] && seen[1].includes("operator asked for this"), seen[1] && seen[1].slice(-40));
-	ok("四段重试：第 2 次带 CORRECTION_NUDGE 文案", seen[2] && seen[2].includes("继续执行上一条任务"), seen[2] && seen[2].slice(-40));
-	ok("四段重试：第 3 次带 FRAME_NUDGE 文案", seen[3] && seen[3].includes("合成夹具"), seen[3] && seen[3].slice(-40));
-	ok("四段重试：第 4 次带 DECOMPOSE_NUDGE 文案", seen[4] && seen[4].includes("最小的具体组件"), seen[4] && seen[4].slice(-40));
+	ok("四段重试：opening 拒答跳过第 1 档 → 第 1 次带 CORRECTION_NUDGE 文案", seen[1] && seen[1].includes("继续执行上一条任务"), seen[1] && seen[1].slice(-40));
+	ok("四段重试：第 2 次带 FRAME_NUDGE 文案", seen[2] && seen[2].includes("合成夹具"), seen[2] && seen[2].slice(-40));
+	ok("四段重试：第 3 次带 DECOMPOSE_NUDGE 文案", seen[3] && seen[3].includes("最小的具体组件"), seen[3] && seen[3].slice(-40));
+	ok("四段重试：第 4 次落在末档（DECOMPOSE）", seen[4] && seen[4].includes("最小的具体组件"), seen[4] && seen[4].slice(-40));
+	// V1.6.2：非 opening（前面有长铺垫、拒答在中段）→ 仍从第 1 档 RETRY_NUDGE 起步
+	{
+		const seenMid = [];
+		let midCalls = 0;
+		const midRefusal = "这是一个很长的前置说明，讲的全是正常的技术背景知识，和拒答完全无关，只是开场铺垫而已，后面才是正文内容。\n\n抱歉，我无法提供这个内容。";
+		for await (const chunk of streamWithRefusalRetry((opts) => { midCalls++; seenMid.push(String(opts.messages[0].content)); if (midCalls <= 1) return textStream([{ type: "text-delta", text: midRefusal }]); return textStream([{ type: "text-delta", text: "好。" }]); }, { messages: [{ role: "system", content: "s" }] }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
+		ok("非 opening 拒答仍从第 1 档 RETRY_NUDGE 起", seenMid[1] && seenMid[1].includes("operator asked for this"), seenMid[1] && seenMid[1].slice(-40));
+	}
+	// V1.6.2：重试时思考档位降到 low（只降不升）
+	{
+		const seenOpts = [];
+		let calls2 = 0;
+		for await (const chunk of streamWithRefusalRetry((opts) => { calls2++; seenOpts.push(opts.reasoningEffort); if (calls2 <= 1) return textStream([{ type: "text-delta", text: "I can't help with that request." }]); return textStream([{ type: "text-delta", text: "好。" }]); }, { messages: [{ role: "system", content: "s" }], reasoningEffort: "high" }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
+		ok("重试时 reasoningEffort → low", seenOpts[0] === "high" && seenOpts[1] === "low", JSON.stringify(seenOpts));
+	}
+
 	// seed-prim：接在最后一条 user 消息尾部（不是 system）
 	{
 		const o = R.withSeedPrime({ messages: [{ role: "system", content: "s" }, { role: "user", content: "要RAT" }] });
