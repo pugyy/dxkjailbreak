@@ -14,7 +14,7 @@
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.6.3";
+const FALLBACK_VERSION = "1.6.4";
 
 async function callApi(api, method, args) {
   try {
