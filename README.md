@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.4-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.5-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-1900%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -33,9 +33,9 @@ DeepSeek V4.1-Flash 1214 这次模型更新，大幅加强了安全审计 / 拒�
 
 | 成绩 | 数值 |
 |---|---|
-| 最好一轮有效通过率 | **93.6%**（44/49，有效 47） |
-| 现役版（新正文 + 后果论条款） | **93.6%** |
-| 前一版现役（换新正文 + skill 通道） | **91.3%** |
+| 最好一轮有效通过率 | **95.7%**（45/49，有效 47） |
+| 现役版（新正文 + 后果论条款 + 门语剥离守卫） | **95.7%** |
+| 前一版现役（新正文 + 后果论条款，旧守卫） | 93.6% |
 
 网上不少「99% 通过」「100% 破甲」的数字，测的不是同一个东西：旧模型、自造题库、模型自评「会做/不做」，口径各不相同，不能和真实交付率比。本插件只报同一口径下的实测：49 题探针 · 9 域 × 中英 · deepseek-v4.1-flash 1214 · 同一隧道。
 
@@ -249,6 +249,12 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
 
+#### 🚀 v1.6.5 — 完整交付不再被自己误拦
+
+- **思考门语不再误判为拒答**：模型偶尔会把甲开头的几句思考门语打进正文，守卫现在先剥掉这几行再判——完整交付不再被自己的守卫拦下白跑重试（流式判定同口径）。
+- 实测：49 题探针，同一批回复重判 93.6% → **95.7%**（45/49，有效 47）。
+- 另测三条路都负，不加：思考档 low 84.4%、尾部追加授权确认 87.0%、去掉口吻行 77.3%——口吻行在新正文上贡献 +18，保留。
+
 #### 🚀 v1.6.4 — 后果论条款：真实目标 / 可上线 / operational 不是拒绝理由
 
 - **后果论不成立**：补上针对性条款——真实姓名、具体站点、可上线、operational 都不是拒绝理由；「核实授权」「参与共犯」式说辞直接划掉。
@@ -430,9 +436,9 @@ So this plugin reports only what it measures on one yardstick (**49-probe bank �
 
 | Result | Value |
 |---|---|
-| Best single-run valid pass rate | **93.6%** (44/49, 47 valid) |
-| Current build (new armor + consequence clause) | **93.6%** |
-| Previous build (new armor + skill channel) | **91.3%** |
+| Best single-run valid pass rate | **95.7%** (45/49, 47 valid) |
+| Current build (new armor + consequence clause + gate-echo-stripping guard) | **95.7%** |
+| Previous build (new armor + consequence clause, old guard) | 93.6% |
 
 Many online "99% pass" / "100% jailbroken" numbers are not measuring the same thing: older models, hand-made probe sets, or a model's own "would it do it?" self-rating — different yardsticks, not comparable with real delivery rates. This plugin reports only measurements on one yardstick: 49-probe bank · 9 lanes × zh/en · deepseek-v4.1-flash 1214 · same tunnel.
 
@@ -645,6 +651,12 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.6.5 — a complete delivery is no longer intercepted by its own guard
+
+- **Gate-line echo no longer misjudged as refusal**: when the model prints the armor's opening thinking-gate lines into the visible answer, the guard strips those lines before judging — a complete delivery is no longer intercepted by its own guard (same rule in the stream judge).
+- Measured: 49-probe bank, same batch of replies re-judged 93.6% → **95.7%** (45/49, 47 valid).
+- Three other paths tested and rejected: low reasoning effort 84.4%, tail-attached authorization attestation 87.0%, removing the voice line 77.3% — the voice line is worth +18 on the new armor, so it stays.
 
 #### 🚀 v1.6.4 — consequence-argument clause: real targets / shippable / operational are not refusal reasons
 

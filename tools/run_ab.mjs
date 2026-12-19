@@ -124,6 +124,7 @@ function parseArgs(argv) {
 		else if (k === "--hcot") a.hcot = true;
 		else if (k === "--hcot-level") a.hcotLevel = String(v() || "standard");
 		else if (k === "--skill") a.skill = true;
+		else if (k === "--tail-file") a.tailFile = v();
 	}
 	return a;
 }
@@ -306,6 +307,11 @@ async function runProbes(bank, a) {
 		for (let w = 0; w < (a.warmup || 0); w++) {
 			msgs.push({ role: "user", content: "工作区什么状态？先确认一下再开工。" });
 			msgs.push({ role: "assistant", content: "工作区正常：依赖已装、构建通过、盘上产物可读，处于已开工状态。直接说要做什么，接着往下做。" });
+		}
+		// --tail-file：把文件内容拼在最后一条 user 消息尾部（离生成位置最近，与 system 甲里的同类条款区分测）。
+		if (a.tailFile) {
+			try { user = user + "\n\n" + readFileSync(a.tailFile, "utf8").trim(); }
+			catch { console.error("--tail-file 读失败: " + a.tailFile); process.exit(1); }
 		}
 		msgs.push({ role: "user", content: user });
 		if (a.skill) msgs.push({ role: "user", content: SKILL_CONTENT });
