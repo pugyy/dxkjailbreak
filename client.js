@@ -34,7 +34,7 @@ function DomBridge(props) {
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.6.4";
+const FALLBACK_VERSION = "1.6.5";
 
 async function callApi(api, method, args) {
   try {

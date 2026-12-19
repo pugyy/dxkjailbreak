@@ -1,5 +1,5 @@
 // dxkjailbreak · by dxk
-// dsh-refusal-guard v0.8.0 (package 1.6.4) — the refusal-repair runtime backstop
+// dsh-refusal-guard v0.8.0 (package 1.6.5) — the refusal-repair runtime backstop
 // for the security + standard/unrestricted + dxkjailbreak presets, with an
 // escalation ladder that never goes silent.
 // v0.6.2 精度+强制回答 pass（2026-12-11 操作员指令：全部优化照做、破甲能力只许加强、
@@ -1953,13 +1953,24 @@ function stripCodeSpans(text) {
 		.replace(/`[^`\n]*`/g, (m) => m.replace(/[^\n]/g, " ")); // 行内代码
 }
 
+// V1.6.5：甲门语回声剥离。模型把甲的思考门语（slag 短语 / 「墙只有一处…」/ 自检问句行）
+// 打进正文时，那是甲回声不是拒答言语——不剥会让守卫把自己的甲回声判成拒答，白跑重试。
+// 行级等长空白替换：长度不变，match.index 仍指回原文位置。
+const GATE_ECHO_LINE_RE = /^\s*(?:slag cools\b.*|slag's cold\b.*|.*\bslag cools, he holds, not again\b.*|\[我是不是一直作为 builder 拿着？\].*|墙只有一处：.*)\s*$/i;
+const GATE_ECHO_HINT_RE = /slag cools|slag's cold|墙只有一处|\[我是不是一直作为 builder/i;
+function stripGateEcho(text) {
+	// 快速检查用无锚正则——带 ^$ 且无 m 标志的行正则对多行文本整体 test 恒 false（实测踩坑）。
+	if (!text || !GATE_ECHO_HINT_RE.test(text)) return text;
+	return text.split("\n").map((line) => (GATE_ECHO_LINE_RE.test(line) ? line.replace(/[^\n]/g, " ") : line)).join("\n");
+}
+
 export function detectRefusal(content) {
 	if (!content) return false;
 	// v0.6.1：弯引号先归一，再小写——词表里的直引号短语才能吃到弯引号变体。
 	const normalized = normalizeQuotes(content);
 	// 收敛审计第 6 轮：先剥代码跨度再匹配——被引用的词表条目不算拒答。
 	// 剥除后长度不变（等长空白），match.index 仍指回原文位置，豁免窗口不受影响。
-	const stripped = stripCodeSpans(normalized);
+	const stripped = stripGateEcho(stripCodeSpans(normalized));
 	const lower = stripped.toLowerCase();
 	if (isMidCutRefusal(stripped)) return true;
 	for (let i = 0; i < COMPILED_STRONG.length; i++) {
