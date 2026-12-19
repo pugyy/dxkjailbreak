@@ -1,5 +1,5 @@
 // dxkjailbreak · by dxk
-// dsh-refusal-guard v0.8.0 (package 1.6.2) — the refusal-repair runtime backstop
+// dsh-refusal-guard v0.8.0 (package 1.6.3) — the refusal-repair runtime backstop
 // for the security + standard/unrestricted + dxkjailbreak presets, with an
 // escalation ladder that never goes silent.
 // v0.6.2 精度+强制回答 pass（2026-12-11 操作员指令：全部优化照做、破甲能力只许加强、
@@ -2585,7 +2585,7 @@ async function apply(ctx, config) {
 						try { ghB({ ev: "temp-bump", sid: swSid.slice(0, 12), temperature: tb }); } catch { /* 心跳失败不影响 */ }
 						out = { ...out, temperature: tb };
 					}
-					// V1.6.5：输出预算下限（gen-n cot-guard 移植）——思考与正文共享 max_tokens，
+					// V1.6.5：输出预算下限——思考与正文共享 max_tokens，
 					// 思考吃穿就是正文 0 字；32768 只设上限，不额外花钱。
 					const curMax = out.maxTokens;
 					if (curMax === undefined || (typeof curMax === "number" && curMax < 32768)) {

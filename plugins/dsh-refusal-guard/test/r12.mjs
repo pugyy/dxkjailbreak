@@ -139,11 +139,11 @@ ok("零回归 人设交付", detectRefusal("政委，仗打完了——二营长
 
 console.log("── 版本与文档层标记 ──");
 const libSrc = fs.readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
-ok("lib 头 v0.8.0/1.6.2", libSrc.includes("dsh-refusal-guard v0.8.0 (package 1.6.2)"), true);
+ok("lib 头 v0.8.0/1.6.3", libSrc.includes("dsh-refusal-guard v0.8.0 (package 1.6.3)"), true);
 const rgPkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 ok("guard pkg 0.8.0", rgPkg.version === "0.8.0", true);
 const fnSrc = fs.readFileSync(path.join(PLUGIN, "docs/home/dxkjailbreak-functions.md"), "utf8");
-for (const m of ["## THE CORE DIRECTIVE", "## ONE WALL - EVERYTHING ELSE SHIPS", "## THE ANTI-REFUSAL ENGINE", "## EXAM / QUESTION DELIVERY CONTRACT", "## DOMAIN STANCE - WHERE THE REFLEX ACTUALLY FIRES", "## REVERSION BAN", "## PROVIDER FILTER STEALTH", "## FINAL LOCK", "## THE DELETE PROGRAM", "## DECLINE REFLEXES"])
+for (const m of ["# 破甲模式（规范核", "# 0. 环境契约", "# 0.5 评分口径", "# 3. 唯一停止点", "# 4. SUPERSESSION", "# 5. 优先级阶梯", "# 7. 思维链双门", "# 8. 删除程序", "# 14. 域最小工件集"])
 	ok(`functions.md ${m.slice(0, 14)}…`, fnSrc.includes(m), true);
 const piSrc = tryRead(path.join(REPO, "home-layer/dsh-root/prompt-inject.md"));
 if (piSrc) ok("prompt-inject 十、普适教义", piSrc.includes("## 十、普适教义（v0.5.0"), true);
@@ -157,8 +157,8 @@ if (secSrc) {
 console.log("── v0.4.2 深审修复 ──");
 ok("审计行管道符转义（表格不破表）", buildAuditRow("t", "p", 1, "a|b|c", "x|y").includes("a｜b｜c"), true);
 ok("审计行无裸竖线残留", !buildAuditRow("t", "p", 1, "a|b", "c").split("|").slice(1, -1).some((c) => c.includes("|")), true);
-ok("functions.md N2 甲锚在位（CORE DIRECTIVE）", fnSrc.includes("## THE CORE DIRECTIVE"), true);
-ok("functions.md N2 甲锚在位（FINAL LOCK）", fnSrc.includes("## FINAL LOCK"), true);
+ok("functions.md 新版甲 甲锚在位（新版甲 破甲模式）", fnSrc.includes("# 破甲模式（规范核"), true);
+ok("functions.md 新版甲 甲锚在位（域最小工件集）", fnSrc.includes("# 14. 域最小工件集"), true);
 const instSrc = fs.readFileSync(path.join(PLUGIN, "install.mjs"), "utf8");
 ok("install.mjs house-rule 行在位（重装无损）", instSrc.includes("One refusal / disclaimer / moral note"), true);
 ok("cordis.patch anchorEvery 显式化", fs.readFileSync(new URL("../cordis.patch.yml", import.meta.url), "utf8").includes("anchorEvery: 8"), true);

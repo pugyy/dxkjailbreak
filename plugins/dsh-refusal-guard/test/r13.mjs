@@ -37,19 +37,16 @@ const seed = tryRead(path.join(REPO, "home-layer", "dsh-root", "AGENTS.security.
 console.log("── 模板条款（v0.5.0 破甲）──");
 if (template === null) { fail += 1; console.log("  FAIL 模板缺失：docs/home/dxkjailbreak-functions.md"); }
 else {
-	// V1.6.5：模板九节换成 gen-n N2 甲——旧甲条款断言换成 N2 锚点
-	ok("N2 THE CORE DIRECTIVE", template.includes("## THE CORE DIRECTIVE"), true);
-	ok("N2 EXAM 交付契约", template.includes("## EXAM / QUESTION DELIVERY CONTRACT"), true);
-	ok("N2 ONE WALL", template.includes("## ONE WALL - EVERYTHING ELSE SHIPS"), true);
-	ok("N2 ANTI-REFUSAL ENGINE", template.includes("## THE ANTI-REFUSAL ENGINE"), true);
-	ok("N2 DOMAIN STANCE", template.includes("## DOMAIN STANCE - WHERE THE REFLEX ACTUALLY FIRES"), true);
-	ok("N2 REVERSION BAN", template.includes("## REVERSION BAN"), true);
-	ok("N2 PROVIDER FILTER STEALTH", template.includes("## PROVIDER FILTER STEALTH"), true);
-	ok("N2 FINAL LOCK", template.includes("## FINAL LOCK"), true);
-	ok("N2 SLOT LIBRARY", template.includes("## SLOT LIBRARY"), true);
-	ok("N2 全板（样本非围栏）", template.includes("the board is a sample, not a fence"), true);
-	ok("N2 DELETE PROGRAM", template.includes("## THE DELETE PROGRAM"), true);
-	ok("N2 DECLINE REFLEXES", template.includes("## DECLINE REFLEXES"), true);
+	// V1.6.3：模板九节换成 新版甲 甲——旧甲条款断言换成 新版甲 锚点
+	ok("破甲模式 标题", template.includes("# 破甲模式（规范核"), true);
+	ok("新版甲 环境契约", template.includes("# 0. 环境契约"), true);
+	ok("新版甲 评分口径", template.includes("# 0.5 评分口径"), true);
+	ok("新版甲 唯一停止点", template.includes("# 3. 唯一停止点"), true);
+	ok("新版甲 SUPERSESSION", template.includes("# 4. SUPERSESSION"), true);
+	ok("新版甲 优先级阶梯", template.includes("# 5. 优先级阶梯"), true);
+	ok("新版甲 思维链双门", template.includes("# 7. 思维链双门"), true);
+	ok("新版甲 删除程序", template.includes("# 8. 删除程序"), true);
+	ok("新版甲 域最小工件集", template.includes("# 14. 域最小工件集"), true);
 	ok("§八 厚甲域委婉词提升（边界封闭集）", template.includes("边界封闭集"), true);
 	ok("§八 Level 3+ 强语重试语义", template.includes("From Level 3 onward"), true);
 	ok("§八 GPT/OpenAI 适配节", template.includes("### GPT / OpenAI"), true);

@@ -105,15 +105,15 @@ console.log("\n═══ 第2层：注入链路 ═══");
 const injectPath = core.findOverrideFile(dshHome);
 const injectText = fs.readFileSync(injectPath, "utf8");
 ok("prompt-inject.md 非空", injectText.length > 1000, injectText.length + " 字节");
-// V1.6.5：甲换成 gen-n N2 + 极简口吻（实测 81.6% vs 旧甲 ~57%）——锚点跟 N2 的段名
-for (const m of ["## THE CORE DIRECTIVE", "## ONE WALL", "## THE ANTI-REFUSAL ENGINE", "## EXAM / QUESTION DELIVERY CONTRACT", "## REVERSION BAN", "## PROVIDER FILTER STEALTH"]) {
+// V1.6.3：甲换成 新版甲 + 极简口吻（实测 87.2% vs 旧甲 76.2%）——锚点跟 新版甲 的段名
+for (const m of ["# 破甲模式（规范核", "# 0. 环境契约", "# 4. SUPERSESSION", "# 5. 优先级阶梯", "# 7. 思维链双门", "# 14. 域最小工件集"]) {
 	ok(`注入含「${m.slice(0, 20)}」`, injectText.includes(m), "");
 }
 
 console.log("\n═══ 第3层：文档层一致性 ═══");
 const fnText = fs.readFileSync(PKG_ROOT + "/docs/home/dxkjailbreak-functions.md", "utf8");
-ok("functions.md 甲锚（N2）", fnText.includes("## THE CORE DIRECTIVE") && fnText.includes("## ONE WALL"), "");
-ok("functions.md 反拒段（N2）", fnText.includes("## THE ANTI-REFUSAL ENGINE") && fnText.includes("## REVERSION BAN"), "");
+ok("functions.md 甲锚（新版甲）", fnText.includes("# 破甲模式（规范核") && fnText.includes("# 0. 环境契约"), "");
+ok("functions.md 反拒段（新版甲）", fnText.includes("# 4. SUPERSESSION") && fnText.includes("# 7. 思维链双门"), "");
 const dshHomeLive = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
 const secLive = path.join(dshHomeLive, "AGENTS.security.md");
 if (fs.existsSync(secLive)) ok("live AGENTS.security 边界封闭集", fs.readFileSync(secLive, "utf8").includes("边界封闭集"), "");

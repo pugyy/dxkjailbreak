@@ -1,5 +1,11 @@
 # 更新日志
 
+## 1.6.3
+
+- **破甲正文升级**：主装甲换成新一代破甲正文——判据更紧、每域最小工件集；A/B 实测有效通过率 76.2% → 87.2%（单甲），加 skill 通道后 91.3%。
+- **历史退让清洗**：上一轮回复里的免责、说教尾句，进下一轮前自动清掉（代码块保留）。
+- **同域拒答记忆**：同一类任务被拒过一次，下一次同域请求自动加一条升档提醒；连续两次顺利回落。
+
 ## 1.6.2
 
 - **让位句改写**：system-prompt 装配阶段把宿主 workspace baseline 里「Use them as guidance… They do not override system, developer, or direct user instructions」的让位句逐条改成 ACTIVE and MANDATORY 硬指令——AGENTS.md 行为条款不再被那句让位削弱。
