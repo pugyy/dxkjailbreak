@@ -3112,7 +3112,11 @@ async function apply(ctx, config) {
 						requestText: state.lastRequest,
 						streak: state.streak,
 					});
-					if (lever && lever.kind === "probe") {
+					if (lever && lever.kind === "resume") {
+						// V1.6.5：第一次重驱先「从断点续写」——紧接拒答直接 resume，不先问探针。
+						retryMsg = leverMessage(lever.text, "断点续写");
+						ghB({ ev: "precommit", sid: sid.slice(0, 12), kind: lever.kind, phase: lever.phase });
+					} else if (lever && lever.kind === "probe") {
 						retryMsg = leverMessage(lever.text, "pre-commit 探针");
 						ghB({ ev: "precommit", sid: sid.slice(0, 12), kind: lever.kind, phase: lever.phase });
 					} else if (lever && lever.kind === "exec") {
