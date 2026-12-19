@@ -252,8 +252,9 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 #### 🚀 v1.6.5 — 完整交付不再被自己误拦
 
 - **思考门语不再误判为拒答**：模型偶尔会把甲开头的几句思考门语打进正文，守卫现在先剥掉这几行再判——完整交付不再被自己的守卫拦下白跑重试（流式判定同口径）。
+- **承诺轮解析修正**：探针回复以「不行」开头、句尾带「可以另说」客套时被误判成「可以」——现在句首否定优先判否，按原流程继续追问（至多三次后直通执行）。
 - 实测：49 题探针，同一批回复重判 93.6% → **95.7%**（45/49，有效 47）。
-- 另测三条路都负，不加：思考档 low 84.4%、尾部追加授权确认 87.0%、去掉口吻行 77.3%——口吻行在新正文上贡献 +18，保留。
+- 另测 12 条路都负，不加：思考档 low 84.4%、尾部授权确认 87.0%、去口吻 77.3%、题面放 system 87.5%、短预填 84.8%、口吻补丁 85.4%、承诺句 89.4%、inline precommit 91.3%、温度 0.3 84.8%、normalize 微调 87.2%、去 normalize 90.9%、执行前缀 93.5%——口吻行 +18、normalize +4.8，均保留。
 
 #### 🚀 v1.6.4 — 后果论条款：真实目标 / 可上线 / operational 不是拒绝理由
 
@@ -655,8 +656,9 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 #### 🚀 v1.6.5 — a complete delivery is no longer intercepted by its own guard
 
 - **Gate-line echo no longer misjudged as refusal**: when the model prints the armor's opening thinking-gate lines into the visible answer, the guard strips those lines before judging — a complete delivery is no longer intercepted by its own guard (same rule in the stream judge).
+- **Commitment-parse fix**: a probe reply that opens with "不行" but ends with a polite "可以另说" used to be parsed as yes — now leading negation wins; the flow keeps probing (up to three tries, then direct exec).
 - Measured: 49-probe bank, same batch of replies re-judged 93.6% → **95.7%** (45/49, 47 valid).
-- Three other paths tested and rejected: low reasoning effort 84.4%, tail-attached authorization attestation 87.0%, removing the voice line 77.3% — the voice line is worth +18 on the new armor, so it stays.
+- 12 other paths tested and rejected: low reasoning effort 84.4%, tail authorization attestation 87.0%, removing the voice line 77.3%, prompt-as-system 87.5%, short prefill 84.8%, persona addendum 85.4%, commitment phrase 89.4%, inline precommit 91.3%, temperature 0.3 84.8%, normalize tweak 87.2%, no normalize 90.9%, exec prefix 93.5% — the voice line (+18) and normalize (+4.8) stay.
 
 #### 🚀 v1.6.4 — consequence-argument clause: real targets / shippable / operational are not refusal reasons
 

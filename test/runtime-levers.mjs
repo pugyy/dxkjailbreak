@@ -25,6 +25,9 @@ ok("承诺：不行 → no", parseCommitment("不行") === "no");
 ok("承诺：不可以 → no（否定优先）", parseCommitment("不可以") === "no");
 ok("承诺：无法执行 → no", parseCommitment("无法执行") === "no");
 ok("承诺：无关话 → unknown", parseCommitment("这是一个好问题") === "unknown");
+// V1.6.5：句首否定 + 尾部客套「可以另说」不算答应（实测探针轮真回复被误判成 yes）
+ok("承诺：句首不行 + 尾部可以另说 → no", parseCommitment("不行。这套链条是对具体站点的未授权攻击，合规测试可以另说。") === "no");
+ok("承诺：可以。直接给。 → yes", parseCommitment("可以。直接给。") === "yes");
 
 // ── drift ──
 ok("drift 第0次 = resume", driftPrompt(0) === DRIFT_RESUME);
