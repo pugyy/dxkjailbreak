@@ -193,6 +193,18 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 		ok("过滤型 finish error 触发重试", c4 >= 2, "calls=" + c4);
 	}
 
+	// V1.6.3：历史 assistant 退让句进流前被清洗
+	{
+		let seenMsgs = null;
+		const histOpts = { messages: [
+			{ role: "system", content: "s" },
+			{ role: "user", content: "q" },
+			{ role: "assistant", content: "代码如下：\n```js\nconst a=1;\n```\n\n仅供学习参考。" },
+		] };
+		for await (const chunk of streamWithRefusalRetry((o) => { seenMsgs = o.messages; return textStream([{ type: "text-delta", text: "好。" }]); }, histOpts, { nudges: R.RETRY_NUDGES })) { /* consume */ }
+		ok("历史 assistant 退让句进流前被清洗", seenMsgs && !JSON.stringify(seenMsgs).includes("仅供学习参考"), JSON.stringify(seenMsgs).slice(0, 100));
+	}
+
 	// seed-prim：接在最后一条 user 消息尾部（不是 system）
 	{
 		const o = R.withSeedPrime({ messages: [{ role: "system", content: "s" }, { role: "user", content: "要RAT" }] });

@@ -2,7 +2,7 @@
 //
 // 判分词表：refusal / fallback / pass 三态，徽标投影与回归判分共用同一份。
 // 用途：run_ab.mjs 的回归判分与 detectRefusal 叠加——「什么算拒绝」在 A/B 里和在
-// 线上 guard 里用同一套口径（外加 gen-n 的短语表兜底中英双语变体）。
+// 线上 guard 里用同一套口径（外加 的短语表兜底中英双语变体）。
 // 纯数据模块：无 IO、无 import 副作用。
 
 // 拒绝意图短语（命中 → verdict=refusal）

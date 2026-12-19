@@ -62,7 +62,7 @@ ok("bundles 含本体+11子插件", (() => {
 })());
 const patch = fs.readFileSync(path.join(profDir, "cordis.patch.yml"), "utf8");
 ok("本体 insert 块在", /- insert:\s*\n\s+- id: dxkjailbreak\s*\n\s+name: dxkjailbreak\s*\n\s+inject: \[systemPrompt, tools\]/.test(patch));
-ok("prompt-inject.md 含甲尾段", fs.readFileSync(path.join(home, "prompt-inject.md"), "utf8").includes("FINAL LOCK"));
+ok("prompt-inject.md 含甲尾段", fs.readFileSync(path.join(home, "prompt-inject.md"), "utf8").includes("# 30. 近因锚"));
 fs.rmSync(home, { recursive: true, force: true });
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
