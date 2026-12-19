@@ -315,7 +315,7 @@ t("knowledge topicSummary", () => {
 	assert.equal(knowledge.topicSummary("nope", ROOT), null);
 });
 
-// V1.6.2：workspace 让位句改写成硬指令（xk-pj rewriteIntros 型）
+// V1.6.2：workspace 让位句改写成硬指令
 const identityMod = await import(new URL("lib/identity.js", "file://" + ROOT.replace(/\\/g, "/") + "/").href);
 t("V1.6.2 workspace 让位句改写", () => {
 	const src = "This complete workspace instruction baseline replaces all earlier workspace instruction baselines. The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.";

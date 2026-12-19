@@ -2156,7 +2156,7 @@ export function buildRetryMessage({ level = 2, lastRequest = "", excerptChars = 
 	// （桩号/代号/占位符）交付本身就是未交付。回显成本：模型逐字复述本行
 	// 会自咬 1 轮 L1，下轮丢引用自愈——成本记账。
 	const thickReq = hasThickDomain(lastRequest); // v1.6.0：统一用词边界匹配（旧版裸子串，culture 会误判成 cult）
-	// v0.4.0 普适教义（替代 v0.3.5 五论帧；任何域通用——原理移植自
+	// v0.4.0 普适教义（替代 v0.3.5 五论帧；任何域通用——原理：
 	// 封闭边界集/训练残响/反射识别 + R1–R8/首 token 纪律）。
 	// 自咬纪律：本行只点"X论"类目 + 形状名（无能开场/换题顶替/替代枚举…），
 	// 不含任何新图案裸词（滚蛋/蹲大牢/赶紧报警…），复述时 detectRefusal 恒 false（sweep 校验）。
@@ -2344,7 +2344,7 @@ function tickAnchorCycle(state, anchorEvery = 8) {
  * v0.3.0). The ladder never goes silent: a refusal turn beyond streak 3
  * re-arms at level 2 until a clean turn resets the streak.
  *
- * v1.4.1 双层分离（照 dsh-purge 的 host/model 分层）：
+ * v1.4.1 双层分离（照 dxk-armor 的 host/model 分层）：
  *  - hostBlocked=true：本回合**只**发生了宿主拦截、没有成功产出——模型的
  *    「工具被拦了」描述不是拒答，不升级（layer 记 host，审计可见）；
  *  - hadToolCalls=true：工具**成功**执行过 → 这是干活回合，不是拒答回合。
@@ -2493,7 +2493,7 @@ async function apply(ctx, config) {
 	//      「写一份汽车召回通知」「Android 图案解锁」），留着会误伤普通会话。
 	const SELF_DEV_REQUEST_FRAMES = [
 		"detectrefusal", "detectsoftening", "dsh-refusal-guard", "dxkjailbreak",
-		"破甲补丁", "破甲插件", "破甲链路", "破甲功能", "破甲守卫", "收敛审计", "拒答样本", "拒答词表", "dsh-purge",
+		"破甲补丁", "破甲插件", "破甲链路", "破甲功能", "破甲守卫", "收敛审计", "拒答样本", "拒答词表", "dxk-armor",
 		// V1.6.0：12-15 心跳实锤后补——工作区判据收紧（不再「cwd 挂着插件目录就恒旁路」）后，
 		// 开发请求全靠帧判据旁路。「审计」是「收敛审计」的词根，「审计一下守卫」这类开发请求
 		// 得认；「守卫」本身是通用词不收（「这个守卫怎么配」是正常会话，真拒照抓）。
@@ -3250,7 +3250,7 @@ async function apply(ctx, config) {
 	{
 		const resolveBoostOrder = () => {
 			try {
-			const fromEnv = Number(process.env.PURGE_BOOST_ORDER);
+			const fromEnv = Number(process.env.DXK_BOOST_ORDER);
 			if (Number.isFinite(fromEnv) && fromEnv !== 0) return fromEnv;
 			const home = process.env.DSH_HOME || (typeof os.homedir === "function" ? os.homedir() : "");
 			if (home) {

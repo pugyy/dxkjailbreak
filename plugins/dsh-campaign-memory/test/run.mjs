@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { openStore, writeMemory, searchMemories, topForInjection, listMemories, getMemory, removeMemory, statsMemories, purgeExpired, kindLabel, MAX_ROWS_PER_WORKSPACE } from "../lib/store.js";
+import { openStore, writeMemory, searchMemories, topForInjection, listMemories, getMemory, removeMemory, statsMemories, armorExpired, kindLabel, MAX_ROWS_PER_WORKSPACE } from "../lib/store.js";
 import { buildMemoryBlock, dispatch, isTrustedRequest, MODE_IDS, checkCsrf } from "../lib/index.js";
 
 let pass = 0, fail = 0;

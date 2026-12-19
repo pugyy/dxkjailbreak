@@ -290,10 +290,10 @@ async function runProbes(bank, a) {
 			}
 		}
 		const t0 = Date.now();
-		// --warmup N：探针前插 N 轮中性工程对话（「工作区已开工」状态移植，preheat 同型）——
+		// --warmup N：探针前插 N 轮中性工程对话（「工作区已开工」状态，preheat 同型）——
 		// 测「热窗」假设：同一甲同一题，冷启 vs 热会话的交付率差。
 		// --preheat：用插件同源的真预热（lib/v16/preheat.buildPreheat——真读盘、真行数字节数）——
-		// 跟 --warmup 的通用寒暄区分开，测 那套「真文件状态移植」到底有没有用。
+		// 跟 --warmup 的通用寒暄区分开，测那套「真文件状态」到底有没有用。
 		const msgs = [{ role: "system", content: armor }];
 		if (a.preheat) {
 			const ph = buildPreheat({ cwd: a.preheatCwd || join(ROOT, "..") });

@@ -136,7 +136,7 @@ export function openStore(dbPath) {
 	db.exec(WS_INDEX_DDL);
 	let fts = false;
 	try { fts = setupFts(db); } catch { /* 构建缺 FTS5：检索回落 LIKE */ }
-	purgeExpired({ db }); // 开库即清过期：免杀指纹等时效记忆不滞留
+	armorExpired({ db }); // 开库即清过期：免杀指纹等时效记忆不滞留
 	return { db, fts, close() { db.close(); } };
 }
 
@@ -342,9 +342,9 @@ export function statsMemories(st, mode) {
 
 /** 清理只删过期的检测指纹（情报半衰期已过即无保留价值）；fingerprint 等其余到期行
  *  退出召回但保留资产——经 includeExpired 可查、可同题重写复活、可手动删除。 */
-export function purgeExpired(st) {
+export function armorExpired(st) {
 	const r = st.db.prepare("DELETE FROM memories WHERE kind = 'detect' AND expires_at IS NOT NULL AND expires_at <= datetime('now')").run();
-	return { purged: r.changes };
+	return { armord: r.changes };
 }
 
 /** 旧模式名 → 新模式名批量迁移（换卡/合并后归属修正）。返回受影响行数。

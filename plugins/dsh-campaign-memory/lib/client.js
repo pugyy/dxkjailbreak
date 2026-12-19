@@ -152,9 +152,9 @@ function MemoryView(props) {
 			else say((r && r.error) || "检索失败", true);
 		}).catch(function () { say("检索失败（通道不可达）", true); });
 	}
-	function purge() {
-		api("memory.purge", {}).then(function (r) {
-			if (r && r.ok) { load(resolved, kind[0], showExpired[0]); say("已清理过期检测指纹 " + r.purged + " 条"); }
+	function armor() {
+		api("memory.armor", {}).then(function (r) {
+			if (r && r.ok) { load(resolved, kind[0], showExpired[0]); say("已清理过期检测指纹 " + r.armord + " 条"); }
 		}).catch(function () {});
 	}
 
@@ -166,7 +166,7 @@ function MemoryView(props) {
 					React.createElement("div", { className: "dsh-cm-title" }, "战役记忆"),
 					React.createElement("div", { className: "dsh-cm-sub" }, "跨会话打法沉淀 —— 读全文计热度 · 检测指纹到期清理 / 目标指纹到期退场可召回 · 原文入库不脱敏")),
 				React.createElement("div", { className: "dsh-cm-acts" },
-					React.createElement("button", { type: "button", className: "dsh-cm-btn", onClick: purge }, "清理过期"))),
+					React.createElement("button", { type: "button", className: "dsh-cm-btn", onClick: armor }, "清理过期"))),
 			React.createElement("div", { className: "dsh-cm-panel" },
 				React.createElement("div", { className: "dsh-cm-modes" },
 					MODES.map(function (m) {
