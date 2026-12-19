@@ -241,7 +241,7 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 ### 🏆 特别鸣谢
 
-- **BaiYangJove**
+- **[BaiYangJove](https://github.com/BaiYangJove)**
 
 （按支持时间排序，持续更新）
 
@@ -632,7 +632,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *default* re
 
 ### 🏆 Special thanks
 
-- **BaiYangJove**
+- **[BaiYangJove](https://github.com/BaiYangJove)**
 
 (Ordered by date of support, kept up to date.)
 
