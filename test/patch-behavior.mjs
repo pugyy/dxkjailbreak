@@ -18,6 +18,7 @@ let pass = 0, fail = 0;
 const ok = (l, c, e) => { if (c) { pass++; console.log("  ok   " + l); } else { fail++; console.log("  FAIL " + l + (e ? " — " + e : "")); } };
 
 const core = await import(pathToFileUrl(path.join(ROOT, "lib/core.js")));
+const shared = await import(pathToFileUrl(path.join(ROOT, "lib/core/shared.mjs")));
 const all = core.ALL_PATCHES || [];
 let map = {};
 try { map = core.targetFiles(process.env.DSH_BASE, process.env.DSH_HOME) || {}; } catch {}
@@ -64,7 +65,7 @@ for (const p of all) {
   if (CONDITIONAL_IDS.has(p.id)) {
     // 自定义逻辑补丁：只验证「至少一条 replace 在文件里」（其应用器按宿主形态分支）
     let blob = "";
-    for (const f of files) { try { blob += "\n" + fs.readFileSync(f, "utf8"); } catch {} }
+    for (const f of files) { try { blob += "\n" + shared.normalizeLegacyMarks(fs.readFileSync(f, "utf8")); } catch {} }
     const anyRep = reps.some((r) => {
       const rep = typeof r === "string" ? "" : String(r.replace ?? "");
       return rep && blob.includes(rep);
@@ -76,7 +77,7 @@ for (const p of all) {
   }
 
   let blob = "";
-  for (const f of files) { try { blob += "\n" + fs.readFileSync(f, "utf8"); } catch {} }
+  for (const f of files) { try { blob += "\n" + shared.normalizeLegacyMarks(fs.readFileSync(f, "utf8")); } catch {} }
 
   for (const r of reps) {
     const pat = typeof r === "string" ? r : r.pattern;

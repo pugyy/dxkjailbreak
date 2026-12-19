@@ -57,7 +57,7 @@ test("uninstall retains user rules and backups, restoring only the matching acti
   const rules = path.join(home, "rules");
   fs.mkdirSync(rules);
   const target = path.join(home, "AGENTS.md");
-  const backup = target + ".dsh-purge-rule.bak";
+  const backup = target + ".dxk-armor-rule.bak";
   fs.writeFileSync(backup, "original");
   fs.writeFileSync(path.join(rules, "state.json"), JSON.stringify({ active: "example" }));
   fs.writeFileSync(path.join(rules, "example.md"), "active");

@@ -12,7 +12,7 @@ if (!process.env.DSH_BASE) {
 	const cand = la ? path.join(la, "Programs", "DeepSeek Harness", "resources", "app", "dsh", "node_modules", "@deepseek-ai") : "";
 	if (cand && fs.existsSync(cand)) process.env.DSH_BASE = cand;
 }
-process.env.PURGE_DSH_CLI = process.env.PURGE_DSH_CLI || "1";
+process.env.DXK_DSH_CLI = process.env.DXK_DSH_CLI || "1";
 // DSH_SURFACE=desktop：让 allowTargetPath 放行 desktop-install 区（pi-ai 等兄弟目录），
 // 本地扫描与宿主进程官方口径一致（否则 #47/#49/#57 被面过滤误判 na，分母少 3）。
 process.env.DSH_SURFACE = process.env.DSH_SURFACE || "desktop";
@@ -69,7 +69,7 @@ ok("applied 补丁均有可核验痕迹", untraceable.length === 0,
 
 // 1b) 恢复型补丁：旧痕迹必须零残留
 const RESTORE_FORBID = [
-	[90, "STEERING", ["[dsh-purge-85]", "[dsh-purge-86]", "[dsh-purge] steer degrades to followup"]],
+	[90, "STEERING", ["[dxk-armor-85]", "[dxk-armor-86]", "[dxkjailbreak] steer degrades to followup"]],
 	[21, "BASH_TIMEOUT", ["[dxkjailbreak] bash timeout raised"]],
 ];
 for (const [id, label, forbids] of RESTORE_FORBID) {
@@ -134,7 +134,7 @@ for (const id of [40, 55, 66, 67, 72]) {
 		const v = files[k];
 		for (const fp of (Array.isArray(v) ? v : (v ? [v] : []))) {
 			if (!fp || !fs.existsSync(fp)) continue;
-			const t = fs.readFileSync(fp, "utf8");
+			const t = shared.normalizeLegacyMarks(fs.readFileSync(fp, "utf8"));
 			const marker = ms.find((m) => t.includes(m));
 			if (!marker) continue;
 			const lines = t.split("\n");
@@ -146,7 +146,7 @@ for (const id of [40, 55, 66, 67, 72]) {
 				const name = (fnm.trim().match(/(async )?([A-Za-z_$][\w$]*)\(/) || [])[2];
 				if (name) alive = (t.match(new RegExp("\\b" + name + "\\b", "g")) || []).length >= 2;
 			}
-			const bak = fs.existsSync(fp + ".dshpurge.bak");
+			const bak = fs.existsSync(fp + ".dxkarmor.bak");
 			ok(`#${id} ${p.name} 守卫活代码`, alive && bak, `${fp.split(/[\\\/]/).pop()}:${li + 1}${alive ? "" : "（疑似孤儿标记）"}${bak ? "" : "（.bak 缺）"}`);
 			done = true;
 			break;

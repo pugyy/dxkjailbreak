@@ -7,6 +7,6 @@
 - 生命周期：detect（检测指纹）默认 30 天过期并自动清理（免杀情报半衰期）；fingerprint（目标指纹）默认 180 天——到期退出自动召回，但检索仍可命中（带过期标记）、同题重写即刷新时效；其余默认永久；可 `expires_days` 自定义。工作区超 400 条冷淘汰（热度×半衰最旧让位），**淘汰行归档 `memories_archive` 可恢复**。
 - 治理：`memory_list` / `memory_remove` 保持记忆库可信；「清理过期」只清过期检测指纹，其余到期记忆保留资产（含已过期视图查看/取舍）；Web 标签页「记忆」九模式浏览 / 检索 / 全文 / 删除。经验沉淀归途唯一：跨任务可复用经验（lessons）以本库为准，工作区 `lessons.md` 仅收随目录交接的执行便签（见 shared 技能 ecosystem-cooperation「经验台账」）。
 
-模型侧工具：`memory_write`、`memory_search`、`memory_get`、`memory_list`、`memory_remove`。存储 `~/.dsh/campaign-memory/memory.db`（旧库开库自动重建 FTS 索引，热度/时效无损），模式作用域（跨会话长期资产）。HTTP 通道 `/dsh-campaign-memory/`（memory.list / search / get / write / remove / stats / purge），同源信任栅栏 + CSRF。
+模型侧工具：`memory_write`、`memory_search`、`memory_get`、`memory_list`、`memory_remove`。存储 `~/.dsh/campaign-memory/memory.db`（旧库开库自动重建 FTS 索引，热度/时效无损），模式作用域（跨会话长期资产）。HTTP 通道 `/dsh-campaign-memory/`（memory.list / search / get / write / remove / stats / armor），同源信任栅栏 + CSRF。
 
 测试：`node test/run.mjs`

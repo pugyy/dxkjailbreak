@@ -17,7 +17,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import os from "node:os";
 import { defineTool } from "@deepseek-ai/dsh-tools";
-import { openStore, writeMemory, searchMemories, topForInjection, listMemories, getMemory, removeMemory, statsMemories, purgeExpired, kindLabel, MEMORY_KINDS } from "./store.js";
+import { openStore, writeMemory, searchMemories, topForInjection, listMemories, getMemory, removeMemory, statsMemories, armorExpired, kindLabel, MEMORY_KINDS } from "./store.js";
 
 const name = "dsh-campaign-memory";
 const inject = ["tools", "webServer", "agentPresets", "systemPrompt"];
@@ -185,8 +185,8 @@ export async function dispatch(ctx, st, endpoint, payload) {
 		if (!mode) throw new Error("mode required");
 		return { stats: statsMemories(st, mode) };
 	}
-	if (endpoint === "memory.purge") {
-		return { ok: true, ...purgeExpired(st) };
+	if (endpoint === "memory.armor") {
+		return { ok: true, ...armorExpired(st) };
 	}
 	throw new Error(`unknown endpoint ${endpoint}`);
 }

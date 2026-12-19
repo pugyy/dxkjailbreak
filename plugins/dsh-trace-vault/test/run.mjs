@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { openStore, insertTrace, searchTraces, getTrace, listRecent, statsTraces, sessionStats, purgeOld, capRows, classifyOutcome, argsTextOf, resultTextOf, escapeLike, ARGS_CAP, RESULT_CAP } from "../lib/store.js";
+import { openStore, insertTrace, searchTraces, getTrace, listRecent, statsTraces, sessionStats, armorOld, capRows, classifyOutcome, argsTextOf, resultTextOf, escapeLike, ARGS_CAP, RESULT_CAP } from "../lib/store.js";
 import { createCapture, callIdOfResult, isErrorResult, MODE_IDS } from "../lib/index.js";
 
 let pass = 0, fail = 0;
@@ -115,7 +115,7 @@ const ok = (label, cond) => { if (cond) { pass++; console.log(`ok   ${label}`); 
 	for (let i = 0; i < 5; i++) insertTrace(st, { id: `old${i}`, sessionId: "s", mode: "pentest", tool: "bash", args: "", result: `r${i}` });
 	ok("总量上限淘汰最旧", capRows(st) === 2 && statsTraces(st).total === 3 && getTrace(st, "old0") === undefined && getTrace(st, "old4") !== undefined);
 	st.db.prepare("UPDATE traces SET created_at = '2020-01-01 00:00:00' WHERE id = 'old4'").run();
-	ok("过期清理", purgeOld(st) === 1 && getTrace(st, "old4") === undefined);
+	ok("过期清理", armorOld(st) === 1 && getTrace(st, "old4") === undefined);
 	st.close();
 }
 

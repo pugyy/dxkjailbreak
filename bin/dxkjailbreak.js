@@ -77,7 +77,7 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
       forApply: true,
       // 跳过整份 profile 快照：那一步要复制整个 profile（含 node_modules），
       // 实测把单补丁 apply 从 2.3 秒拖到 400 秒以上、并在 ~/.dsh 下堆出上百 MB 备份。
-      // 逐文件 .dshpurge.bak 已经够回滚；确实要整份快照时显式加 --snapshot。
+      // 逐文件 .dxkarmor.bak 已经够回滚；确实要整份快照时显式加 --snapshot。
       skipSnapshot: !args.includes("--snapshot"),
     });
     for (const h of hosts) console.log(`  宿主 / host → ${h.aiBase}`);
@@ -148,8 +148,8 @@ export async function main(args = process.argv.slice(2), dependencies = {}) {
     } else console.log("回滚完成 / Revert done。重启 dsh 后恢复 / restart to restore.");
     console.log("注: prompt-inject.md 保留（用户文件）/ prompt-inject.md kept (user file)");
   } else if (mode === "--uninstall") {
-    const { uninstallPurge, finishUninstallCleanup } = await import("../lib/uninstall.js");
-    const result = await finishUninstallCleanup(await uninstallPurge());
+    const { uninstallArmor, finishUninstallCleanup } = await import("../lib/uninstall.js");
+    const result = await finishUninstallCleanup(await uninstallArmor());
     if (result.applied) console.log("  已检测到补丁，已还原回原版。");
     else console.log("  未检测到已应用补丁，仍会清除插件文件。");
     if (result.override?.removed) console.log(`  已删除 ${result.override.path}`);

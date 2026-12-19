@@ -333,7 +333,7 @@ function readProfileLedger(file) {
 
 /** F16：兄弟插件的 node_modules/yaml 是 junction，统一指向 profile 级
  *  node_modules/yaml（pnpm workspace 布局）。profile 重装后顶层 yaml 会丢，
- *  junction 变断链（2026-11-24 实测：dsh-purge/dsh-redteam-model 两条断链）。
+ *  junction 变断链（2026-11-24 实测：dxk-armor/dsh-redteam-model 两条断链）。
  *  安装时若发现断链目标缺失，从源树补回真实目录，一次治愈所有兄弟 junction。 */
 function ensureProfileYaml() {
   try {
@@ -874,7 +874,7 @@ function planProfileInsertRemoval() {
 }
 
 function migrateLegacyConfig() {
-  const legacy = path.join(DSH_HOME, "dsh-purge");
+  const legacy = path.join(DSH_HOME, "dxk-armor");
   const target = path.join(DSH_HOME, "dxkjailbreak");
   if (!fs.existsSync(legacy)) return [];
   fs.mkdirSync(target, { recursive: true });

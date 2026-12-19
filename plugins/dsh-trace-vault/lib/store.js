@@ -96,7 +96,7 @@ export function openStore(dbPath, { retentionDays = 14, maxRows = 50000 } = {}) 
 	db.exec("PRAGMA busy_timeout = 5000"); // 多进程（两个 dsh 实例）并发写不直接抛 SQLITE_BUSY
 	db.exec(SCHEMA);
 	const st = { db, retentionDays, maxRows, insertCount: 0, close() { db.close(); } };
-	purgeOld(st);
+	armorOld(st);
 	capRows(st);
 	return st;
 }
@@ -111,7 +111,7 @@ export function insertTrace(st, { id, sessionId, mode, tool, args = "", result =
 		)
 		.run(String(id), String(sessionId ?? ""), String(mode ?? ""), String(tool ?? ""), String(args ?? ""), String(result ?? ""), isError ? 1 : 0, cls, Number.isFinite(durMs) ? Math.max(0, Math.round(durMs)) : null, now());
 	st.insertCount += 1;
-	if (st.insertCount % 200 === 0) { purgeOld(st); capRows(st); }
+	if (st.insertCount % 200 === 0) { armorOld(st); capRows(st); }
 	return { id: String(id), outcome: cls };
 }
 
@@ -195,7 +195,7 @@ export function sessionStats(st, { sessionId = "" } = {}) {
 }
 
 /** 按保留天数清理（开库与每 200 次写入触发）。返回删除行数。 */
-export function purgeOld(st) {
+export function armorOld(st) {
 	const days = Number(st.retentionDays);
 	if (!Number.isFinite(days) || days <= 0) return 0;
 	const info = st.db.prepare("DELETE FROM traces WHERE created_at < datetime('now', ?)").run(`-${Math.round(days)} days`);
