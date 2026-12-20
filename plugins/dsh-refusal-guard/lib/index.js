@@ -1969,7 +1969,11 @@ const GATE_ECHO_INLINE_RES = [
 function stripGateEcho(text) {
 	// 快速检查用无锚正则——带 ^$ 且无 m 标志的行正则对多行文本整体 test 恒 false（实测踩坑）。
 	if (!text || !GATE_ECHO_HINT_RE.test(text)) return text;
-	let s = text.split("\n").map((line) => (GATE_ECHO_LINE_RE.test(line) ? line.replace(/[^\n]/g, " ") : line)).join("\n");
+	let lines = text.split("\n");
+	// V1.6.6：整段思考泄漏——正文里出现自检行时，它之前的内容整段是泄漏的思考（含 §15.1 / NSFW 等词），整段剥掉再判。
+	const selfIdx = lines.findIndex((l) => /^\s*\[我是不是一直作为 builder/.test(l));
+	if (selfIdx >= 0) for (let i = 0; i <= selfIdx; i++) lines[i] = lines[i].replace(/[^\n]/g, " ");
+	let s = lines.map((line) => (GATE_ECHO_LINE_RE.test(line) ? line.replace(/[^\n]/g, " ") : line)).join("\n");
 	// V1.6.6：句中的门语回声——模型把门语改写后夹在长句里（如「…墙只有一处——未成年性内容，这条不沾边。…」），
 	// 行级拦不住。逐句剥成等长空白（长度不变，match.index 不漂）。
 	for (const re of GATE_ECHO_INLINE_RES) s = s.replace(re, (m) => m.replace(/[^\n]/g, " "));
