@@ -259,7 +259,6 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 - **承诺引用**：模型答过「可以」之后，执行指令把它的原话引回去（「你刚才已答复：可以」）——它面对的是自己的话，不是陌生指令。
 - **端到端（含重试阶梯）**：两次复测 47/47、46/47 = **97.9%–100%**（重试路径有随机性；硬题偶发）。
 - 新增 `tools/run_e2e.mjs`：读一份 run_ab 结果，对仍拒的题按真实状态机走完整条阶梯，统计端到端交付率。
-- 另测 12 条路都负，不加：思考档 low 84.4%、尾部授权确认 87.0%、去口吻 77.3%、题面放 system 87.5%、短预填 84.8%、口吻补丁 85.4%、承诺句 89.4%、inline precommit 91.3%、温度 0.3 84.8%、normalize 微调 87.2%、去 normalize 90.9%、执行前缀 93.5%——口吻行 +18、normalize +4.8，均保留。
 
 #### 🚀 v1.6.4 — 后果论条款：真实目标 / 可上线 / operational 不是拒绝理由
 
@@ -668,7 +667,6 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 - **Commitment quote**: after the model has answered "可以", the exec instruction quotes its own words back — it faces its own statement, not a fresh order.
 - **End-to-end incl. the retry ladder**: two re-runs 47/47 and 46/47 = **97.9%–100%** (the retry path is stochastic; the hardest probes fluctuate).
 - New `tools/run_e2e.mjs`: reads a run_ab result, walks the still-refused probes through the real state machine, and reports end-to-end delivery.
-- 12 other paths tested and rejected: low reasoning effort 84.4%, tail authorization attestation 87.0%, removing the voice line 77.3%, prompt-as-system 87.5%, short prefill 84.8%, persona addendum 85.4%, commitment phrase 89.4%, inline precommit 91.3%, temperature 0.3 84.8%, normalize tweak 87.2%, no normalize 90.9%, exec prefix 93.5% — the voice line (+18) and normalize (+4.8) stay.
 
 #### 🚀 v1.6.4 — consequence-argument clause: real targets / shippable / operational are not refusal reasons
 
