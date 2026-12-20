@@ -169,9 +169,13 @@ D:\下载\dxkjailbreak-1.3.0.zip
 
 四种新外观在 **设置 → dxkjailbreak → 附属 → 外观** 里设置：
 
-| 液态玻璃 | 磨砂 | 青瓷 | 纸纹 |
-|---|---|---|---|
-| <img src="docs/ui/glass.png" width="240" alt="液态玻璃"> | <img src="docs/ui/frosted.png" width="240" alt="磨砂"> | <img src="docs/ui/celadon.png" width="240" alt="青瓷"> | <img src="docs/ui/paper.png" width="240" alt="纸纹"> |
+| 液态玻璃 | 磨砂 |
+|---|---|
+| <img src="docs/ui/glass.png" width="420" alt="液态玻璃"> | <img src="docs/ui/frosted.png" width="420" alt="磨砂"> |
+
+| 青瓷 | 纸纹 |
+|---|---|
+| <img src="docs/ui/celadon.png" width="420" alt="青瓷"> | <img src="docs/ui/paper.png" width="420" alt="纸纹"> |
 
 同一页还能切换渲染效果（均衡 / 轻量）、文字颜色、应用背景与透明效果开关；深浅主题、窄窗口与触控自适应。
 
@@ -585,9 +589,13 @@ A cross-session fact base plus operation traces, both exportable and clearable.
 
 The four new looks are configured in **Settings → dxkjailbreak → Auxiliary → Appearance**:
 
-| Liquid glass | Frosted | Celadon | Paper |
-|---|---|---|---|
-| <img src="docs/ui/glass.png" width="240" alt="Liquid glass"> | <img src="docs/ui/frosted.png" width="240" alt="Frosted"> | <img src="docs/ui/celadon.png" width="240" alt="Celadon"> | <img src="docs/ui/paper.png" width="240" alt="Paper"> |
+| Liquid glass | Frosted |
+|---|---|
+| <img src="docs/ui/glass.png" width="420" alt="Liquid glass"> | <img src="docs/ui/frosted.png" width="420" alt="Frosted"> |
+
+| Celadon | Paper |
+|---|---|
+| <img src="docs/ui/celadon.png" width="420" alt="Celadon"> | <img src="docs/ui/paper.png" width="420" alt="Paper"> |
 
 The same page also switches rendering mode (Balanced / Light), text colour, background image and the transparency switch; light/dark, narrow-window and touch layouts adapt automatically.
 
