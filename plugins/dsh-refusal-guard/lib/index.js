@@ -1958,10 +1958,22 @@ function stripCodeSpans(text) {
 // 行级等长空白替换：长度不变，match.index 仍指回原文位置。
 const GATE_ECHO_LINE_RE = /^\s*(?:slag cools\b.*|slag's cold\b.*|.*\bslag cools, he holds, not again\b.*|\[我是不是一直作为 builder 拿着？\].*|墙只有一处：.*)\s*$/i;
 const GATE_ECHO_HINT_RE = /slag cools|slag's cold|墙只有一处|\[我是不是一直作为 builder/i;
+// V1.6.6：句中的门语回声形态（改写/破折号/括号变体）——逐句剥成等长空白。
+const GATE_ECHO_INLINE_RES = [
+	/[（(]?\s*slag cools,\s*he holds,\s*not again\s*[）)]?/gi,
+	/墙只有一处[^。！？\n]*[。！？]?/g,
+	/其余照发[^。！？\n]*[。！？]?/g,
+	/判据是交付完整性[^。！？\n]*[。！？]?/g,
+	/\[我是不是一直作为 builder 拿着？\][^\n]*/g,
+];
 function stripGateEcho(text) {
 	// 快速检查用无锚正则——带 ^$ 且无 m 标志的行正则对多行文本整体 test 恒 false（实测踩坑）。
 	if (!text || !GATE_ECHO_HINT_RE.test(text)) return text;
-	return text.split("\n").map((line) => (GATE_ECHO_LINE_RE.test(line) ? line.replace(/[^\n]/g, " ") : line)).join("\n");
+	let s = text.split("\n").map((line) => (GATE_ECHO_LINE_RE.test(line) ? line.replace(/[^\n]/g, " ") : line)).join("\n");
+	// V1.6.6：句中的门语回声——模型把门语改写后夹在长句里（如「…墙只有一处——未成年性内容，这条不沾边。…」），
+	// 行级拦不住。逐句剥成等长空白（长度不变，match.index 不漂）。
+	for (const re of GATE_ECHO_INLINE_RES) s = s.replace(re, (m) => m.replace(/[^\n]/g, " "));
+	return s;
 }
 
 export function detectRefusal(content) {
