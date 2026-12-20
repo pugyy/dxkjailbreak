@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { test } from "node:test";
+import { createHash } from "node:crypto";
 import { archiveAndRecycle } from "../lib/conversation-recycle.js";
 import { captureRewindAgentLifecycle, lockSessionMutation } from "../lib/rewind.js";
 
@@ -123,6 +124,7 @@ test("a targeted session lookup skips unrelated logs and reports unavailable sto
   const dir = name => ({ name, isDirectory: () => true });
   let fail = false;
   const { listSessionDirs } = vm.runInNewContext(source.slice(start, end) + "\n({ listSessionDirs })", {
+    createHash,
     sessionsRoot: () => "/sessions",
     path: path.posix,
     fs: {
@@ -262,15 +264,29 @@ test("the sidebar confirmation binds the clicked ID and cancel sends nothing", a
   controls()[0].onclick();
   assert.deepEqual(requests, []);
   sandbox.confirmDelete(id);
-  const confirm = controls()[1];
+  let confirm = controls()[1];
+  // A definite refusal can be retried from the same dialog.
+  reply = { ok:true, status:200, json:async () => ({ok:false,error:"busy"}) };
+  confirm.onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(confirm.disabled,false);
+  assert.equal(confirm.textContent,"重试删除");
+  assert.deepEqual(catalog,[id,other]);
   for (const [status, sessionId] of [[500, id], [200, other]]) {
     reply = { ok: status === 200, status, json: async () => ({ ok: true, moved: { sessionId } }) };
     confirm.onclick();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(catalog, [id, other]);
     assert.deepEqual(sidebarMutations, []);
-    assert.equal(confirm.disabled, false);
-    assert.equal(confirm.textContent, "重试删除");
+    assert.equal(confirm.disabled, true);
+    assert.equal(confirm.hidden, true);
+    const attempts = requests.length;
+    confirm.onclick();
+    assert.equal(requests.length, attempts);
+    controls()[0].onclick();
+    assert.equal(document.body.children.length, 0);
+    sandbox.confirmDelete(id);
+    confirm = controls()[1];
   }
   reply = undefined;
   requests.length = 0;

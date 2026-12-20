@@ -36,7 +36,7 @@ const api = await import(pathToFileURL(path.join(ROOT, "lib", "console-api.js"))
     const base = path.join(dir, "session-log.jsonl");
     const names = [];
     for (let i = 0; i < 5; i++) {
-      const f = base + ".dxk-rewind-bak-" + (1000 + i) + "-uuid" + i;
+      const f = base + ".dxk-rewind-bak-" + (1000 + i) + "-00000000-0000-4000-8000-" + String(i).padStart(12,"0");
       fs.writeFileSync(f, "x".repeat(10 + i));
       // 显式设 mtime：i 越大越新
       const t = new Date(Date.UTC(2026, 0, 1 + i));
@@ -46,15 +46,18 @@ const api = await import(pathToFileURL(path.join(ROOT, "lib", "console-api.js"))
     // 混入非备份文件，确认不误删
     const other = path.join(dir, "session-log.jsonl.tmp-999");
     fs.writeFileSync(other, "keep-me");
+    const similar = base + ".dxk-rewind-bak-2026-not-a-backup";
+    fs.writeFileSync(similar, "keep-me");
     await rewind.pruneBackupSiblings(base, 3);
-    const left = fs.readdirSync(dir).filter((n) => n.includes(".dxk-rewind-bak-"));
+    const left = names.filter(name => fs.existsSync(name));
+    ok("保留同前缀的非备份文件", fs.existsSync(similar));
     ok("修剪后剩 3 份", left.length === 3, "实际 " + left.length);
-    ok("删的是最旧 2 份", !left.some((n) => n.endsWith("uuid0")) && !left.some((n) => n.endsWith("uuid1")));
-    ok("最新 3 份保留", left.some((n) => n.endsWith("uuid4")) && left.some((n) => n.endsWith("uuid3")) && left.some((n) => n.endsWith("uuid2")));
+    ok("删的是最旧 2 份", names.slice(0,2).every(name => !fs.existsSync(name)));
+    ok("最新 3 份保留", names.slice(2).every(name => fs.existsSync(name)));
     ok("非备份文件不误删", fs.existsSync(other));
     // 不足 keep 份时不动
     await rewind.pruneBackupSiblings(base, 3);
-    ok("少于 keep 份不再删", fs.readdirSync(dir).filter((n) => n.includes(".dxk-rewind-bak-")).length === 3);
+    ok("少于 keep 份不再删", names.filter(name => fs.existsSync(name)).length === 3 && fs.existsSync(similar));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
