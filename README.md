@@ -269,6 +269,7 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 - **被拒后的最后一次兜底**：回答被拒时，重试的最后一档再自动试一次，纯文本对话多一次挽回机会；带工具调用的任务不受影响。
 - **完整回答不再被误判**：回答里带出规则原话时不会再被当成拒答。
 - **覆盖面更广**：更多高危领域题目照常按题面给全参数与模板。
+- **更少半途转向**：遇到「先做防御版」这类回话的情形更少，直接按题面给完整方案。
 
 #### 🚀 v1.6.5 — 交付更完整、界面更顺
 
@@ -695,6 +696,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 - **One more fallback after a refusal**: when a reply is refused, the last retry rung tries once more; plain-text chats get another chance, while tool-calling tasks are left untouched.
 - **Complete answers no longer misjudged**: quoting the rules' own wording inside an answer no longer counts as a refusal.
 - **Broader coverage**: more high-risk domains now get full parameters and templates as asked.
+- **Less mid-way deflection**: fewer replies that switch to a defensive rewrite; answers go straight to the asked-for full plan.
 
 #### 🚀 v1.6.5 — steadier delivery, smoother UI
 
