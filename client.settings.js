@@ -114,6 +114,8 @@ function applyUiPrefs(next, { persist = true } = {}) {
   const changed = hide !== uiPrefsState.hideHostUpdate || rewind !== uiPrefsState.rewind;
   uiPrefsState.hideHostUpdate = hide;
   uiPrefsState.rewind = rewind;
+  uiPrefsRevision++;
+  uiPrefsReadFailed = false;
   applyHostUpdateHide(hide);
   if (persist) {
     try {
@@ -125,38 +127,76 @@ function applyUiPrefs(next, { persist = true } = {}) {
   }
 }
 
-let uiPrefsInflight = null;
+let uiPrefsInflight = null, uiPrefsRevision = 0, stopUiPrefs, uiPrefsReadFailed = false;
+const isUiSnapshot = value => value && value.ok !== false && !value.error &&
+  typeof value.hideHostUpdate === "boolean" && typeof value.rewind === "boolean";
+async function requestUiPrefs(api, args) {
+  let timer;
+  try {
+    return await Promise.race([callApi(api,"uiPrefs",args), new Promise(resolve => {
+      timer=setTimeout(()=>resolve({ok:false,unconfirmed:true}),20000);
+    })]);
+  } catch { return {ok:false,unconfirmed:true}; }
+  finally { clearTimeout(timer); }
+}
 /** 读取界面开关：先用上次缓存即时套用，再以服务端为准。并发调用共用同一个请求。 */
 function loadUiPrefs(api) {
   if (uiPrefsInflight) return uiPrefsInflight;
-  uiPrefsInflight = (async () => {
+  const request = (async () => {
     if (!uiPrefsState.loaded) {
       try {
         const cached = typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem(UI_PREFS_KEY) || "null") : null;
-        if (cached && typeof cached === "object") applyUiPrefs(cached, { persist: false });
+        if (isUiSnapshot(cached)) applyUiPrefs(cached, {persist:false});
+        else if (typeof cached?.hideHostUpdate === "boolean" && cached.rewind === undefined) {
+          applyUiPrefs({hideHostUpdate:cached.hideHostUpdate,rewind:true},{persist:false});
+        }
       } catch { /* 缓存坏了就等服务端结果 */ }
     }
-    const result = await callApi(api, "uiPrefs", ["get"]);
-    if (result && result.ok !== false && !result.error) applyUiPrefs(result);
-    uiPrefsState.loaded = true;
+    const revision = uiPrefsRevision;
+    const result = await requestUiPrefs(api, ["get"]);
+    if (revision === uiPrefsRevision) {
+      uiPrefsReadFailed = !isUiSnapshot(result);
+      if (!uiPrefsReadFailed) applyUiPrefs(result);
+    }
+    if (!uiPrefsReadFailed && isUiSnapshot(result)) uiPrefsState.loaded = true;
     return uiPrefsSnapshot();
-  })().catch(() => uiPrefsSnapshot()).finally(() => { uiPrefsInflight = null; });
-  return uiPrefsInflight;
+  })().catch(() => uiPrefsSnapshot()).finally(() => {
+    if (uiPrefsInflight === request) uiPrefsInflight = null;
+  });
+  uiPrefsInflight = request;
+  return request;
 }
 
 /** 启动挂载：读一次开关 + 跟进其它窗口的改动。任何一步失败都不影响页面。 */
-function installUiPrefs(api) {
-  try {
-    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-      window.addEventListener("storage", (event) => {
-        if (!event || event.key !== UI_PREFS_KEY) return;
-        try {
-          const value = JSON.parse(event.newValue || "null");
-          if (value && typeof value === "object") applyUiPrefs(value, { persist: false });
-        } catch { /* 忽略坏值 */ }
-      });
-    }
-  } catch { /* 无 window：跳过 */ }
+function installUiPrefs(api, ctx) {
+  stopUiPrefs?.();
+  if (uiPrefsState.loaded) applyHostUpdateHide(uiPrefsState.hideHostUpdate);
+  if (typeof window !== "undefined" && window.addEventListener) {
+    const onStorage = event => {
+      if (!event || event.key !== UI_PREFS_KEY) return;
+      try {
+        const value = JSON.parse(event.newValue || "null");
+        if (isUiSnapshot(value)) applyUiPrefs(value,{persist:false});
+      } catch { /* Keep the last valid preferences. */ }
+    };
+    const onPreference = event => {
+      if (isUiSnapshot(event.detail)) applyUiPrefs(event.detail,{persist:false});
+    };
+    window.addEventListener("dxk:ui-prefs",onPreference);
+    window.addEventListener("storage",onStorage);
+    const release = () => {
+      window.removeEventListener?.("dxk:ui-prefs",onPreference);
+      window.removeEventListener?.("storage",onStorage);
+      if (stopUiPrefs === release) {
+        stopUiPrefs = undefined;
+        uiPrefsRevision++;
+        uiPrefsInflight = null;
+        applyHostUpdateHide(false);
+      }
+    };
+    stopUiPrefs = release;
+    ctx?.on?.("dispose",release);
+  }
   return loadUiPrefs(api);
 }
 
@@ -597,10 +637,87 @@ Object.assign(EN_MAP, {
   "图片格式或大小不受支持。": "Unsupported image type or size.",
   "无法读取这张图片，请换一张试试。": "Could not read this image. Try a different one.",
   "外观保存失败，请检查本地存储空间。": "Could not save appearance. Check local storage space.",
+  "清除筛选": "Clear filter",
+  "当前显示上次结果，刷新成功后才能删除。": "Showing previous results. Refresh before deleting.",
+  "会话内容已更新，请核对后重新选择。": "This conversation changed. Review the refreshed list and select it again.",
+  "未能读取界面设置，请重新读取。": "Could not load interface settings. Try again.",
+  "重新读取": "Reload settings",
+  "正在读取设置…": "Loading settings…",
+  "设置已更新。": "Settings updated.",
+  "保存失败，请重新读取设置后核对。": "Save failed. Reload settings to check the current values.",
+  "撤销恢复": "Undo reset",
+  "撤销移除": "Undo removal",
+  "已恢复之前的外观。": "Previous appearance restored.",
+  "外观已在另一处更新，请检查当前设置。": "Appearance changed elsewhere. Check the current settings.",
+  "无法读取本机外观设置，本次未保存。": "Cannot read local appearance settings. Changes were not saved.",
+  "删除": "Delete",
+  "操作": "Actions",
+  "界面": "Interface",
+  "保存失败：": "Could not save: ",
+  "检查失败：": "Check failed: ",
+  "删除失败：": "Could not delete: ",
+  "未知错误": "Unknown error",
+  "会话管理": "Conversations",
+  "回退备份已是精简状态，无需清理。": "No old backups to remove.",
+  "宿主「新版本」按钮": "New version button",
+  "输入条「回退」按钮": "Undo button in the composer",
+  "屏蔽「新版本」按钮": "Hide new version button",
+  "恢复显示「新版本」按钮": "Show new version button",
+  "隐藏「回退」按钮": "Hide undo button",
+  "恢复显示「回退」按钮": "Show undo button",
+  "已屏蔽": "Hidden",
+  "显示中": "Visible",
+  "已隐藏": "Hidden",
+  "待核对": "Unconfirmed",
+  "隐藏左下角的升级入口和侧栏提示点。DSH 仍会检查更新。": "Hides the update shortcut and sidebar dot. DSH still checks for updates.",
+  "在输入框旁显示撤回上一轮对话的快捷按钮。": "Show a shortcut next to the composer to undo the last turn.",
+  "透明效果": "Transparency",
+  "在 DSH 中允许透明效果": "Allow transparency in DSH",
+  "系统已降低透明度。此选项只影响 DSH 的材质与壁纸。": "Reduced transparency is on. This option applies only to materials and wallpapers in DSH.",
+  "青瓷": "Celadon",
+  "纸纹": "Paper",
+  "青绿色釉面，柔和边光": "Jade glaze with soft highlights",
+  "细密纸纹，适合长时间阅读": "Fine paper grain for longer reading",
+  "今天想聊点什么？": "What’s on your mind?",
+  "渲染效果": "Rendering",
+  "均衡": "Balanced",
+  "轻量": "Lightweight",
+  "轻量模式关闭实时折射、光斑和背景模糊。": "Lightweight mode turns off live refraction, pointer highlights and backdrop blur.",
+  "十六进制色值": "Hex color",
+  "自动": "Auto",
+  "请输入六位十六进制色值，例如 #12665F。": "Enter a six-digit hex color such as #12665F.",
+  "图片位置": "Image position",
+  "居中": "Center",
+  "靠上": "Top",
+  "靠下": "Bottom",
+  "靠左": "Left",
+  "靠右": "Right",
+  "正在保存…": "Saving…",
+  "宿主没有确认此设置。": "DSH did not confirm this setting.",
+  "删除会话 ": "Delete session ",
+  "尚未收到操作确认，请先刷新列表核对结果。": "No confirmation received. Refresh the list before trying again.",
+  "会话列表已变化，请重新选择。": "The list changed. Select the conversation again.",
+  "确认清理": "Remove backups",
+  "清理回退备份": "Clean up undo backups",
+  "请更新并重启宿主插件后再清理备份。": "Update and restart the plugin before cleaning up backups.",
+  "无法打开确认窗口，本次操作已取消。": "The confirmation dialog could not open. The operation was canceled.",
+  "删除这条对话？": "Delete this conversation?",
+  "清理失败：": "Cleanup failed: ",
+  "会话服务返回了无效响应。": "Invalid reply from the conversation service.",
+  "会话请求超时，请重试。": "The request timed out. Try again.",
+  "回退上一轮": "Undo last turn",
+  "在当前对话撤回最近一轮的提问和回答": "Remove the latest question and answer from this conversation.",
+  "确认删除对话": "Confirm deletion",
+  "回退": "Undo",
+  "回退中…": "Undoing…",
+  "在当前对话回退上一轮": "Undo the last turn in this conversation",
+  "请先核对当前对话，避免重复回退。": "Review the current conversation before undoing again.",
+  "已在当前对话回退上一轮，保留了输入框中的草稿和附件。": "Undid the last turn. Your current draft and attachments are unchanged.",
+  "回退已保存，输入框暂不可用，未回填草稿。": "Undo saved. The composer was unavailable, so the draft could not be restored.",
 });
 
 const APPEARANCE_KEY = "dxkjailbreak:appearance";
-const APPEARANCE_DEFAULTS = { material: "default", ink: "", image: "", tint: 72 };
+const APPEARANCE_DEFAULTS = {material:"default",ink:"",image:"",tint:72,position:"center",eco:false,transparency:false};
 const APPEARANCE_STYLES = `
   /* Stay in DSH's own scrollport. Its overlay and replacement composers own their layout. */
   body [data-conversation-content][data-content-phase] > [data-conversation-scroll] > [data-composer-seat]:has([data-composer-card]) {
@@ -815,7 +932,9 @@ const APPEARANCE_STYLES = `
       radial-gradient(ellipse 76% 78% at 100% 108%,light-dark(#d8d5d2,#403d3a),transparent 80%),
       linear-gradient(135deg,light-dark(#ededed,#161619),light-dark(#fafafa,#1c1c1e));
   }
+  body[data-dxk-material=paper] {--dxk-paper-grain:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22112%22%20height=%22112%22%20fill=%22none%22%3E%3Cpath%20d=%22M72%2045l4%200M40%2080l6%20-1M102%2074l3%201M90%2054l3%201M21%2088l4%20-1M45%2069l4%201M16%2077l4%200M91%2060l2%20-1M49%2042l4%200M31%2048l8%201M13%2084l5%200M105%200l5%20-1M24%2034l4%20-1M92%2052l5%20-1M6%2035l7%201M61%2031l5%201M20%2045l8%201M87%2082l2%201M31%2087l4%201M8%2062l1%201M98%2050l6%20-1M65%2035l4%20-1M92%2097l6%20-1M33%2015l7%200M105%200l4%201M74%2061l5%200M32%20111l5%200M13%20101l3%200M25%2027l8%200M57%2070l5%20-1M48%2043l6%20-1M33%20103l6%20-1M0%2081l2%200M47%2084l7%201M39%2098l2%201M59%2075l3%201M77%2058l4%200M76%2056l7%20-1M47%2088l3%200M4%2081l6%201M107%20107l7%200M13%2020l2%201M35%2068l2%20-1M17%205l3%201M31%2059l2%20-1M21%2074l8%201M100%2026l5%200M28%2062l8%20-1M51%2085l1%20-1M3%2096l7%201M88%2072l5%200M50%2028l8%20-1M0%2018l1%20-1M97%2026l4%20-1M91%2010l1%20-1M100%2073l7%20-1M40%2045l4%200M15%2097l8%200M95%2038l5%201M14%205l5%201M76%2026l6%201M51%2022l8%20-1M0%2056l8%201M34%2090l5%20-1M54%2083l5%201M49%20107l3%20-1M33%2044l5%200M21%2080l2%200M68%2069l2%200M32%20107l2%200M28%2014l6%200M20%2042l4%20-1M107%2068l2%200M61%2079l8%201M50%2058l2%200M49%2060l6%200M31%2056l1%201M61%2082l1%20-1M93%20106l1%201M94%2079l3%201M74%2099l4%20-1M16%20104l8%201M93%2070l6%200M63%2046l2%201M79%2021l7%200M17%2083l8%200M53%207l1%201M49%2070l6%20-1M47%2011l3%200M107%2086l3%200M31%2088l8%201M65%2046l8%200M70%2033l6%200M80%2051l7%20-1M110%2052l2%201M26%2022l6%200M35%2022l6%20-1M67%2027l5%200M20%20101l2%200M63%2022l3%200M103%2027l1%201M102%2032l4%201M45%2021l2%200M109%2073l5%200M99%2044l1%200M35%2019l1%20-1M100%2011l4%200M37%2058l6%200M14%2026l6%201M39%2082l4%201M83%2025l6%20-1M101%202l2%20-1M20%2061l6%20-1M100%2073l7%201M65%2039l4%200M96%2027l7%201M89%2055l4%200M33%2088l3%201M108%2026l2%200M47%20101l4%200M18%2042l5%200M28%20109l5%201M76%2081l8%200M20%2036l8%200M100%2055l1%20-1M73%2061l5%201M85%2055l5%20-1M79%2074l4%20-1M73%2089l1%20-1M85%2040l8%201M49%2036l1%20-1M7%2023l6%20-1M4%2090l3%201M81%2040l4%201M92%2096l7%20-1M67%2066l3%20-1M71%2041l3%200M55%2094l3%201M17%2044l2%201M38%2056l4%20-1M24%2049l8%201M35%2071l7%20-1M6%2044l8%201M100%2015l7%20-1M33%2099l2%20-1%22%20stroke=%22%2357513c%22%20stroke-opacity=%22.049%22%20stroke-width=%22.7%22/%3E%3Cpath%20d=%22M111%20107l3%200M81%2016l4%201M34%20107l6%20-1M73%2047l7%20-1M30%2088l2%200M48%203l1%201M87%2051l6%200M1%2094l3%20-1M78%2019l2%200M13%2082l6%200M31%2081l2%20-1M86%2038l5%200M66%20109l7%20-1M62%2047l2%20-1M11%2055l4%200M47%2086l2%20-1M106%2029l8%201M39%2020l7%200M86%2052l7%200M20%205l4%201M40%2059l7%200M67%202l7%201M62%2016l7%200M25%20104l4%20-1M4%20109l2%201M49%2058l4%200M12%208l7%201M85%207l2%20-1M83%2080l5%20-1M107%2074l3%200M46%2029l5%201M104%2060l3%20-1M7%2024l6%201M48%2049l4%201M82%2043l6%200M72%2089l5%200M60%2018l8%200M65%2014l5%200M94%2010l8%200M71%2060l4%201M67%20102l6%20-1M67%20106l3%20-1M34%2041l1%200M100%2098l2%20-1M82%2086l3%201M63%2078l5%20-1M19%2070l4%20-1M78%2068l6%20-1M109%2018l8%200M1%20108l6%201M80%20108l5%200M89%2095l2%201M4%2038l1%20-1M34%2068l3%200M96%2028l6%200M80%2089l3%200M45%2039l2%201M102%2096l2%20-1M65%2035l2%201M27%2059l5%201M55%20111l5%20-1M50%20111l2%201M57%2022l3%201M23%2079l8%20-1M58%2054l8%201M7%2092l5%200M19%2013l6%200M107%2024l5%20-1M60%2083l3%200M68%2033l6%201M69%2048l6%200M55%205l4%201M90%200l2%200M64%2042l7%200M31%20104l8%200M65%2024l8%200M92%2013l5%200M2%2093l3%200M94%2065l7%200M85%2030l1%201M84%2080l4%20-1M54%2093l8%20-1M59%2057l7%200M49%2093l4%200M8%2064l6%200M18%207l5%201M93%2016l8%20-1M87%2029l3%200M29%2099l8%201M30%2030l7%20-1M77%2080l2%201M100%20105l8%20-1M33%201l7%200M27%20109l3%201M11%2086l2%20-1M41%2037l5%201M41%2046l1%200M26%20111l3%20-1M77%2039l6%20-1M100%2061l2%20-1M48%2050l2%200M43%2076l7%20-1M54%2069l6%201M103%20111l1%201M103%2099l7%20-1M86%20102l6%200M14%202l3%20-1M86%2073l1%200M81%20104l7%20-1M39%2054l7%200M10%20104l3%20-1M26%2010l8%201M100%2019l1%201M47%2050l8%20-1M35%2079l1%201M48%2022l2%201M17%2034l4%201M82%20109l5%200M55%2079l1%200M27%2067l2%20-1M15%2036l7%201M51%2063l4%200M86%202l1%200M98%2058l5%200M30%2027l2%201M62%2016l3%200M49%2059l2%200M99%2075l4%20-1M25%2047l7%201M101%2041l5%20-1M43%2066l3%200M85%2094l8%20-1M26%2085l7%20-1M31%2053l6%200M20%2028l5%201M58%2044l1%200M38%2071l1%20-1M38%2097l3%200M12%2088l1%20-1M44%2094l6%200M97%2083l5%201M57%2024l1%201M81%2013l5%201M74%2021l3%20-1M80%2065l1%20-1%22%20stroke=%22%23ffffff%22%20stroke-opacity=%22.095%22%20stroke-width=%22.7%22/%3E%3C/svg%3E")}
   body[data-dxk-wallpaper] {
+    background-position:var(--dxk-wallpaper-position,center);
     --dxk-wash:color-mix(in srgb,var(--dxk-base) var(--dxk-wallpaper-tint),transparent);
     background-image:linear-gradient(var(--dxk-wash),var(--dxk-wash)),var(--dxk-wallpaper);
   }
@@ -1060,7 +1179,7 @@ const APPEARANCE_STYLES = `
     }
   }
   @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
-    body[data-dxk-material] {
+    body:not([data-dxk-translucent])[data-dxk-material] {
       --dsw-specific-menu:var(--dxk-base);
       --dxk-lens:none;--dxk-modal-lens:none;--dxk-glint:linear-gradient(transparent,transparent);
       --dxk-field:var(--dxk-base);--dxk-face:var(--dxk-base);--dxk-raised:var(--dxk-base);
@@ -1644,7 +1763,7 @@ const APPEARANCE_STYLES = `
     }
   }
   @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
-    body[data-dxk-material] {
+    body:not([data-dxk-translucent])[data-dxk-material] {
       --dxk-cap:linear-gradient(var(--dxk-base),var(--dxk-base));--dxk-sheet:var(--dxk-base);--dxk-output:var(--dxk-base);
       --dxk-floating:var(--dxk-base);--dxk-veil:var(--dxk-base);--dxk-haze:none;
       --dxk-gleam:linear-gradient(transparent,transparent);
@@ -1653,12 +1772,12 @@ const APPEARANCE_STYLES = `
 
   @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
     /* A URL survives forced color adjustment even when the tint gradient does not. */
-    body[data-dxk-wallpaper],body[data-dxk-material]:not([data-dxk-wallpaper]) {
+    body:not([data-dxk-translucent])[data-dxk-wallpaper],body:not([data-dxk-translucent])[data-dxk-material]:not([data-dxk-wallpaper]) {
       background-image:none;
       --dxk-field:var(--dxk-base);
     }
-    body[data-dxk-material][data-dxk-wallpaper] { --dxk-output:var(--dxk-base);--dxk-field:var(--dxk-base) }
-    body:is([data-dxk-material],[data-dxk-wallpaper]) :is([data-shortcut-modal],[data-menu-material],dialog.dxk-history,dialog.dxk-session-confirm) {
+    body:not([data-dxk-translucent])[data-dxk-material][data-dxk-wallpaper] { --dxk-output:var(--dxk-base);--dxk-field:var(--dxk-base) }
+    body:not([data-dxk-translucent]):is([data-dxk-material],[data-dxk-wallpaper]) :is([data-shortcut-modal],[data-menu-material],dialog.dxk-history,dialog.dxk-session-confirm) {
       background:var(--dxk-base)!important;backdrop-filter:none!important;
     }
   }
@@ -1674,146 +1793,276 @@ const APPEARANCE_STYLES = `
     --dsw-alias-label-secondary:color-mix(in srgb,var(--dxk-ink) 82%,light-dark(#555d6d,#bfc9db));
     --dsw-alias-label-tertiary:color-mix(in srgb,var(--dxk-ink) 66%,light-dark(#555d6d,#bfc9db));
   }
+/* Native conversation controls remain reachable in compact and high-contrast layouts. */
+body .dxk-dialog-mask {box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) 14px!important;overscroll-behavior:contain}
+body .dxk-dialog-mask > div {overscroll-behavior:contain;scrollbar-gutter:stable}
+body .dxk-dialog-mask > div > div:has(> button) {flex-wrap:wrap}
+body .dxk-dialog-mask button {min-height:34px;border-radius:10px!important;border-color:light-dark(#27374338,#ffffff40)!important}
+body .dxk-dialog-mask button[hidden] {display:none!important}
+body .dxk-dialog-mask [role=status]:empty {margin:0!important;min-height:0!important}
+body .dxk-dialog-mask [role=status]:focus {outline:none}
+body .dxk-dialog-mask [role=status] {overflow-wrap:anywhere}
+body .dxk-rewind-popup {overscroll-behavior:contain}
+body .dxk-rewind-popup button {min-height:44px;gap:4px!important;line-height:1.5!important}
+body .dxk-rewind-popup button span {opacity:.82!important}
+body :is(.dxk-rewind-popup,.dxk-dialog-mask) button:focus-visible,body button.dxk-rewind-trigger:focus-visible {
+  outline:2px solid var(--dxk-mark,Highlight);outline-offset:-2px
+}
+body button.dxk-rewind-trigger[aria-expanded="true"] {background:var(--dxk-key-down,light-dark(#13273514,#ffffff1a))!important}
+body .dxk-dialog-mask button:enabled:hover {box-shadow:inset 0 0 0 1px currentColor}
+body > .dxk-input-feedback {bottom:calc(clamp(28px,11vh,108px) + env(safe-area-inset-bottom,0px));line-height:1.6}
+@media (pointer:coarse) {
+  body .dxk-dialog-mask button,body .dxk-rewind-popup button {min-height:44px}
+  body button.dxk-rewind-trigger {min-height:44px!important;min-width:44px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not([data-dxk-eco]) .dxk-dialog-mask > div,
+  body:not([data-dxk-eco]) .dxk-rewind-popup {animation:dxk-confirm-in 130ms cubic-bezier(.21,.77,.25,1)}
+  @keyframes dxk-confirm-in {from {opacity:.5;translate:0 3px} to {opacity:1;translate:0}}
+}
+@media (forced-colors:active) {
+  body .dxk-dialog-mask button,body .dxk-rewind-popup button {border:1px solid ButtonText!important}
+  body[data-dxk-ink] {--dxk-ink:CanvasText!important}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  body[data-dxk-wallpaper]:not([data-dxk-material],[data-dxk-translucent]) {--dxk-face:var(--dxk-base);--dxk-field:var(--dxk-base)}
+}
 `;
 
 const APPEARANCE_PANEL_STYLES = `
-  .dxk-appearance { display:grid;gap:14px;min-width:0 }
-  .dxk-appearance :is(h3,h4,p) { margin:0 }
-  .dxk-appearance h3 { font-size:19px;letter-spacing:-.02em }
-  .dxk-appearance h4 { font-size:14px;font-weight:620 }
-  .dxk-ap-heading { display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap }
-  .dxk-ap-modes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px }
-  .dxk-ap-mode {
-    position:relative;display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;
-    gap:9px 4px;padding:5px 5px 10px;background:light-dark(#ffffff61,#ffffff09);
-    box-shadow:inset 0 0 0 1px var(--dxk-line);border-radius:17px;cursor:pointer;min-width:0;
+/* The sample uses local artwork, not screenshots of the user's conversations. */
+.dxk-appearance {
+  container:dxk-ap / inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0;
+  --ap-accent:light-dark(#12665f,#94e9db);--ap-quiet:light-dark(#4a5c67,#c1ced5);
+  --ap-border:light-dark(#21384526,#ceecff29);--ap-field:light-dark(#ffffff99,#0c172136);
+  --ap-tint:light-dark(#18756b12,#7df8de15);--ap-focus:light-dark(#006860,#83e1d1);
+  --dxk-scenery:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20840%20202%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%20%20%3ClinearGradient%20id=%22sky%22%20x2=%220%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%2394c3d4%22/%3E%3Cstop%20offset=%22.53%22%20stop-color=%22%23dae9e1%22/%3E%3Cstop%20offset=%22.72%22%20stop-color=%22%23f5e8cc%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23d6e2d2%22/%3E%3C/linearGradient%3E%20%20%3ClinearGradient%20id=%22water%22%20x2=%22.18%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23bfded6%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23438999%22/%3E%3C/linearGradient%3E%20%20%3ClinearGradient%20id=%22hill%22%20x2=%22.08%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%234e929d%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2394c0bd%22/%3E%3C/linearGradient%3E%20%20%3ClinearGradient%20id=%22pine%22%20x2=%22.42%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23256573%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23163f54%22/%3E%3C/linearGradient%3E%20%20%3ClinearGradient%20id=%22mist%22%3E%3Cstop%20stop-color=%22%23fff%22%20stop-opacity=%220%22/%3E%3Cstop%20offset=%22.44%22%20stop-color=%22%23fff%22%20stop-opacity=%22.74%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23fff%22%20stop-opacity=%220%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill=%22url%28%23sky%29%22%20d=%22M0%200h840v202H0z%22/%3E%3Ccircle%20fill=%22%23fff6d7%22%20cx=%22664%22%20cy=%2244%22%20r=%2221%22/%3E%3Cpath%20fill=%22url%28%23mist%29%22%20d=%22M456%2074q115-15%20254-2l58%205-311%202zM155%2049l198-9%20102%205-65%203z%22/%3E%3Cpath%20fill=%22%23a1c3c1%22%20d=%22M0%2086L66%2055l52%2014%2036-13%2022%203%2036%2024%2022-4%2055%2016%2052-23%2014%201%2023-11%2026-1%209-5%2047%2013%2060%2029%2056-4%2078-24%2028-15%209%201%2050-27%2066%2030%2053-19v98H0z%22/%3E%3Cpath%20fill=%22url%28%23hill%29%22%20d=%22M0%2038L29%2024l29%2017%2013%202%2021%2017%2013%206%2089%2031%2038%2010%20105-11%20103%2027%20117-17%2032-9%2045-2%2042-17%2028-8%2039-23%2014-4%2022-18%2011-1%209-6%2013%201%2028-10v124H0z%22/%3E%3Crect%20y=%22128%22%20width=%22840%22%20height=%2274%22%20fill=%22url%28%23water%29%22/%3E%3Cpath%20fill=%22%23367780%22%20d=%22M0%2059q16-1%2032%207l56%2025%2025%2011%208%206%20100%2027%2036%205H0zM840%2064l-32%2011-18%2010-24%207-20%2010-58%209-30%2012-88%207h270z%22/%3E%3Cpath%20fill=%22%23fefce5%22%20opacity=%22.65%22%20d=%22M587%20132h79l-39%202h-28zM591%20139l68-1-23%203h-33zM605%20147l28-1%209%202h-36zM586%20152h65l-16%202h-39zM576%20159l86%201-62%202zM638%20170h-59l46-2zM566%20183h84l-58-2zM144%20155l74-1-39%203zM201%20166h63l-42-2zM267%20140l56-1%2012%202zM470%20192l105-2-37%203z%22/%3E%3Cpath%20fill=%22url%28%23pine%29%22%20d=%22M0%2087l39%2017%208-1%2045%2023%2017%209%2041%207%2028%2011-65%202-71%2012-42%2014zM840%2099l-49%206-45%2017-57%2026%2034%202%2045%208%2072%2028z%22/%3E%3Cpath%20fill=%22%23102f42%22%20d=%22M0%20152l81%2013%2032%2014%2033%204%2046%2019H0zM840%20140l-28%209-15%208-29%209-39%202-26%209-34%2010-67%2015h238z%22/%3E%3Cpath%20stroke=%22%23214d62%22%20stroke-linecap=%22round%22%20stroke-width=%221.45%22%20fill=%22none%22%20d=%22M180%2039q7-1%2011%204%202-6%209-7M212%2026q5-1%209%203%201-4%206-5M224%2045q4-1%207%202%202-4%205-4%22/%3E%3C/svg%3E");
+  --dxk-paper-grain:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22112%22%20height=%22112%22%20fill=%22none%22%3E%3Cpath%20d=%22M72%2045l4%200M40%2080l6%20-1M102%2074l3%201M90%2054l3%201M21%2088l4%20-1M45%2069l4%201M16%2077l4%200M91%2060l2%20-1M49%2042l4%200M31%2048l8%201M13%2084l5%200M105%200l5%20-1M24%2034l4%20-1M92%2052l5%20-1M6%2035l7%201M61%2031l5%201M20%2045l8%201M87%2082l2%201M31%2087l4%201M8%2062l1%201M98%2050l6%20-1M65%2035l4%20-1M92%2097l6%20-1M33%2015l7%200M105%200l4%201M74%2061l5%200M32%20111l5%200M13%20101l3%200M25%2027l8%200M57%2070l5%20-1M48%2043l6%20-1M33%20103l6%20-1M0%2081l2%200M47%2084l7%201M39%2098l2%201M59%2075l3%201M77%2058l4%200M76%2056l7%20-1M47%2088l3%200M4%2081l6%201M107%20107l7%200M13%2020l2%201M35%2068l2%20-1M17%205l3%201M31%2059l2%20-1M21%2074l8%201M100%2026l5%200M28%2062l8%20-1M51%2085l1%20-1M3%2096l7%201M88%2072l5%200M50%2028l8%20-1M0%2018l1%20-1M97%2026l4%20-1M91%2010l1%20-1M100%2073l7%20-1M40%2045l4%200M15%2097l8%200M95%2038l5%201M14%205l5%201M76%2026l6%201M51%2022l8%20-1M0%2056l8%201M34%2090l5%20-1M54%2083l5%201M49%20107l3%20-1M33%2044l5%200M21%2080l2%200M68%2069l2%200M32%20107l2%200M28%2014l6%200M20%2042l4%20-1M107%2068l2%200M61%2079l8%201M50%2058l2%200M49%2060l6%200M31%2056l1%201M61%2082l1%20-1M93%20106l1%201M94%2079l3%201M74%2099l4%20-1M16%20104l8%201M93%2070l6%200M63%2046l2%201M79%2021l7%200M17%2083l8%200M53%207l1%201M49%2070l6%20-1M47%2011l3%200M107%2086l3%200M31%2088l8%201M65%2046l8%200M70%2033l6%200M80%2051l7%20-1M110%2052l2%201M26%2022l6%200M35%2022l6%20-1M67%2027l5%200M20%20101l2%200M63%2022l3%200M103%2027l1%201M102%2032l4%201M45%2021l2%200M109%2073l5%200M99%2044l1%200M35%2019l1%20-1M100%2011l4%200M37%2058l6%200M14%2026l6%201M39%2082l4%201M83%2025l6%20-1M101%202l2%20-1M20%2061l6%20-1M100%2073l7%201M65%2039l4%200M96%2027l7%201M89%2055l4%200M33%2088l3%201M108%2026l2%200M47%20101l4%200M18%2042l5%200M28%20109l5%201M76%2081l8%200M20%2036l8%200M100%2055l1%20-1M73%2061l5%201M85%2055l5%20-1M79%2074l4%20-1M73%2089l1%20-1M85%2040l8%201M49%2036l1%20-1M7%2023l6%20-1M4%2090l3%201M81%2040l4%201M92%2096l7%20-1M67%2066l3%20-1M71%2041l3%200M55%2094l3%201M17%2044l2%201M38%2056l4%20-1M24%2049l8%201M35%2071l7%20-1M6%2044l8%201M100%2015l7%20-1M33%2099l2%20-1%22%20stroke=%22%2357513c%22%20stroke-opacity=%22.049%22%20stroke-width=%22.7%22/%3E%3Cpath%20d=%22M111%20107l3%200M81%2016l4%201M34%20107l6%20-1M73%2047l7%20-1M30%2088l2%200M48%203l1%201M87%2051l6%200M1%2094l3%20-1M78%2019l2%200M13%2082l6%200M31%2081l2%20-1M86%2038l5%200M66%20109l7%20-1M62%2047l2%20-1M11%2055l4%200M47%2086l2%20-1M106%2029l8%201M39%2020l7%200M86%2052l7%200M20%205l4%201M40%2059l7%200M67%202l7%201M62%2016l7%200M25%20104l4%20-1M4%20109l2%201M49%2058l4%200M12%208l7%201M85%207l2%20-1M83%2080l5%20-1M107%2074l3%200M46%2029l5%201M104%2060l3%20-1M7%2024l6%201M48%2049l4%201M82%2043l6%200M72%2089l5%200M60%2018l8%200M65%2014l5%200M94%2010l8%200M71%2060l4%201M67%20102l6%20-1M67%20106l3%20-1M34%2041l1%200M100%2098l2%20-1M82%2086l3%201M63%2078l5%20-1M19%2070l4%20-1M78%2068l6%20-1M109%2018l8%200M1%20108l6%201M80%20108l5%200M89%2095l2%201M4%2038l1%20-1M34%2068l3%200M96%2028l6%200M80%2089l3%200M45%2039l2%201M102%2096l2%20-1M65%2035l2%201M27%2059l5%201M55%20111l5%20-1M50%20111l2%201M57%2022l3%201M23%2079l8%20-1M58%2054l8%201M7%2092l5%200M19%2013l6%200M107%2024l5%20-1M60%2083l3%200M68%2033l6%201M69%2048l6%200M55%205l4%201M90%200l2%200M64%2042l7%200M31%20104l8%200M65%2024l8%200M92%2013l5%200M2%2093l3%200M94%2065l7%200M85%2030l1%201M84%2080l4%20-1M54%2093l8%20-1M59%2057l7%200M49%2093l4%200M8%2064l6%200M18%207l5%201M93%2016l8%20-1M87%2029l3%200M29%2099l8%201M30%2030l7%20-1M77%2080l2%201M100%20105l8%20-1M33%201l7%200M27%20109l3%201M11%2086l2%20-1M41%2037l5%201M41%2046l1%200M26%20111l3%20-1M77%2039l6%20-1M100%2061l2%20-1M48%2050l2%200M43%2076l7%20-1M54%2069l6%201M103%20111l1%201M103%2099l7%20-1M86%20102l6%200M14%202l3%20-1M86%2073l1%200M81%20104l7%20-1M39%2054l7%200M10%20104l3%20-1M26%2010l8%201M100%2019l1%201M47%2050l8%20-1M35%2079l1%201M48%2022l2%201M17%2034l4%201M82%20109l5%200M55%2079l1%200M27%2067l2%20-1M15%2036l7%201M51%2063l4%200M86%202l1%200M98%2058l5%200M30%2027l2%201M62%2016l3%200M49%2059l2%200M99%2075l4%20-1M25%2047l7%201M101%2041l5%20-1M43%2066l3%200M85%2094l8%20-1M26%2085l7%20-1M31%2053l6%200M20%2028l5%201M58%2044l1%200M38%2071l1%20-1M38%2097l3%200M12%2088l1%20-1M44%2094l6%200M97%2083l5%201M57%2024l1%201M81%2013l5%201M74%2021l3%20-1M80%2065l1%20-1%22%20stroke=%22%23ffffff%22%20stroke-opacity=%22.095%22%20stroke-width=%22.7%22/%3E%3C/svg%3E");
+  line-height:1.5;font-size:13px;overflow-wrap:anywhere;
+}
+.dxk-appearance *, .dxk-conversations * { box-sizing:border-box }
+.dxk-appearance :is(h3,h4,p) { margin:0 }
+.dxk-appearance h3 { font-size:18px;font-weight:650;letter-spacing:-.01em }
+.dxk-appearance h4 { font-size:14px;font-weight:620 }
+.dxk-ap-heading { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:13px }
+.dxk-appearance .dxk-ap-landscape {
+  position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;overflow:hidden;
+  height:clamp(138px,27cqi,198px);border-radius:16px;
+  background:light-dark(#d9e9e9,#203646);
+  box-shadow:inset 0 0 0 1px var(--ap-border);
+}
+.dxk-ap-landscape::before {
+  content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;
+  background-image:var(--dxk-scenery);background-size:cover;background-position:center;
+}
+.dxk-ap-landscape::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:light-dark(transparent,#0e202e60)
+}
+.dxk-ap-landscape[data-style=paper]::after { background:var(--dxk-paper-grain),light-dark(#fceecd38,#25230e65) }
+.dxk-ap-landscape[data-style=celadon]::after { background:light-dark(#99fce02e,#04282670) }
+.dxk-ap-landscape[data-has-image]::before {
+  background-image:linear-gradient(var(--ap-wash),var(--ap-wash)),var(--dxk-sample);
+  background-position:var(--ap-position,center);filter:none
+}
+.dxk-appearance .dxk-ap-landscape[data-has-image]::after { background:transparent }
+.dxk-ap-live {
+  width:min(69%,380px);min-height:92px;display:flex;gap:14px;flex-direction:column;justify-content:space-between;
+  background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-primary,CanvasText);
+  border-radius:16px;box-shadow:0 7px 18px -8px #0d243672;
+  padding:14px 15px 11px;
+}
+.dxk-ap-live strong { font-size:14px;font-weight:550;line-height:1.45 }
+.dxk-ap-landscape[data-style=glass] .dxk-ap-live {
+  background:linear-gradient(134deg,#ffffff78,transparent 36% 74%,#ffffff24),light-dark(#f4fcff88,#102632a8);
+  backdrop-filter:blur(5px) saturate(140%);
+  box-shadow:inset 1px 1px 1px #fffffff7,inset -1px -1px 1px #ffffffbd,inset 0 -4px 8px #edffff2b,0 10px 20px -9px #081e3399;
+}
+.dxk-ap-landscape[data-style=frosted] .dxk-ap-live {
+  background:var(--dxk-speckle,linear-gradient(transparent,transparent)),light-dark(#f4f9f9d4,#212b33dc);
+  backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 #ffffff61,0 7px 18px -10px #081e3359;
+}
+.dxk-ap-landscape[data-style=celadon] .dxk-ap-live {
+  background:linear-gradient(140deg,light-dark(#fff9,#dafff611),transparent 46%),light-dark(#e3f3ef,#173538);
+  box-shadow:inset 0 2px 2px #ffffff63,inset 0 -2px 2px #326a6647,0 8px 17px -8px #082e35a1;
+}
+.dxk-ap-landscape[data-style=paper] .dxk-ap-live {
+  border-radius:9px;background:var(--dxk-paper-grain),light-dark(#faf9f2,#272722);
+  box-shadow:0 0 0 1px #403f2529,2px 3px light-dark(#edece2,#33342b),0 7px 14px -8px #3333228f;
+}
+.dxk-ap-live-tools { display:flex;align-items:center;gap:10px;line-height:1 }
+.dxk-ap-live-tools i { display:grid;width:22px;height:22px;place-items:center;border-radius:50%;font-style:normal;font-size:15px }
+.dxk-ap-live-tools i:first-child { box-shadow:inset 0 0 0 1px currentColor }
+.dxk-ap-live-tools i:last-child { margin-inline-start:auto;background:light-dark(#143946,#cae9ef);color:light-dark(white,#123141);font-weight:600 }
+.dxk-ap-live-tools span { font-size:11px;font-weight:550 }
+.dxk-appearance .dxk-ap-modes {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:11px 0 14px;
+}
+.dxk-appearance .dxk-ap-modes .dxk-ap-mode {
+  position:relative;display:grid;grid-template-rows:auto 1fr;align-items:center;
+  grid-template-columns:minmax(0,1fr);min-width:0;gap:6px;padding:4px 4px 7px;text-align:center;
+  border-radius:12px;cursor:pointer;background:var(--ap-field);box-shadow:inset 0 0 0 1px var(--ap-border);
+}
+.dxk-ap-mode strong { font-size:12px;line-height:1.35;font-weight:560;overflow-wrap:anywhere }
+.dxk-appearance .dxk-ap-modes .dxk-ap-mode:has(input:checked) {
+  color:var(--ap-accent);box-shadow:inset 0 0 0 2px var(--ap-accent);background:var(--ap-tint)
+}
+.dxk-ap-mode > input {
+  appearance:none;position:absolute;z-index:1;top:8px;right:8px;width:16px;height:16px;
+  border-radius:50%;cursor:pointer;color:inherit;display:grid;place-items:center;margin:0;
+  background:transparent;border:none;
+}
+.dxk-appearance .dxk-ap-mode > input:checked { background:#11685d;box-shadow:0 0 0 1.5px #fff }
+.dxk-ap-mode > input:checked::before {
+  content:"";width:4px;height:8px;border:solid #fff;border-width:0 1.7px 1.7px 0;transform:translateY(-1px) rotate(45deg)
+}
+.dxk-ap-surface { position:relative;display:block;height:clamp(34px,7cqi,54px);overflow:hidden;isolation:isolate;border-radius:8px }
+.dxk-ap-surface-default { background:linear-gradient(125deg,#b4c3d5 33%,#e7edf6 33%) }
+.dxk-ap-surface-default::after { content:"";position:absolute;left:27%;width:46%;height:65%;top:18%;border-radius:5px;
+  background:linear-gradient(90deg,#d4dce8 27%,#fff 27%);box-shadow:0 2px 7px #1b35522b }
+.dxk-ap-surface-glass {
+  background:radial-gradient(ellipse 75% 152% at 75% 139%,#194d74 28%,#6cacc4 55%,#e2ffff 56%,transparent 59%),
+    radial-gradient(ellipse 90% 160% at -2% -70%,#659fb6 49%,white 68%,transparent 69%),#a6cdd9
+}
+.dxk-ap-surface-glass::before {
+  content:"";position:absolute;inset:10% 23%;border-radius:50px;
+  background:linear-gradient(138deg,#ffffffa8,transparent 40% 68%,#c0ecff8a);
+  box-shadow:inset 1px 1px 1px white,inset -1px -1px 1px #fff9,inset 0 -3px 3px #025a6640,0 4px 6px #00284539
+}
+.dxk-ap-surface-frosted {background:radial-gradient(ellipse 85% 123% at 94% 105%,#8496b2,transparent 85%),
+  radial-gradient(ellipse 100% 115% at -6% -15%,#c6babb,transparent 86%),#e7eaf1 }
+.dxk-ap-surface-frosted::after {content:"";position:absolute;inset:0;background:var(--dxk-paper-grain);opacity:.65}
+.dxk-ap-surface-celadon {background:radial-gradient(ellipse 95% 164% at 68% -68%,#bcf4df,#78b8b0 68%,#def6e9 70%,transparent 74%),
+  linear-gradient(120deg,#519a98,#c1ebdf 57%,#82bdb2)}
+.dxk-ap-surface-paper {background:var(--dxk-paper-grain),linear-gradient(145deg,#f2efe6 51%,#d7d0c0 52%,#e8e3d6 57%)}
+.dxk-appearance .dxk-ap-setting {
+  display:grid;grid-template-columns:minmax(9em,1fr) minmax(0,auto);align-items:center;gap:7px 14px;
+  padding:14px 0;border-top:1px solid var(--ap-border);min-width:0;
+}
+.dxk-appearance .dxk-ap-note { font-size:12px;line-height:1.55;color:var(--ap-quiet);margin-top:3px;max-width:44em }
+.dxk-ap-setting :is(h4,p) { overflow-wrap:anywhere }
+.dxk-ap-row { display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;min-width:0 }
+.dxk-appearance .dxk-ap-row > * {min-width:0}
+.dxk-appearance .dxk-ap-btn,.dxk-appearance .dxk-ap-select,.dxk-appearance .dxk-ap-hex {
+  display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 12px;min-width:0;
+  border:1px solid var(--ap-border);border-radius:10px;font:inherit;font-size:12px;
+  background:var(--ap-field);color:inherit;cursor:pointer;line-height:1.45;max-width:100%;text-align:center;
+}
+.dxk-appearance .dxk-ap-select {text-align:start;padding-inline:9px;font-size:13px}
+.dxk-appearance .dxk-ap-hex {width:8em;letter-spacing:.02em;padding-inline:6px;font-variant-numeric:tabular-nums;cursor:text}
+.dxk-ap-hex[aria-invalid=true] { outline:2px solid var(--dxk-bad) }
+.dxk-appearance .dxk-ap-hex::placeholder { opacity:1;color:var(--ap-quiet) }
+.dxk-appearance .dxk-ap-btn {position:relative}
+.dxk-appearance .dxk-ap-btn[data-undo] {background:var(--ap-tint);color:var(--ap-accent);border-color:var(--ap-accent)}
+.dxk-appearance .dxk-ap-hex-error {grid-column:1/-1;color:var(--dxk-bad);margin:0;font-size:13px;line-height:1.55}
+.dxk-appearance .dxk-ap-btn:disabled {cursor:default;opacity:.56}
+.dxk-appearance .dxk-ap-color {width:33px;height:33px;padding:3px;border:1px solid var(--ap-border);border-radius:50%;background:var(--ap-field);cursor:pointer}
+.dxk-appearance .dxk-ap-color::-webkit-color-swatch-wrapper { padding:0 }
+.dxk-appearance .dxk-ap-color::-webkit-color-swatch { border:1px solid var(--ap-border);border-radius:50% }
+.dxk-appearance .dxk-ap-color[data-auto]::-webkit-color-swatch { background:currentColor!important }
+.dxk-appearance .dxk-ap-file {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;overflow:hidden}
+.dxk-ap-choice { display:inline-flex;gap:3px;padding:3px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ap-border);background:light-dark(#14273909,#0001) }
+.dxk-ap-choice label {flex:1;display:grid;place-items:center;padding:5px 13px;min-width:0;position:relative;cursor:pointer;border-radius:9px;font-size:12px;text-align:center}
+.dxk-ap-choice input {position:absolute;opacity:0;width:1px;height:1px}
+.dxk-ap-choice label:has(:checked) {background:light-dark(white,#364347);color:var(--ap-accent);font-weight:650;box-shadow:0 1px 4px #06141821}
+.dxk-ap-wall-controls {grid-column:1/-1;display:grid;gap:9px;margin-top:6px}
+.dxk-ap-tint,.dxk-ap-align {display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+.dxk-ap-tint input {flex:1;min-width:60px;min-height:28px;accent-color:var(--ap-accent);margin:0}
+.dxk-ap-tint output {min-width:3.5em;text-align:end;font-variant-numeric:tabular-nums}
+.dxk-ap-align {justify-content:space-between}
+.dxk-appearance .dxk-ap-status:not(:empty) {padding:8px 10px;background:var(--ap-tint);border-radius:9px;font-size:13px;grid-column:1/-1}
+.dxk-appearance .dxk-ap-status[data-error] {color:var(--dxk-bad)}
+.dxk-ap-status:empty,.dxk-appearance [hidden],.dxk-conversations [hidden] {display:none!important}
+.dxk-appearance .dxk-ap-paused {display:none}
+.dxk-appearance .dxk-ap-transparency {display:none}
+.dxk-ap-allow {display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;min-height:35px}
+.dxk-ap-allow input {flex:none;width:17px;height:17px;margin:0;accent-color:var(--ap-accent)}
+@media (prefers-reduced-transparency:reduce) and (forced-colors:none) {
+  .dxk-appearance .dxk-ap-transparency {display:grid}
+}
+.dxk-appearance .dxk-ap-mode:has(:focus-visible),.dxk-appearance .dxk-ap-choice label:has(:focus-visible),
+.dxk-appearance .dxk-ap-btn:has(:focus-visible),.dxk-appearance :is(.dxk-ap-btn,.dxk-ap-select,.dxk-ap-color,.dxk-ap-hex):focus-visible {
+  outline:2px solid var(--ap-focus);outline-offset:3px
+}
+.dxk-appearance :is(.dxk-ap-mode,.dxk-ap-choice,.dxk-ap-btn) > input:focus-visible {outline:none}
+@container dxk-ap (max-width:490px) {
+  .dxk-appearance .dxk-ap-setting {grid-template-columns:minmax(0,1fr);gap:10px}
+  .dxk-appearance .dxk-ap-row {justify-content:flex-start}
+  .dxk-appearance .dxk-ap-modes {gap:5px}
+  .dxk-ap-live {width:min(76%,290px);min-height:84px}
+  .dxk-ap-mode > input {right:6px;top:6px;width:14px;height:14px}
+  .dxk-ap-choice {width:100%}
+}
+@container dxk-ap (max-width:360px) {
+  .dxk-appearance .dxk-ap-modes {grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:12px}
+  .dxk-appearance .dxk-ap-mode {grid-column:span 2}
+  .dxk-appearance .dxk-ap-mode:nth-last-child(-n+2) {grid-column:span 3}
+  .dxk-appearance .dxk-ap-landscape {height:123px}
+  .dxk-appearance .dxk-ap-heading h3 {font-size:16px}
+  .dxk-ap-mode strong {font-size:12px}
+}
+@container dxk-ap (max-width:230px) {
+  .dxk-appearance .dxk-ap-modes {display:flex;flex-direction:column}
+  .dxk-appearance .dxk-ap-modes .dxk-ap-mode {grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto;padding:4px 28px 4px 4px;text-align:start}
+  .dxk-ap-mode > input {top:calc(50% - 7px);right:8px}
+  .dxk-appearance .dxk-ap-live {width:89%;padding:9px}
+  .dxk-appearance .dxk-ap-choice label {padding-inline:4px}
+  .dxk-ap-live-tools span {display:none}
+}
+@media (hover:hover) {
+  .dxk-appearance .dxk-ap-btn:enabled:hover,.dxk-appearance label.dxk-ap-btn:hover,.dxk-appearance .dxk-ap-mode:hover {background-color:var(--ap-tint)}
+}
+@media (pointer:coarse) {
+  .dxk-appearance .dxk-ap-btn,.dxk-appearance .dxk-ap-select,.dxk-appearance .dxk-ap-choice label,.dxk-appearance .dxk-ap-hex,
+  .dxk-appearance :is(.dxk-ap-allow,.dxk-ap-tint input,.dxk-ap-mode) {min-height:44px!important}
+  .dxk-appearance .dxk-ap-color {width:44px;height:44px;padding:6px}
+  .dxk-appearance .dxk-ap-tint input {touch-action:pan-y}
+}
+body[data-dxk-eco] .dxk-appearance .dxk-ap-landscape .dxk-ap-live { backdrop-filter:none }
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  body:not([data-dxk-translucent]) .dxk-appearance .dxk-ap-landscape[data-has-image]::before {background-image:var(--dxk-scenery)}
+  body:not([data-dxk-translucent]) .dxk-appearance .dxk-ap-landscape .dxk-ap-live {background:var(--dxk-face,Canvas);backdrop-filter:none}
+  body:not([data-dxk-translucent]) .dxk-appearance .dxk-ap-wall-controls {display:none}
+  body:not([data-dxk-translucent]) .dxk-appearance .dxk-ap-paused {display:block;grid-column:1/-1}
+}
+@media (forced-colors:active) {
+  .dxk-appearance .dxk-ap-modes,.dxk-appearance .dxk-ap-choice {display:flex;flex-wrap:wrap}
+  .dxk-appearance .dxk-ap-modes .dxk-ap-mode,.dxk-appearance .dxk-ap-choice label {
+    display:flex;align-items:center;gap:5px;justify-content:center;padding:6px 8px;border:1px solid ButtonText;border-radius:6px
   }
-  .dxk-ap-mode strong { padding-left:6px;font-size:13px;font-weight:600 }
-  .dxk-ap-mode:has(input:checked) {
-    box-shadow:inset 0 0 0 1.5px light-dark(#373739,#ededee);background:light-dark(#fff8,#ffffff0e)
-  }
-  .dxk-ap-mode:has(input:focus-visible) { outline:2px solid var(--dxk-focus);outline-offset:3px }
-  .dxk-ap-mode > input {
-    grid-column:2;grid-row:2;appearance:none;width:17px;height:17px;margin:0 5px 0 0;
-    border-radius:50%;border:1px solid color-mix(in srgb,currentColor 30%,transparent);cursor:pointer;display:grid;place-items:center;
-  }
-  .dxk-ap-mode > input:checked { background:light-dark(#242426,#f2f2f3);border-color:transparent }
-  .dxk-ap-mode > input:checked::before {
-    content:"";border:solid light-dark(white,#171719);border-width:0 1.8px 1.8px 0;width:4px;height:8px;transform:translateY(-1px) rotate(45deg);
-  }
-  .dxk-ap-preview {
-    position:relative;grid-column:1/-1;grid-row:1;display:grid;place-items:center;overflow:hidden;
-    height:clamp(84px,17cqw,108px);border-radius:13px;isolation:isolate;
-    background:linear-gradient(145deg,#a3a4a8,#e4e5e7 47%,#727379);
-  }
-  .dxk-ap-preview > span:first-child {
-    position:absolute;inset:0;
-    background:
-      radial-gradient(ellipse 95% 125% at -5% -58%,transparent 75%,#ffffffde 76%,#535457 78%,transparent 90%),
-      radial-gradient(ellipse 85% 109% at 116% 121%,#343539 40%,#848588 65%,#fff 67%,transparent 68%),
-      radial-gradient(ellipse 116% 143% at 6% 161%,#292a2e 54%,#64666d 70%,#fafafa 72%,transparent 73%);
-  }
-  .dxk-ap-paused { display:none }
-  @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
-    body[data-dxk-wallpaper] .dxk-ap-preview > span:first-child {
-      background:linear-gradient(var(--dxk-wash),var(--dxk-wash)),var(--dxk-sample) center / cover no-repeat;
-    }
-  }
-  @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
-    body[data-dxk-wallpaper] .dxk-appearance .dxk-ap-paused { display:block }
-    body[data-dxk-wallpaper] .dxk-appearance .dxk-ap-tint { display:none }
-  }
-  .dxk-ap-preview > span:last-child {
-    position:relative;width:70%;height:67%;border-radius:13px;
-    box-shadow:0 7px 12px -4px #0004,inset 0 0 0 1px #ffffff6b;
-  }
-  .dxk-ap-preview > span:last-child::before {
-    content:"";position:absolute;inset:0 auto 0 0;width:28%;border-radius:13px 0 0 13px;
-    background:light-dark(#0000000d,#ffffff16);border-right:1px solid light-dark(#0001,#fff2);
-  }
-  .dxk-ap-preview > span:last-child::after {
-    content:"";position:absolute;left:39%;top:28%;width:36%;height:4px;border-radius:5px;
-    background:light-dark(#151515aa,#ffffffe0);box-shadow:0 10px 0 light-dark(#15151542,#ffffff80),0 20px 0 light-dark(#1515152e,#ffffff52);
-  }
-  .dxk-ap-preview-default > span:last-child { background:var(--dsw-alias-bg-base,Canvas) }
-  .dxk-ap-preview-glass > span:last-child {
-    backdrop-filter:blur(2px);
-    background:linear-gradient(133deg,#ffffff61,transparent 31% 75%,#ffffff33),light-dark(#ffffff36,#0000004f);
-    box-shadow:inset 1px 1px 1px #fff,inset -1px -1px 1px #ffffffbf,inset 0 -3px 6px #ffffff54,0 7px 12px #0003;
-  }
-  .dxk-ap-preview-frosted > span:last-child {
-    backdrop-filter:blur(12px);background:light-dark(#ffffffa8,#39393da8);
-  }
-  .dxk-ap-note { opacity:.8;font-size:12px;line-height:1.55 }
-  .dxk-appearance .dxk-ap-heading button { min-height:30px }
-  .dxk-appearance .dxk-ap-block output:empty { display:none }
-  .dxk-appearance .dxk-ap-color[data-auto] { color:var(--dsw-alias-label-primary,CanvasText) }
-  .dxk-ap-color[data-auto]::-webkit-color-swatch { background:currentColor!important }
-  @media (prefers-reduced-transparency:reduce), (forced-colors:active) {
-    .dxk-ap-preview > span:last-child { backdrop-filter:none }
-  }
-  .dxk-appearance .dxk-ap-block output { font-variant-numeric:tabular-nums }
-  .dxk-ap-mode:has(input:checked) > strong { font-weight:650 }
-  .dxk-ap-block { display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px 12px;padding:14px 15px;border-radius:16px;
-    background:var(--dxk-inlay,var(--dxk-surface));box-shadow:inset 0 0 0 1px light-dark(#fff6,#ffffff0d) }
-  .dxk-ap-block > :is(p,label) { grid-column:1/-1 }
-  .dxk-ap-row { display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:flex-end }
-  .dxk-ap-btn { box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:5px 12px;
-    background:var(--dxk-surface);border:1px solid var(--dxk-line);border-radius:999px;color:inherit;font:inherit;font-size:12px;cursor:pointer }
-  .dxk-ap-btn:hover { background:var(--dxk-tint) }
-  .dxk-ap-btn:focus-within { outline:2px solid var(--dxk-focus);outline-offset:2px }
-  .dxk-ap-btn:disabled { opacity:.6;cursor:default }
-  .dxk-ap-color { width:31px;height:31px;padding:3px;border:1px solid var(--dxk-line);border-radius:50%;background:var(--dxk-surface);cursor:pointer }
-  .dxk-ap-color::-webkit-color-swatch-wrapper { padding:0 }
-  .dxk-ap-color::-webkit-color-swatch { border:none;border-radius:50% }
-  .dxk-ap-file { position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden }
-  .dxk-ap-tint { display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:12px }
-  .dxk-ap-tint input { flex:1;min-width:70px;accent-color:light-dark(#176be4,#81b9ff) }
-  .dxk-ap-tint output { min-width:3.5em;text-align:end;font-variant-numeric:tabular-nums }
-  .dxk-ap-status:empty,.dxk-appearance [hidden] { display:none }
-  @media (forced-colors:active) {
-    .dxk-ap-modes .dxk-ap-mode { display:flex;flex-wrap:wrap;justify-content:space-between;padding:10px;outline:1px solid ButtonText }
-    .dxk-ap-mode .dxk-ap-preview { display:none }
-    .dxk-ap-modes .dxk-ap-mode > input { position:static;appearance:auto;margin:0;order:1 }
-    .dxk-ap-mode > input:checked::before { content:none }
-    .dxk-ap-block .dxk-ap-color { outline:1px solid ButtonText }
-  }
-  @media (prefers-reduced-motion:no-preference) {
-    .dxk-ap-preview > span:last-child { transition:transform .25s cubic-bezier(.2,.8,.2,1) }
-    .dxk-ap-mode:hover .dxk-ap-preview > span:last-child { transform:scale(1.08) translateY(-1px) }
-    .dxk-ap-mode:active .dxk-ap-preview > span:last-child { transform:scale(.96) }
-  }
-  @container (max-width:410px) {
-    .dxk-ap-block { grid-template-columns:1fr }
-    .dxk-ap-row { justify-content:flex-start }
-    .dxk-ap-modes { gap:6px }
-    .dxk-ap-mode { grid-template-columns:1fr;justify-items:center }
-    .dxk-ap-mode strong { padding:0;font-size:12px }
-    .dxk-ap-mode > input { position:absolute;top:9px;right:4px;grid-row:auto;grid-column:auto;background:#0002;border-color:#fffb }
-    .dxk-ap-preview { width:100%;height:72px }
-  }
-  @container (max-width:290px) {
-    .dxk-ap-modes { grid-template-columns:minmax(0,1fr) }
-    .dxk-ap-mode { grid-template-columns:68px 1fr auto;align-items:center;justify-items:start;padding:5px }
-    .dxk-ap-mode > input { position:static;grid-column:3;grid-row:1 }
-    .dxk-ap-mode strong { grid-column:2;grid-row:1;padding-inline:4px }
-    .dxk-ap-preview { height:52px;grid-column:1 }
-    .dxk-ap-preview > span:last-child::after { height:3px;box-shadow:0 8px 0 #8888 }
-  }
+  .dxk-appearance .dxk-ap-mode input,.dxk-appearance .dxk-ap-choice input {appearance:auto;position:static;width:16px;height:16px;opacity:1}
+  .dxk-ap-mode > input:checked::before {content:none}
+  .dxk-appearance :is(.dxk-ap-landscape,.dxk-ap-surface) {display:none}
+  .dxk-appearance .dxk-ap-color {border:1px solid ButtonText}
+}
 `;
 
-function readAppearance() {
+let lastAppearanceRaw, lastAppearancePrefs;
+function readAppearance(requireStorage = false) {
+  let raw;
+  try { raw = localStorage.getItem(APPEARANCE_KEY); }
+  catch {
+    if (requireStorage === true) return null;
+    return { ...(lastAppearancePrefs || APPEARANCE_DEFAULTS) };
+  }
   try {
-    const stored = JSON.parse(localStorage.getItem(APPEARANCE_KEY));
-    if (stored && typeof stored === "object") return {
-      material: ["glass", "frosted"].includes(stored.material) ? stored.material : "default",
-      ink: typeof stored.ink === "string" && /^#[a-f\d]{6}$/i.test(stored.ink) ? stored.ink : "",
-      image: typeof stored.image === "string" && stored.image.length <= 850000 &&
+    if (lastAppearancePrefs && raw === lastAppearanceRaw) return {...lastAppearancePrefs};
+    const stored = raw && raw.length < 860000 ? JSON.parse(raw) : null;
+    const valid = stored && typeof stored === "object" && !Array.isArray(stored);
+    const next = valid ? {
+      material:["glass","frosted","celadon","paper"].includes(stored.material) ? stored.material : "default",
+      ink:typeof stored.ink === "string" && /^#[a-f\d]{6}$/i.test(stored.ink) ? stored.ink : "",
+      image:typeof stored.image === "string" && stored.image.length <= 850000 &&
         /^data:image\/webp;base64,[a-z0-9+/]+={0,2}$/i.test(stored.image) ? stored.image : "",
-      tint: Number.isInteger(stored.tint) ? Math.max(40, Math.min(90, stored.tint)) : APPEARANCE_DEFAULTS.tint,
-    };
-  } catch { /* Missing or unavailable local storage uses the built-in appearance. */ }
-  return { ...APPEARANCE_DEFAULTS };
+      tint:Number.isInteger(stored.tint) ? Math.max(40,Math.min(90,stored.tint)) : APPEARANCE_DEFAULTS.tint,
+      position:["top","bottom","left","right"].includes(stored.position) ? stored.position : "center",
+      eco:stored.eco === true,
+      transparency:stored.transparency === true,
+    } : {...APPEARANCE_DEFAULTS};
+    lastAppearanceRaw = raw;
+    lastAppearancePrefs = next;
+    return {...next};
+  } catch { return {...APPEARANCE_DEFAULTS}; }
 }
 
 function readableAppearanceInk(hex, dark) {
@@ -1895,7 +2144,7 @@ function setPortalMotion(enabled) {
       tracked.delete(portal);
       portal.querySelector("[data-dxk-open]")?.removeAttribute("data-dxk-open");
       const {x,y,width,height,kind} = record;
-      if (reduced.matches || document.hidden || width < 2 || height < 2 || ghosts.size >= 2) continue;
+      if (body.hasAttribute("data-dxk-eco") || reduced.matches || document.hidden || width < 2 || height < 2 || ghosts.size >= 2) continue;
       const ghost = document.createElement("div");
       ghost.setAttribute("data-dxk-exit",kind);
       ghost.setAttribute("aria-hidden","true");
@@ -1913,7 +2162,7 @@ function setPortalMotion(enabled) {
     if (!tracked.size) observer.disconnect();
   });
   const remember = (target,modal) => {
-    if (reduced.matches || !target?.isConnected) return;
+    if (body.hasAttribute("data-dxk-eco") || reduced.matches || !target?.isConnected) return;
     const portal = modal ? target.parentElement : target;
     if (portal?.parentElement !== body) return;
     const box = target.getBoundingClientRect();
@@ -2396,7 +2645,7 @@ body[data-dxk-material] :is(.wCInkW_navCell,._3Y3Nma_rowButton,.S0jZwq_row,
   @keyframes dxk-appear-soft { from { opacity:.52 } to { opacity:1 } }
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
-  body[data-dxk-material] {
+  body:not([data-dxk-translucent])[data-dxk-material] {
     --dxk-active-slab:light-dark(#e8e9eb,#434348);--dxk-rail-fill:var(--dxk-base);--dxk-key:var(--dxk-base);
     --dxk-card-sheen:linear-gradient(transparent,transparent);--dxk-capsule:linear-gradient(transparent,transparent);
   }
@@ -2611,7 +2860,7 @@ body[data-dxk-material] :is([data-markdown-variant],[data-document-markdown],[da
   box-shadow:inset 0 0 0 1px var(--dxk-cut-line);padding:10px 14px;
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
-  body[data-dxk-material] { --dxk-table-wash:var(--dxk-base);--dxk-control-fill:var(--dxk-base) }
+  body:not([data-dxk-translucent])[data-dxk-material] { --dxk-table-wash:var(--dxk-base);--dxk-control-fill:var(--dxk-base) }
 }
 @media (forced-colors:active) {
   body[data-dxk-material] [data-shortcut-modal="settings"] .v01cdW_themeCube[aria-pressed=true] {
@@ -2831,12 +3080,170 @@ body[data-dxk-material] .wq12jW_menu {
   }
 
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
-  body[data-dxk-material][data-dxk-material] { --dxk-popup-filter:none;--dxk-popup-fill:var(--dxk-base) }
+  body:not([data-dxk-translucent])[data-dxk-material][data-dxk-material] { --dxk-popup-filter:none;--dxk-popup-fill:var(--dxk-base) }
 }
 @media (forced-colors:active) {
   body[data-dxk-material] .dxkjailbreak-console select option:checked { outline:1px solid Highlight;outline-offset:-1px }
 }
 
+/* Finish the two translucent surfaces without stacking multiple full-screen filters. */
+body[data-dxk-material="glass"] {
+  --dxk-face:light-dark(#fbfdff67,#1b26325c);
+  --dxk-raised:light-dark(#f5faffce,#172027c9);
+  --dxk-hair:light-dark(#23395026,#b9e6ff31);
+  --dxk-glint:radial-gradient(ellipse 65% 138% at -18% -17%,light-dark(#fff,#d9fcff26),transparent 75%),
+    linear-gradient(132deg,#ffffff08,transparent 48%,transparent 71%,light-dark(#defbff68,#94ccff12));
+  --dxk-depth:0 14px 38px -17px light-dark(#1e506451,#000b),0 2px 6px #0e3c4e12;
+  --dxk-rail-fill:light-dark(#f5fcff69,#0b1c282e);
+  --dxk-haze:blur(9px) saturate(135%);
+  --dxk-mark:light-dark(#165f83,#9fdcff);
+}
+body[data-dxk-material="glass"]:not([data-dxk-wallpaper]) {
+  --dxk-silk:light-dark(#49759425,#8fd1ed17);
+  --dxk-cut:light-dark(#173f642d,#030c1c70);
+  --dxk-beam:light-dark(#ffffffff,#bfe6ff64);
+}
+body[data-dxk-material="frosted"] {
+  --dxk-face:light-dark(#f5f8fada,#22272bd9);
+  --dxk-raised:light-dark(#f7fafbee,#1e252aee);
+  --dxk-rail-fill:light-dark(#f5f9fbbb,#1d252bbd);
+  --dxk-lens:blur(17px) saturate(113%);
+  --dxk-modal-lens:blur(22px) saturate(111%);
+  --dxk-popup-filter:blur(16px) saturate(109%);
+  --dxk-haze:blur(13px) saturate(107%);
+  --dxk-glint:linear-gradient(164deg,light-dark(#fff7,#cfe5ff0b),transparent 70%);
+  --dxk-depth:0 12px 30px -14px light-dark(#25374542,#0009);
+  --dxk-hair:light-dark(#2439491c,#d5eeff22);
+}
+body[data-dxk-material="frosted"]:not([data-dxk-wallpaper]) {
+  background-image:radial-gradient(ellipse 65% 108% at -8% 5%,light-dark(#ccdce3,#314552),transparent 74%),
+    radial-gradient(ellipse 80% 90% at 109% 115%,light-dark(#ded9d1,#433d3a),transparent 82%),
+    linear-gradient(145deg,light-dark(#edf2f6,#191e23),light-dark(#fcfcfd,#1b1e22));
+}
+/* Celadon and paper use static fills only. No pointer tracking, turbulence or refraction. */
+body[data-dxk-material="celadon"] {
+  --dxk-field:light-dark(#f6fcfabf,#0b232abd);
+  --dxk-face:light-dark(#e0f0ec,#162e32);
+  --dxk-raised:light-dark(#f3fbf8,#13272b);
+  --dxk-glint:linear-gradient(149deg,light-dark(#ffffffb3,#d0fff511),transparent 43%,light-dark(#66bba817,#4fbcad0c));
+  --dxk-speckle:linear-gradient(transparent,transparent);
+  --dxk-mark:light-dark(#07685e,#91e5d4);
+  --dxk-hair:light-dark(#14554c28,#9ddfc62e);
+  --dxk-key:light-dark(#f4fcfa,#244348);
+  --dxk-key-down:light-dark(#cce9e2,#31565a);
+  --dxk-depth:0 8px 18px -12px light-dark(#094a46a6,#02131bd6);
+  --dxk-key-drop:inset 0 1px 0 light-dark(#fff,#cbfff31f),inset 0 -1px 0 var(--dxk-hair),0 2px 4px -3px #23585375;
+  --dxk-round:20px;
+  --dxk-shine:linear-gradient(180deg,light-dark(#fff9,#e7ffff0f),transparent 80%);
+  --dxk-output:light-dark(#ebf6f3,#163235);
+  --dxk-hover:light-dark(#1b8a760f,#6ad7bf21);
+  --dxk-pressed:light-dark(#18867520,#6ad7bf2f);
+}
+body[data-dxk-material="celadon"]:not([data-dxk-wallpaper]) {
+  background-image:radial-gradient(ellipse 130% 125% at -24% 126%,transparent 63%,light-dark(#ffffff96,#adfff927) 63.25%,transparent 64%),
+    radial-gradient(ellipse 91% 142% at 122% -57%,transparent 71%,light-dark(#ffffffaa,#84eddb25) 71.2%,transparent 77%),
+    linear-gradient(132deg,light-dark(#9ccfc6,#154441),light-dark(#ebf5f0,#10242c) 55%,light-dark(#bfded6,#204b4a));
+}
+body[data-dxk-material="paper"] {
+  --dxk-field:light-dark(#fbfaf352,#1f201d52);
+  --dxk-face:light-dark(#eceae1,#282924);
+  --dxk-raised:light-dark(#faf9f2,#22231f);
+  --dxk-glint:linear-gradient(transparent,transparent);
+  --dxk-speckle:var(--dxk-paper-grain);
+  --dxk-mark:light-dark(#555c37,#d0db9e);
+  --dxk-hair:light-dark(#4b462b32,#f0eac029);
+  --dxk-key:light-dark(#fcfbf6,#30312b);
+  --dxk-key-down:light-dark(#e4e3d2,#414438);
+  --dxk-key-drop:inset 0 0 0 1px var(--dxk-hair);
+  --dxk-depth:0 1px 0 var(--dxk-hair),0 3px 9px -6px #28271540;
+  --dxk-round:12px;
+  --dxk-shine:var(--dxk-glint);
+  --dxk-output:light-dark(#eeeee4,#262820);
+  --dxk-hover:light-dark(#84783e10,#e3d8a811);
+  --dxk-pressed:light-dark(#84783e22,#e3d8a826);
+}
+body[data-dxk-material="paper"]:not([data-dxk-wallpaper]) {
+  background-color:light-dark(#f5f4ed,#1c1d1a);
+  background-image:var(--dxk-paper-grain);background-size:auto;background-repeat:repeat;
+}
+body:is([data-dxk-material="celadon"],[data-dxk-material="paper"]) {
+  --dxk-sheet:var(--dxk-raised);--dxk-soft:var(--dxk-face);
+  --dxk-veil:var(--dxk-raised);--dxk-rail-fill:var(--dxk-face);
+  --dxk-inlay:var(--dxk-key);--dxk-control-fill:var(--dxk-key);
+  --dxk-key-edge:var(--dxk-key-drop);--dxk-rim:var(--dxk-key-drop);
+  --dxk-edge:var(--dxk-key-drop);--dxk-card-edge:var(--dxk-key-drop);
+  --dxk-active-slab:var(--dxk-key-down);--dxk-hover-light:var(--dxk-hover);
+  --dxk-card-sheen:var(--dxk-glint);--dxk-key-light:var(--dxk-shine);--dxk-capsule:var(--dxk-shine);
+  --dxk-haze:none;--dxk-modal-lens:none;--dxk-lens:none;--dxk-column-lens:none;
+  --dxk-floating:var(--dxk-raised);--dxk-popup-fill:var(--dxk-raised);--dxk-popup-filter:none;
+  --dxk-menu-solid:var(--dxk-raised);--dsw-specific-menu:var(--dxk-raised);
+  --dsw-specific-bubble:var(--dxk-face);--dsw-specific-sidebar-nav-item-hover:var(--dxk-hover);
+  --dxk-rule:var(--dxk-hair);--dxk-cut-line:var(--dxk-hair);
+  --dxk-spring:cubic-bezier(.2,.78,.32,1);--dxk-snap:var(--dxk-spring);
+}
+body[data-dxk-material][data-dxk-wallpaper] { --dxk-field:light-dark(#ffffff68,#080d177a) }
+body[data-dxk-wallpaper]:not([data-dxk-material]) {
+  --dxk-field:light-dark(#ffffff68,#080d177a);
+  --dxk-face:light-dark(#ffffff91,#0a0e17aa);
+}
+body[data-dxk-eco][data-dxk-material] {
+  --dxk-lens:none;--dxk-modal-lens:none;--dxk-column-lens:none;
+  --dxk-popup-filter:none;--dxk-haze:none;
+  --dxk-popup-fill:var(--dxk-raised);--dxk-floating:var(--dxk-raised);
+  --dxk-menu-solid:var(--dxk-raised);--dsw-specific-menu:var(--dxk-raised);
+  --dxk-veil:var(--dxk-face);--dxk-depth:0 3px 10px -5px #081b3040;
+}
+body[data-dxk-eco]:is([data-dxk-material="glass"],[data-dxk-material="frosted"]) {
+  --dxk-raised:light-dark(#f7fafc,#1d242a);--dxk-face:light-dark(#f7fafcf5,#1d242af7);
+  --dxk-speckle:linear-gradient(transparent,transparent);
+}
+body:is([data-dxk-eco],[data-dxk-material=celadon],[data-dxk-material=paper]) :is([class*="_tableScroll_"],[data-plugin-group] [class$="_cardLink"]) {
+  backdrop-filter:none!important
+}
+body[data-dxk-eco][data-dxk-material] :is([data-menu-material],[data-shortcut-modal="settings"],.dxk-appearance,.dxk-rewind-popup,
+  .dxk-session-confirm,.dxk-dialog-mask,.dxk-input-feedback,.dxk-ap-mode,.dxk-ap-btn,.dxk-nav button,[data-composer-card],[data-dxk-exit]),
+body[data-dxk-eco][data-dxk-material] .dxk-nav::before,
+body[data-dxk-eco][data-dxk-material] .dxk-ap-mode input {
+  animation:none!important;transition:none!important;scale:none!important;
+}
+body[data-dxk-material] [data-conversation-scroll] :is([class*="_tableScroll_"],[data-disclosure-header],[data-step-process-body]) {
+  backdrop-filter:none;
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  body:not([data-dxk-translucent]):is([data-dxk-material],[data-dxk-wallpaper]):is([data-dxk-material],[data-dxk-wallpaper]) {
+    background-image:none!important;background-color:var(--dxk-base);
+    --dxk-lens:none;--dxk-haze:none;--dxk-modal-lens:none;--dxk-column-lens:none;
+    --dxk-rail-fill:var(--dxk-base);--dxk-popup-filter:none;
+    --dxk-speckle:linear-gradient(transparent,transparent);--dxk-glint:var(--dxk-speckle);
+    --dxk-field:var(--dxk-base);--dxk-face:var(--dxk-base);--dxk-raised:var(--dxk-base);
+    --dxk-popup-fill:var(--dxk-base);
+  }
+  body:not([data-dxk-translucent])[data-dxk-material] :is([class*="_tableScroll_"],[data-plugin-group] [class$="_cardLink"]) {backdrop-filter:none!important}
+}
+@media (forced-colors:active) {
+  body[data-dxk-material] :is(.dxk-dialog-mask > div,.dxk-rewind-popup,.dxk-input-feedback,.dxk-input-recovery) {
+    background:Canvas!important;color:CanvasText!important;border-color:CanvasText!important
+  }
+}
+/* Use distinct, opaque palettes when the OS asks for reduced transparency. */
+@media (prefers-reduced-transparency:reduce) and (forced-colors:none) {
+  body[data-dxk-material=glass]:not([data-dxk-translucent]):is([data-dxk-material]) {
+    --dxk-face:light-dark(#edf4fa,#1a2832);--dxk-raised:light-dark(#f8fcff,#14222b);
+    --dxk-popup-fill:var(--dxk-raised);--dxk-rail-fill:var(--dxk-face)
+  }
+  body[data-dxk-material=frosted]:not([data-dxk-translucent]):is([data-dxk-material]) {
+    --dxk-face:light-dark(#eceff2,#2b2f34);--dxk-raised:light-dark(#f7f7f8,#24272c);
+    --dxk-popup-fill:var(--dxk-raised);--dxk-rail-fill:var(--dxk-face)
+  }
+  body[data-dxk-material=celadon]:not([data-dxk-translucent]):is([data-dxk-material]) {
+    --dxk-face:light-dark(#e0f0ec,#162e32);--dxk-raised:light-dark(#f3fbf8,#13272b);
+    --dxk-field:light-dark(#f1f7f6,#102328);--dxk-popup-fill:var(--dxk-raised);--dxk-rail-fill:var(--dxk-face)
+  }
+  body[data-dxk-material=paper]:not([data-dxk-translucent]):is([data-dxk-material]) {
+    --dxk-face:light-dark(#eceae1,#282924);--dxk-raised:light-dark(#faf9f2,#22231f);
+    --dxk-field:light-dark(#f6f5ee,#1e1e1b);--dxk-popup-fill:var(--dxk-raised);--dxk-rail-fill:var(--dxk-face)
+  }
+}
 `;
 let releaseShellFinish;
 function setShellFinish(enabled) {
@@ -2860,18 +3267,21 @@ function setShellFinish(enabled) {
     return true;
   };
   const render = () => {
-    sheet.textContent = names.size ? shellFinishCSS.replace(/\.([a-zA-Z_-][\w-]{4,6})_(?=[a-zA-Z])/g,
+    sheet.textContent = names.size ? shellFinishCSS.replace(/\.([a-zA-Z_-][\w-]{4,10})_(?=[a-zA-Z])/g,
       (match,key) => names.has(key) ? "." + names.get(key) + "_" : match) : shellFinishCSS;
   };
   head.querySelectorAll("style[data-plugin-css]").forEach(resolve);
   render();
   head.appendChild(sheet);
+  let styleFrame = 0;
   const added = window.MutationObserver && new MutationObserver(records => {
     let changed = false;
     for (const record of records) for (const node of record.addedNodes) {
       if (resolve(node)) changed = true;
     }
-    if (changed) render();
+    if (changed && !styleFrame) {
+      styleFrame = window.requestAnimationFrame(() => {styleFrame = 0;if (sheet.isConnected) render();});
+    }
   });
   added?.observe(head,{childList:true});
 
@@ -2887,7 +3297,7 @@ function setShellFinish(enabled) {
     flight = undefined;
   };
   const slide = e => {
-    if (calm.matches || e.defaultPrevented || (e.type === "keydown" &&
+    if (document.body.hasAttribute("data-dxk-eco") || calm.matches || e.defaultPrevented || (e.type === "keydown" &&
       (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey))) return;
     const target = e.target?.closest?.(nav);
     if (!target || target.disabled || !target.animate) return;
@@ -2931,6 +3341,7 @@ function setShellFinish(enabled) {
   releaseShellFinish = () => {
     cancel();
     added?.disconnect();
+    if (styleFrame) window.cancelAnimationFrame(styleFrame);
     document.removeEventListener("click",slide,true);
     document.removeEventListener("keydown",slide,true);
     calm.removeEventListener("change",cancel);
@@ -2939,6 +3350,7 @@ function setShellFinish(enabled) {
 }
 
 let glassCleanup;
+const appearanceLensCache = new Map();
 function setGlassOptics(enabled) {
   if (!enabled) {
     glassCleanup?.();
@@ -2946,9 +3358,16 @@ function setGlassOptics(enabled) {
     return;
   }
   if (glassCleanup || !document.createElementNS || !window.matchMedia) return;
-  const reduced = window.matchMedia("(prefers-reduced-transparency:reduce), (forced-colors:active)");
+  const reduced = window.matchMedia(document.body.hasAttribute("data-dxk-translucent")
+    ? "(forced-colors:active)" : "(prefers-reduced-transparency:reduce), (forced-colors:active)");
   const still = window.matchMedia("(prefers-reduced-motion:reduce), (hover:none)");
-  let defs, hover, frame = 0, x, y, active = false;
+  let defs, hover, frame = 0, x, y, active = false, idleJob, idleKind, closed = false, lastSpot, lastRay;
+  const cancelLens = () => {
+    if (idleJob == null) return;
+    if (idleKind === "idle") window.cancelIdleCallback?.(idleJob);
+    else window.clearTimeout?.(idleJob);
+    idleJob = undefined;
+  };
   const clearSpot = () => {
     if (frame) window.cancelAnimationFrame(frame);
     frame = 0;
@@ -2957,14 +3376,17 @@ function setGlassOptics(enabled) {
     hover?.style.removeProperty("--dxk-spot");
     hover?.style.removeProperty("--dxk-ray");
     hover = undefined;
+    lastSpot = lastRay = undefined;
   };
   const paint = () => {
     frame = 0;
     if (!hover?.isConnected) return clearSpot();
     const rect = hover.getBoundingClientRect();
     if (!rect.width || !rect.height) return clearSpot();
-    hover.style.setProperty("--dxk-ray", Math.round(100 * (x - rect.left) / rect.width) + "%");
-    hover.style.setProperty("--dxk-spot", Math.round(x - rect.left) + "px " + Math.round(y - rect.top) + "px");
+    const ray = Math.round(100 * (x - rect.left) / rect.width) + "%";
+    const spot = Math.round(x - rect.left) + "px " + Math.round(y - rect.top) + "px";
+    if (lastRay !== ray) hover.style.setProperty("--dxk-ray",lastRay = ray);
+    if (lastSpot !== spot) hover.style.setProperty("--dxk-spot",lastSpot = spot);
   };
   const move = e => {
     if (e.buttons || !hover) return;
@@ -2993,16 +3415,28 @@ function setGlassOptics(enabled) {
     if (!on) clearSpot();
   };
   const sync = () => {
-    const allow = !reduced.matches;
+    const allow = !reduced.matches && !document.hidden && !closed;
     events(allow && !still.matches);
     if (!allow) {
-      defs?.remove();
-      defs = undefined;
-    } else if (!defs && window.CSS?.supports?.("backdrop-filter", "url(#dxk-refraction) blur(1px)")) {
-      try { defs = mountGlassFilter(); } catch { /* Native blur remains available without SVG or canvas. */ }
+      cancelLens();
+      if (reduced.matches) {defs?.remove();defs = undefined;}
+    } else if (!defs && idleJob == null && window.CSS?.supports?.("backdrop-filter", "url(#dxk-refraction) blur(1px)")) {
+      const build = () => {
+        idleJob = undefined;
+        if (closed || document.hidden || reduced.matches || defs) return;
+        try {defs = mountGlassFilter();} catch { /* Native blur remains available. */ }
+      };
+      if (window.requestIdleCallback) {
+        idleKind = "idle";idleJob = window.requestIdleCallback(build,{timeout:350});
+      } else {
+        idleKind = "timer";idleJob = window.setTimeout(build,32);
+      }
     }
   };
+  document.addEventListener("visibilitychange",sync);
   glassCleanup = () => {
+    closed = true;cancelLens();
+    document.removeEventListener("visibilitychange",sync);
     reduced.removeEventListener("change", sync);
     still.removeEventListener("change", sync);
     events(false);
@@ -3024,29 +3458,35 @@ function mountGlassFilter() {
   const layer = svg("svg",{width:0,height:0,"aria-hidden":"true",focusable:"false","data-dxk-optics":""});
   layer.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden";
   function addLens(id,w,h,radius,strength=23) {
-    const canvas = document.createElement("canvas");
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const pixels = ctx.createImageData(w, h);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const dx = x + .5 - w/2, dy = y + .5 - h/2;
-        const nx = Math.max(0, Math.abs(dx) - w/2 + radius);
-        const ny = Math.max(0, Math.abs(dy) - h/2 + radius);
-        const r = Math.sqrt(nx*nx + ny*ny);
-        const t = Math.max(0, Math.min(1, (r - radius * .42) / (radius * .58)));
-      const bend = r ? 119 * t * t * (2 - t) / r : 0;
-        const i = (y*w + x)*4;
-        pixels.data[i] = 128 - Math.sign(dx)*nx*bend;
-        pixels.data[i+1] = 128 - Math.sign(dy)*ny*bend;
-        pixels.data[i+3] = 255;
+    let normals = appearanceLensCache.get(id);
+    if (!normals) {
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const pixels = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = x + .5 - w/2, dy = y + .5 - h/2;
+          const nx = Math.max(0, Math.abs(dx) - w/2 + radius);
+          const ny = Math.max(0, Math.abs(dy) - h/2 + radius);
+          const r = Math.sqrt(nx*nx + ny*ny);
+          const t = Math.max(0, Math.min(1, (r - radius * .42) / (radius * .58)));
+        const bend = r ? 119 * t * t * (2 - t) / r : 0;
+          const i = (y*w + x)*4;
+          pixels.data[i] = 128 - Math.sign(dx)*nx*bend;
+          pixels.data[i+1] = 128 - Math.sign(dy)*ny*bend;
+          pixels.data[i+3] = 255;
+        }
       }
+      ctx.putImageData(pixels,0,0);
+      normals = canvas.toDataURL();
+      appearanceLensCache.set(id,normals);
+      canvas.width = canvas.height = 0;
     }
-    ctx.putImageData(pixels,0,0);
     const bounds = {x:"0%",y:"0%",width:"100%",height:"100%"};
     const filter = svg("filter",{id,...bounds,"color-interpolation-filters":"sRGB"});
-    filter.append(svg("feImage",{...bounds,preserveAspectRatio:"none",href:canvas.toDataURL(),result:"normals"}),
+    filter.append(svg("feImage",{...bounds,preserveAspectRatio:"none",href:normals,result:"normals"}),
       svg("feDisplacementMap",{in:"SourceGraphic",in2:"normals",scale:String(strength),xChannelSelector:"R",yChannelSelector:"G"}));
     layer.append(filter);
   }
@@ -3060,26 +3500,44 @@ function mountGlassFilter() {
 }
 
 
+let appliedSurface;
 function applyAppearance(prefs) {
   const body = document.body;
   if (!body) return;
-  if (prefs.material === "default") body.removeAttribute("data-dxk-material");
-  else body.setAttribute("data-dxk-material", prefs.material);
-  body.toggleAttribute("data-dxk-wallpaper", Boolean(prefs.image));
-  if (prefs.image) {
-    const wallpaper = 'url("' + prefs.image + '")';
-    if (body.style.getPropertyValue("--dxk-wallpaper") !== wallpaper) {
-      body.style.setProperty("--dxk-wallpaper", wallpaper);
-    }
-    body.style.setProperty("--dxk-wallpaper-tint", prefs.tint + "%");
-  } else {
-    body.style.removeProperty("--dxk-wallpaper");
-    body.style.removeProperty("--dxk-wallpaper-tint");
+  // Separate settings and client bundles can share a document. Only the
+  // installed owner creates observers, filter definitions and event listeners.
+  const owner = document.getElementById?.("dxk-app-appearance")?.dxkApplySurface;
+  if (owner && owner !== applyAppearance) return owner(prefs);
+  const previous = appliedSurface?.body === body ? appliedSurface.prefs : null;
+  const translucent = !!prefs.transparency && !window.matchMedia?.("(forced-colors:active)")?.matches;
+  const transparencyChanged = appliedSurface?.translucent !== translucent;
+  if (transparencyChanged) body.toggleAttribute("data-dxk-translucent",translucent);
+  if (previous?.material !== prefs.material) {
+    if (prefs.material === "default") body.removeAttribute("data-dxk-material");
+    else body.setAttribute("data-dxk-material",prefs.material);
+    setShellFinish(prefs.material !== "default");
+    setPortalMotion(prefs.material !== "default");
   }
-  applyAppearanceInk(body, prefs.ink);
-  setShellFinish(prefs.material !== "default");
-  setPortalMotion(prefs.material !== "default");
-  setGlassOptics(prefs.material === "glass");
+  if (previous?.eco !== prefs.eco) body.toggleAttribute("data-dxk-eco",!!prefs.eco);
+  if (transparencyChanged) setGlassOptics(false);
+  if (previous?.material !== prefs.material || previous?.eco !== prefs.eco || transparencyChanged) {
+    setGlassOptics(prefs.material === "glass" && !prefs.eco);
+  }
+  if (previous?.image !== prefs.image) {
+    body.toggleAttribute("data-dxk-wallpaper",!!prefs.image);
+    if (prefs.image) body.style.setProperty("--dxk-wallpaper",'url("'+prefs.image+'")');
+    else {
+      body.style.removeProperty("--dxk-wallpaper");
+      body.style.removeProperty("--dxk-wallpaper-tint");
+      body.style.removeProperty("--dxk-wallpaper-position");
+    }
+  }
+  if (prefs.image) {
+    body.style.setProperty("--dxk-wallpaper-tint",prefs.tint+"%");
+    if (!previous?.image || previous.position !== prefs.position) body.style.setProperty("--dxk-wallpaper-position",prefs.position);
+  }
+  applyAppearanceInk(body,prefs.ink);
+  appliedSurface = {body,prefs:{...prefs},translucent};
 }
 
 function installAppearance(ctx) {
@@ -3090,11 +3548,22 @@ function installAppearance(ctx) {
   const previousStyle = document.getElementById(style.id);
   previousStyle?.dxkReleaseVisuals?.();
   previousStyle?.remove();
+  style.dxkApplySurface = applyAppearance;
+  const forced = window.matchMedia?.("(forced-colors:active)");
+  const updateContrast = () => {if (style.isConnected) applyAppearance(readAppearance());};
+  forced?.addEventListener?.("change",updateContrast);
+  appliedSurface = undefined;
   let stopWatching;
   try { if (typeof watchComposer === "function") stopWatching = watchComposer(ctx); } catch {}
+  let released = false;
   style.dxkReleaseVisuals = () => {
+    if (released) return;
+    released = true;
     stopWatching?.();
     stopWatching = undefined;
+    appliedSurface = undefined;
+    forced?.removeEventListener?.("change",updateContrast);
+    delete style.dxkApplySurface;
     setShellFinish(false);
     window.removeEventListener("storage",refresh);
     setPortalMotion(false);
@@ -3109,17 +3578,17 @@ function installAppearance(ctx) {
   refresh();
   window.addEventListener("storage", refresh);
   ctx?.on?.("dispose", () => {
-    window.removeEventListener("storage", refresh);
-    stopWatching?.();
-    stopWatching = undefined;
-    if (style.isConnected) {
+    if (!released) {
+      style.dxkReleaseVisuals();
       style.remove();
       applyAppearance(APPEARANCE_DEFAULTS);
+      appliedSurface = lastAppearanceRaw = lastAppearancePrefs = undefined;
+      appearanceLensCache.clear();
     }
   });
 }
 
-async function prepareAppearanceImage(file) {
+async function prepareAppearanceImage(file, active = () => true) {
   if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !/^image\/(jpeg|png|webp)$/i.test(file.type) ||
       file.size < 1 || file.size > 16 * 1024 * 1024) {
     throw new Error("图片格式或大小不受支持。");
@@ -3129,13 +3598,22 @@ async function prepareAppearanceImage(file) {
     try {
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
-      for (const size of [2048, 1536, 1024, 768]) {
+      if (!context || !bitmap.width || !bitmap.height) throw new Error();
+      let previousSize = 0;
+      for (const size of [2048,1536,1024,768]) {
+        if (!active()) return "";
+        const limit = Math.min(size,Math.max(bitmap.width,bitmap.height));
+        if (previousSize === limit) continue;
+        previousSize = limit;
         const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
         canvas.width = Math.max(1, Math.round(bitmap.width * scale));
         canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(bitmap,0,0,canvas.width,canvas.height);
         const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", .8));
-        if (!blob || blob.type !== "image/webp" || blob.size > 630000) continue;
+        if (!active()) return "";
+        if (!blob || !blob.size || blob.type !== "image/webp" || blob.size > 630000) continue;
         return await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result);
@@ -3150,151 +3628,304 @@ async function prepareAppearanceImage(file) {
   throw new Error("无法读取这张图片，请换一张试试。");
 }
 
+let appearancePaneNumber = 0;
 function renderAppearancePane() {
-  let prefs = readAppearance();
-  let selection = 0;
-  let previewing = false;
-  let disposed = false;
-  const status = el("p", { className: "dxk-ap-status", role: "status" });
-  const button = (text, run) => el("button", { type: "button", text, className: "dxk-ap-btn", onClick: run });
-  const commit = patch => {
-    const previous = readAppearance();
+  let prefs = readAppearance(), selection = 0, previewing = false, disposed = false;
+  let sampleImage, frame = 0, pendingInk, pendingTint, undo;
+  const group = "dxk-ap-" + (++appearancePaneNumber) + "-";
+  const status = el("p", { className:"dxk-ap-status", role:"status", "aria-live":"polite" });
+  const report = (message, error = false) => {
+    status.textContent = T(message);
+    if (error) status.setAttribute("data-error","");
+    else status.removeAttribute?.("data-error");
+  };
+  const button = (text, run) => el("button", { type:"button", text, className:"dxk-ap-btn", onClick:run });
+  const stopPreview = () => {
+    if (frame) window.cancelAnimationFrame?.(frame);
+    frame = 0;
+    pendingInk = pendingTint = undefined;
+  };
+  const flush = () => {
+    frame = 0;
+    if (disposed) return;
+    if (pendingInk !== undefined) {
+      applyAppearanceInk(document.body, pendingInk);
+      pendingInk = undefined;
+    }
+    if (pendingTint !== undefined) {
+      drawTint(pendingTint);
+      if (prefs.image) document.body.style.setProperty("--dxk-wallpaper-tint", pendingTint + "%");
+      pendingTint = undefined;
+    }
+  };
+  function preview(ink, tint) {
+    previewing = true;
+    if (ink !== undefined) pendingInk = ink;
+    if (tint !== undefined) pendingTint = tint;
+    if (!frame) {
+      if (window.requestAnimationFrame) frame = window.requestAnimationFrame(flush);
+      else flush();
+    }
+  }
+  const commit = (patch, remember) => {
+    if (disposed) return;
+    stopPreview();
+    const previous = readAppearance(true);
+    if (!previous) {
+      previewing = false;
+      applyAppearance(prefs);draw();
+      report("无法读取本机外观设置，本次未保存。",true);
+      return;
+    }
+    const restoring = undo && patch === undo.previous;
+    if (restoring && Object.keys(APPEARANCE_DEFAULTS).some(key => previous[key] !== undo.after[key])) {
+      undo = undefined;previewing = false;
+      prefs = previous;
+      applyAppearance(prefs);draw();
+      report("外观已在另一处更新，请检查当前设置。",true);
+      return;
+    }
     const next = { ...previous, ...patch };
+    const changed = Object.keys(patch).some(key => next[key] !== previous[key]);
+    let saved = false;
     try {
-      localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
+      if (patch === APPEARANCE_DEFAULTS && typeof localStorage.removeItem === "function") {
+        localStorage.removeItem(APPEARANCE_KEY);
+        lastAppearanceRaw = null;
+        saved = true;
+      } else if (changed) {
+        const raw = JSON.stringify(next);
+        localStorage.setItem(APPEARANCE_KEY, raw);
+        lastAppearanceRaw = raw;
+        saved = true;
+      }
+      if (saved) {
+        lastAppearancePrefs = next;
+        undo = remember && changed ? {kind:remember,previous,after:next} : undefined;
+      }
       prefs = next;
-      status.textContent = "";
-      window.dispatchEvent?.(new CustomEvent("dxk:appearance", { detail: pane }));
+      report(restoring ? "已恢复之前的外观。" : file.hasAttribute?.("aria-busy") ? "正在处理图片…" : "");
     } catch {
       prefs = previous;
-      status.textContent = T("外观保存失败，请检查本地存储空间。");
+      report("外观保存失败，请检查本地存储空间。", true);
     }
     previewing = false;
     applyAppearance(prefs);
-    draw();
+    draw(!("ink" in patch));
+    if (saved && typeof CustomEvent === "function") {
+      window.dispatchEvent?.(new CustomEvent("dxk:appearance", { detail:pane }));
+    }
   };
   const styles = [
-    ["default", "默认", "沿用 DSH 主题"],
-    ["glass", "液态玻璃", "通透表面与柔和高光"],
-    ["frosted", "磨砂", "柔雾表面与低调质感"],
+    ["default","默认","沿用 DSH 主题"],
+    ["glass","液态玻璃","通透表面与柔和高光"],
+    ["frosted","磨砂","柔雾表面与低调质感"],
+    ["celadon","青瓷","青绿色釉面，柔和边光"],
+    ["paper","纸纹","细密纸纹，适合长时间阅读"],
   ];
   const radios = styles.map(([value]) => el("input", {
-    type: "radio", name: "dxk-appearance-mode", value,
-    onchange: event => { if (event.target.checked) commit({ material: value }); },
+    type:"radio", name:group+"material", value,
+    onchange:event => { if (event.target.checked) commit({material:value}); },
   }));
-  const cards = styles.map(([value, name, note], index) => el("label", { className: "dxk-ap-mode", title: note }, [
-    radios[index],
-    el("span", { className: `dxk-ap-preview dxk-ap-preview-${value}`, "aria-hidden": "true" }, [el("span"), el("span")]),
-    el("strong", { text: name }),
+  const cards = styles.map(([value,name,note], index) => el("label", {className:"dxk-ap-mode",title:note}, [
+    radios[index],el("span",{className:"dxk-ap-surface dxk-ap-surface-"+value,"aria-hidden":"true"}),el("strong",{text:name}),
   ]));
+  const landscape = el("div", { className:"dxk-ap-landscape","aria-hidden":"true" }, [
+    el("div",{className:"dxk-ap-live"},[
+      el("strong",{text:"今天想聊点什么？"}),
+      el("div",{className:"dxk-ap-live-tools"},[el("i",{text:"＋"}),el("span",{text:"DeepSeek"}),el("i",{text:"↑"})]),
+    ]),
+  ]);
+  const samples = el("div",{className:"dxk-ap-modes",role:"radiogroup","aria-label":"显示风格"},cards);
+  const effects = ["均衡","轻量"].map((name,index) => el("input",{
+    type:"radio",name:group+"effects",value:index?"eco":"balanced",
+    onchange:event => { if (event.target.checked) commit({eco:!!index}); },
+  }));
+  const effectsRow = el("div",{className:"dxk-ap-choice",role:"radiogroup","aria-label":"渲染效果"},
+    effects.map((radio,i)=>el("label",{},[radio,el("span",{text:i?"轻量":"均衡"})])));
+  const transparency = el("input",{type:"checkbox",onchange:()=>commit({transparency:transparency.checked})});
   const color = el("input", {
-    type: "color", className: "dxk-ap-color", "aria-label": "文字颜色",
-    oninput: event => {
-      previewing = true;
+    type:"color",className:"dxk-ap-color","aria-label":"文字颜色",
+    oninput:event => {
       color.removeAttribute("data-auto");
-      applyAppearanceInk(document.body, event.target.value);
-      colorValue.textContent = event.target.value.toUpperCase();
+      hex.value = event.target.value.toUpperCase();
+      preview(event.target.value);
     },
-    onchange: event => commit({ ink: event.target.value }),
+    onchange:event => commit({ink:event.target.value}),
   });
   color.addEventListener("click", () => {
     if (!color.hasAttribute("data-auto")) return;
     const rgb = getComputedStyle(color).color.match(/^rgba?[(]([0-9]+), *([0-9]+), *([0-9]+)/);
     if (rgb) color.value = "#" + rgb.slice(1).map(n => Number(n).toString(16).padStart(2, "0")).join("");
   });
-  const colorValue = el("output");
-  const resetColor = button("跟随主题", () => commit({ ink: "" }));
+  const validHex = value => /^#?[a-f\d]{6}$/i.test(value.trim());
+  const parseHex = value => "#" + value.trim().replace(/^#/,"").toLowerCase();
+  const hexError = el("p",{className:"dxk-ap-hex-error",id:group+"hex-error",role:"alert",hidden:true});
+  const markInvalid = invalid => {
+    hexError.hidden = !invalid;
+    hexError.textContent = invalid ? T("请输入六位十六进制色值，例如 #12665F。") : "";
+    if (invalid) hex.setAttribute("aria-invalid","true");
+    else hex.removeAttribute?.("aria-invalid");
+  };
+  const hex = el("input",{
+    type:"text",className:"dxk-ap-hex","aria-label":"十六进制色值",placeholder:"自动",autocomplete:"off",
+    "aria-describedby":group+"hex-error",
+    spellcheck:"false",maxlength:"16",dir:"ltr",
+    oninput:() => {
+      markInvalid(false);
+      resetColor.disabled = !prefs.ink && !hex.value;
+      if (validHex(hex.value)) {
+        color.removeAttribute?.("data-auto");
+        color.value = parseHex(hex.value);
+        preview(color.value);
+      } else if (previewing) {
+        stopPreview(); applyAppearanceInk(document.body,prefs.ink); previewing = false;
+        syncColor();
+      }
+    },
+    onchange:() => {
+      if (!hex.value.trim() || validHex(hex.value)) commit({ink:hex.value.trim() ? parseHex(hex.value) : ""});
+      else {
+        stopPreview(); applyAppearanceInk(document.body,prefs.ink); previewing = false;
+        syncColor();
+        markInvalid(true);
+      }
+    },
+    onkeydown:event => {
+      if (event.isComposing) return;
+      if (event.key === "Escape") {
+        event.preventDefault();event.stopPropagation();
+        stopPreview(); previewing = false; applyAppearance(prefs); draw(); report("");
+      } else if (event.key === "Enter") {event.preventDefault();hex.blur();}
+    },
+  });
+  const resetColor = button("跟随主题", () => commit({ink:""}));
+  function syncColor() {
+    color.value = prefs.ink || "#808080";
+    if (prefs.ink) color.removeAttribute?.("data-auto");
+    else color.setAttribute("data-auto","");
+  }
+  const cancelImage = () => { selection++; file.removeAttribute?.("aria-busy"); };
+  const reset = button("恢复默认外观",()=>{
+    cancelImage();
+    if (undo?.kind === "reset") commit(undo.previous);
+    else commit(APPEARANCE_DEFAULTS,"reset");
+  });
   const file = el("input", {
-    type: "file", accept: "image/jpeg,image/png,image/webp", className: "dxk-ap-file",
-    "aria-label": "选择图片", onchange: async () => {
+    type:"file",accept:"image/jpeg,image/png,image/webp",className:"dxk-ap-file","aria-label":"选择图片",
+    onchange:async () => {
       const chosen = file.files?.[0];
       file.value = "";
-      if (!chosen) return;
+      if (!chosen || disposed) return;
       const current = ++selection;
-      status.textContent = T("正在处理图片…");
+      file.setAttribute("aria-busy","true");report("正在处理图片…");
+      const active = () => !disposed && current === selection;
       try {
-        const image = await prepareAppearanceImage(chosen);
-        if (!disposed && current === selection) commit({ image });
+        const image = await prepareAppearanceImage(chosen, active);
+        if (active()) { file.removeAttribute?.("aria-busy");commit({image}); }
       } catch (error) {
-        if (!disposed && current === selection) status.textContent = T(error.message);
+        if (active()) {file.removeAttribute?.("aria-busy");report(error.message,true);}
       }
     },
   });
-  const fileLabel = el("span", { "aria-hidden": "true" });
-  const remove = button("移除图片", () => { selection++; commit({ image: "", tint: APPEARANCE_DEFAULTS.tint }); });
+  const fileLabel = el("span",{"aria-hidden":"true"});
+  const remove = button("移除图片", () => {
+    cancelImage();
+    if (undo?.kind === "image") commit(undo.previous);
+    else commit({image:"",tint:APPEARANCE_DEFAULTS.tint,position:"center"},"image");
+    if (remove.hidden) file.focus?.();
+  });
   const amount = el("output");
   const drawTint = value => {
     amount.textContent = value + "%";
-    tint.style.setProperty?.("--dxk-level", String((Number(value) - 40) / 50));
-    tint.setAttribute("aria-valuetext", amount.textContent);
+    tint.style.setProperty?.("--dxk-level",String((Number(value)-40)/50));
+    landscape.style.setProperty?.("--ap-wash","color-mix(in srgb,var(--dsw-alias-bg-base,Canvas) "+value+"%,transparent)");
+    tint.setAttribute("aria-valuetext",amount.textContent);
   };
-  const tint = el("input", {
-    type: "range", min: "40", max: "90", step: "1", "aria-label": "背景遮罩",
-    oninput: event => {
-      previewing = true;
-      drawTint(event.target.value);
-      if (prefs.image) document.body.style.setProperty("--dxk-wallpaper-tint", amount.textContent);
-    },
-    onchange: event => commit({ tint: Number(event.target.value) }),
+  const tint = el("input",{
+    type:"range",min:"40",max:"90",step:"1","aria-label":"背景遮罩",
+    oninput:event => preview(undefined,Number(event.target.value)),
+    onchange:event => commit({tint:Number(event.target.value)}),
   });
-  const tintRow = el("label", { className: "dxk-ap-tint" }, [el("span", { text: "背景遮罩" }), tint, amount]);
-  function draw() {
-    // Keep the full-size data URL local to the preview strip, never inherited by the entire app.
+  const position = el("select",{
+    className:"dxk-ap-select","aria-label":"图片位置",onchange:() => commit({position:position.value}),
+  },[["center","居中"],["top","靠上"],["bottom","靠下"],["left","靠左"],["right","靠右"]]
+    .map(([value,text]) => el("option",{value,text})));
+  const controls = el("div",{className:"dxk-ap-wall-controls"},[
+    el("label",{className:"dxk-ap-tint"},[el("span",{text:"背景遮罩"}),tint,amount]),
+    el("label",{className:"dxk-ap-align"},[el("span",{text:"图片位置"}),position]),
+  ]);
+  const paused = el("p",{className:"dxk-ap-note dxk-ap-paused",text:"系统已降低透明度或启用高对比度，暂不显示壁纸。"});
+  const note = (heading,description) => el("div",{},[
+    el("h4",{text:heading}),el("p",{className:"dxk-ap-note",text:description}),
+  ]);
+  function draw(keepDraft = false) {
     if (sampleImage !== prefs.image) {
       sampleImage = prefs.image;
-      if (sampleImage) samples.style.setProperty("--dxk-sample", 'url("' + sampleImage + '")');
-      else samples.style.removeProperty?.("--dxk-sample");
+      if (sampleImage) {
+        landscape.style.setProperty("--dxk-sample",'url("'+sampleImage+'")');
+        landscape.setAttribute("data-has-image","");
+      } else {
+        landscape.style.removeProperty?.("--dxk-sample");
+        landscape.removeAttribute?.("data-has-image");
+      }
     }
-    radios.forEach((radio, index) => { radio.checked = prefs.material === styles[index][0]; });
-    color.value = prefs.ink || "#808080";
-    if (prefs.ink) color.removeAttribute?.("data-auto");
-    else color.setAttribute("data-auto", "");
-    colorValue.textContent = prefs.ink.toUpperCase();
-    resetColor.disabled = !prefs.ink;
+    landscape.setAttribute("data-style",prefs.material);
+    landscape.style.setProperty?.("--ap-position",prefs.position);
+    radios.forEach((radio,i) => {radio.checked = prefs.material === styles[i][0];});
+    effects.forEach((radio,i) => {radio.checked = !!i === prefs.eco;});
+    transparency.checked = prefs.transparency;
+    syncColor();
+    if (!keepDraft || (document.activeElement !== hex && !hex.hasAttribute?.("aria-invalid"))) {
+      hex.value = prefs.ink.toUpperCase();markInvalid(false);
+    }
+    resetColor.disabled = !prefs.ink && !hex.value;
+    reset.textContent = T(undo?.kind === "reset" ? "撤销恢复" : "恢复默认外观");
+    remove.textContent = T(undo?.kind === "image" ? "撤销移除" : "移除图片");
+    reset.toggleAttribute?.("data-undo",undo?.kind === "reset");
+    remove.toggleAttribute?.("data-undo",undo?.kind === "image");
     fileLabel.textContent = T(prefs.image ? "替换图片" : "选择图片");
-    file.setAttribute("aria-label", fileLabel.textContent);
-    remove.hidden = tintRow.hidden = !prefs.image;
-    tint.value = String(prefs.tint);
-    drawTint(tint.value);
+    file.setAttribute("aria-label",fileLabel.textContent);
+    remove.hidden = !prefs.image && undo?.kind !== "image";
+    paused.hidden = controls.hidden = !prefs.image;
+    tint.value = String(prefs.tint);drawTint(tint.value);position.value = prefs.position;
   }
-  const samples = el("div", { className: "dxk-ap-modes", role: "radiogroup", "aria-label": "显示风格" }, cards);
-  let sampleImage;
-  const pane = el("div", { className: "dxk-appearance" }, [
-    el("div", { className: "dxk-ap-heading" }, [
-      el("h3", { text: "DSH 外观" }),
-      button("恢复默认外观", () => { selection++; commit(APPEARANCE_DEFAULTS); }),
+  const pane = el("div",{className:"dxk-appearance"},[
+    el("div",{className:"dxk-ap-heading"},[
+      el("h3",{text:"DSH 外观"}),
+      reset,
     ]),
-    samples,
-    el("section", { className: "dxk-ap-block" }, [
-      el("h4", { text: "文字颜色" }),
-      el("div", { className: "dxk-ap-row" }, [color, colorValue, resetColor]),
-      el("p", { className: "dxk-ap-note", text: "深浅主题会自动微调所选颜色，保持文字可读。" }),
+    landscape,samples,
+    el("section",{className:"dxk-ap-setting dxk-ap-transparency"},[
+      note("透明效果","系统已降低透明度。此选项只影响 DSH 的材质与壁纸。"),
+      el("label",{className:"dxk-ap-allow"},[transparency,el("span",{text:"在 DSH 中允许透明效果"})]),
     ]),
-    el("section", { className: "dxk-ap-block" }, [
-      el("h4", { text: "应用背景" }),
-      el("div", { className: "dxk-ap-row" }, [el("label", { className: "dxk-ap-btn" }, [file, fileLabel]), remove]),
-      tintRow,
-      el("p", { className: "dxk-ap-note dxk-ap-paused", text: "系统已降低透明度或启用高对比度，暂不显示壁纸。" }),
-      el("p", { className: "dxk-ap-note", text: "支持 JPG、PNG、WebP，最大 16 MB。图片只保存在本机。" }),
+    el("section",{className:"dxk-ap-setting"},[
+      note("渲染效果","轻量模式关闭实时折射、光斑和背景模糊。"),el("div",{className:"dxk-ap-row"},[effectsRow]),
+    ]),
+    el("section",{className:"dxk-ap-setting"},[
+      note("文字颜色","深浅主题会自动微调所选颜色，保持文字可读。"),
+      el("div",{className:"dxk-ap-row"},[color,hex,resetColor]),hexError,
+    ]),
+    el("section",{className:"dxk-ap-setting"},[
+      note("应用背景","支持 JPG、PNG、WebP，最大 16 MB。图片只保存在本机。"),
+      el("div",{className:"dxk-ap-row"},[el("label",{className:"dxk-ap-btn"},[file,fileLabel]),remove]),
+      controls,paused,
     ]),
     status,
   ]);
   const refresh = event => {
     if (disposed || (event.type === "dxk:appearance" ? event.detail === pane :
         event.key !== APPEARANCE_KEY && event.key !== null)) return;
-    // A newer choice in another settings view wins over a pending image decode.
-    selection++;
-    previewing = false;
-    status.textContent = "";
-    prefs = readAppearance();
-    draw();
+    undo = undefined;cancelImage();stopPreview();previewing = false;report("");prefs = readAppearance();draw();
   };
-  window.addEventListener?.("dxk:appearance", refresh);
-  window.addEventListener?.("storage", refresh);
+  window.addEventListener?.("dxk:appearance",refresh);
+  window.addEventListener?.("storage",refresh);
   pane.__dxkDispose = () => {
-    disposed = true;
-    window.removeEventListener?.("dxk:appearance", refresh);
-    window.removeEventListener?.("storage", refresh);
+    if (disposed) return;
+    disposed = true;undo = undefined;cancelImage();stopPreview();
+    window.removeEventListener?.("dxk:appearance",refresh);
+    window.removeEventListener?.("storage",refresh);
     if (previewing && document.body) applyAppearance(readAppearance());
   };
   draw();
@@ -3664,6 +4295,88 @@ function consoleStyles() {
     @media(prefers-reduced-motion:reduce) {
       .dxkjailbreak-console * { animation:none!important;transition:none!important }
     }
+    .dxkjailbreak-console :is(.dxk-pref-pane,.dxk-conversations,.dxk-appearance) {
+      font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+      font-variant-numeric:tabular-nums;--dxk-focus:light-dark(#146a66,#8adfcf)
+    }
+    .dxkjailbreak-console .dxk-pref-pane {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;line-height:1.6}
+    .dxkjailbreak-console .dxk-pref-pane :is(h3,h4,p) {margin:0}
+    .dxkjailbreak-console :is(.dxk-pref-pane,.dxk-conversations) h3 {font-size:18px;font-weight:650}
+    .dxkjailbreak-console .dxk-pref-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--dxk-line)}
+    .dxkjailbreak-console .dxk-pref-row h4 {font-size:14px;font-weight:630}
+    .dxkjailbreak-console .dxk-pref-name {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+    .dxkjailbreak-console .dxk-pref-state {font-size:12px;color:light-dark(#0f6458,#8ad9ca)}
+    .dxkjailbreak-console .dxk-pref-row p {font-size:12px;line-height:1.65;max-width:46em;color:var(--dxk-muted);margin-top:5px}
+    .dxkjailbreak-console .dxk-pref-pane .dxk-pref-switch {
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;
+      max-width:100%;line-height:1.5;white-space:normal;overflow-wrap:anywhere;font:inherit!important;font-size:12px!important
+    }
+    .dxkjailbreak-console .dxk-pref-switch::before {
+      content:"";width:29px;height:17px;flex:none;border-radius:20px;
+      background:radial-gradient(circle at 8.5px 50%,white 5px,transparent 6px),light-dark(#6b7580,#6b7786)
+    }
+    .dxkjailbreak-console .dxk-pref-switch[aria-checked=true]::before {
+      background:radial-gradient(circle at 20.5px 50%,white 5px,transparent 6px),#137367
+    }
+    .dxkjailbreak-console .dxk-pref-row:has([aria-checked=false]) .dxk-pref-state {color:var(--dxk-muted)}
+    .dxkjailbreak-console .dxk-pref-status {font-size:13px}
+    .dxkjailbreak-console .dxk-pref-status[data-error] {color:var(--dxk-bad)}
+    .dxkjailbreak-console .dxk-pref-pane > button {justify-self:start}
+    .dxkjailbreak-console .dxk-pref-status:empty,.dxkjailbreak-console .dxk-pref-pane [hidden] {display:none!important}
+    .dxkjailbreak-console .dxk-session-empty {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:22px 0}
+    .dxkjailbreak-console .dxk-session-empty .dxk-session-message {margin:0;border:0;padding:0;background:transparent}
+    .dxkjailbreak-console .dxk-pref-pane:has([data-error]) .dxk-pref-state {color:var(--dxk-muted)}
+    .dxkjailbreak-console :is(.dxk-pref-pane,.dxk-appearance,.dxk-conversations) :is(input,select) {caret-color:var(--dxk-focus)}
+    .dxkjailbreak-console :is(.dxk-pref-pane,.dxk-appearance,.dxk-conversations) ::selection {color:HighlightText;background:Highlight}
+    .dxkjailbreak-console .dxk-conversations {gap:12px;grid-template-columns:minmax(0,1fr)}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-actions {max-width:100%}
+    .dxkjailbreak-console .dxk-conversations :is(.dxk-session-actions,.dxk-session-page-controls,.dxk-session-list,.dxk-session-confirm) button {min-height:33px;line-height:1.45;max-width:100%}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-summary {gap:0;background:var(--dxk-inlay,var(--dxk-surface));border-radius:13px;padding:11px 0}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-summary .dxk-card {
+      display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:5px 10px;
+      padding:2px 16px!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:transparent!important
+    }
+    .dxkjailbreak-console .dxk-conversations .dxk-session-summary .dxk-card+.dxk-card {border-inline-start:1px solid var(--dxk-line)!important}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-summary .dxk-card > div {margin:0!important}
+    .dxkjailbreak-console .dxk-session-filter select {max-width:100%;min-width:0;cursor:pointer}
+    .dxkjailbreak-console .dxk-session-filter input {width:100%;padding-inline:12px}
+    .dxkjailbreak-console .dxk-session-list tbody tr:is(:hover,:focus-within) {background:var(--dxk-hover,var(--dxk-surface))}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-list tbody td:first-child {vertical-align:middle}
+    .dxkjailbreak-console .dxk-session-list [role=region]:focus-visible {outline-offset:-2px}
+    .dxkjailbreak-console .dxk-session-note {font-size:12px;line-height:1.6;opacity:1;color:var(--dxk-muted)}
+    .dxkjailbreak-console .dxk-session-note[role=status] {color:inherit;background:var(--dxk-surface);padding:9px 12px;border-radius:10px}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-confirm {width:min(430px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:20px;line-height:1.6}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-confirm:not([open]) {display:none}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-confirm h3 {font-size:16px}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-confirm dl {background:var(--dxk-surface);padding:11px 12px;border-radius:10px}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-confirm dt {color:var(--dxk-muted)}
+    .dxkjailbreak-console .dxk-conversations .dxk-session-confirm-controls button:last-child {color:white!important;background:#972f46!important;border-color:#972f46!important}
+    @container (max-width:550px) {
+      .dxkjailbreak-console .dxk-pref-row {grid-template-columns:minmax(0,1fr);gap:10px}
+      .dxkjailbreak-console .dxk-pref-row button {justify-self:start}
+      .dxkjailbreak-console .dxk-session-actions {justify-content:flex-start}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-summary .dxk-card {flex-direction:column;gap:3px;padding-inline:12px!important}
+    }
+    @container (max-width:330px) {
+      .dxkjailbreak-console .dxk-conversations .dxk-session-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-list tr {grid-template-columns:minmax(0,1fr) auto;gap:7px}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-list td:first-child {grid-area:1/1/2/-1}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-list td:nth-child(2) {grid-area:2/1}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-list td:nth-child(3) {grid-area:3/1}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-list td:last-child {grid-area:2/2/4/3}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-page-controls {flex-wrap:wrap}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-time span {white-space:normal}
+    }
+    @media (forced-colors:active) {
+      .dxkjailbreak-console .dxk-pref-switch::before {display:none}
+      .dxkjailbreak-console .dxk-pref-switch[aria-checked=true] {outline:1px solid Highlight}
+      .dxkjailbreak-console .dxk-conversations .dxk-session-confirm {border:1px solid CanvasText}
+    }
+    @media (pointer:coarse) {
+      .dxkjailbreak-console .dxk-conversations :is(.dxk-session-actions,.dxk-session-page-controls,.dxk-session-list,.dxk-session-confirm) button,
+      .dxkjailbreak-console .dxk-pref-pane button,
+      .dxkjailbreak-console .dxk-conversations .dxk-session-filter :is(input,select) {min-height:44px!important;min-width:44px}
+    }
   `;
   return el("style", { text: css });
 }
@@ -3777,29 +4490,36 @@ function renderReleaseCheck(api, buttonStyle = C.btn) {
   }, [button, status, actions]);
 }
 
-async function callConversations(action, payload = {}) {
+async function callConversations(action, payload = {}, cancelSignal) {
   try {
-    const readOnly = action === "list" || payload.dryRun === true;
+    const readOnly = action === "list" || payload.dryRun === true ||
+      (action === "cleanupBackups" && payload.confirm !== true);
+    const timeout = typeof AbortSignal !== "undefined" ? AbortSignal.timeout?.(readOnly ? 20000 : 90000) : undefined;
+    const signal = cancelSignal && timeout && typeof AbortSignal.any === "function"
+      ? AbortSignal.any([cancelSignal,timeout]) : timeout || cancelSignal;
     const response = await fetch("/dxkjailbreak/conversations", {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action, payload }),
-      signal: readOnly && typeof AbortSignal !== "undefined" ? AbortSignal.timeout?.(20000) : undefined,
+      signal,
     });
     const result = await response.json().catch(() => null);
-    if (!response.ok) return { ok: false, error: result?.error || "HTTP " + response.status, refresh: result?.refresh === true };
-    if (!result || typeof result.ok !== "boolean") return { ok: false, error: "会话服务返回了无效响应。" };
+    if (!result || typeof result.ok !== "boolean") {
+      return {ok:false,uncertain:!readOnly,refresh:!readOnly,error:readOnly ? T("会话服务返回了无效响应。") : T("尚未收到操作确认，请先刷新列表核对结果。")};
+    }
+    if (!response.ok) return {ok:false,error:result.error || "HTTP " + response.status,refresh:result.refresh === true || !readOnly,uncertain:!readOnly && response.status>=500};
     if (action === "delete" && payload.dryRun === false && result.ok
-        && (result.dryRun === true || result.moved?.sessionId !== payload.sessionId)) {
-      return { ok: false, error: "宿主未确认这条会话已移入回收站。", refresh: true };
+        && (result.dryRun === true || result.moved?.sessionId !== payload.sessionId ||
+            (payload.expectedWorkspace !== undefined && result.moved?.workspace !== payload.expectedWorkspace))) {
+      return { ok: false, error: "宿主未确认这条会话已移入回收站。", refresh: true, uncertain: true };
     }
     return result;
   } catch (error) {
-    return {
-      ok: false,
-      error: error?.name === "TimeoutError" ? "会话请求超时，请重试。" : String(error?.message || error),
-    };
+    if (action === "delete" && payload.dryRun === false || action === "cleanupBackups" && payload.confirm === true) {
+      return {ok:false,uncertain:true,refresh:true,error:T("尚未收到操作确认，请先刷新列表核对结果。")};
+    }
+    return {ok:false,error:error?.name === "TimeoutError" ? T("会话请求超时，请重试。") : String(error?.message || error)};
   }
 }
 
@@ -4959,7 +5679,12 @@ function drawConsole(api, root, selection) {
   const paneConversations = () => {
     let rows = [];
     let disposed = false;
-    let listRequest = 0;
+    let listRequest = 0, listController, searchFrame = 0, stale = false, cleaning = false;
+    const indexText = new WeakMap();
+    const searchable = row => {
+      if (!indexText.has(row)) indexText.set(row, (row.sessionId + "\n" + String(row.workspace || "")).toLowerCase());
+      return indexText.get(row);
+    };
     const pageSize = 25;
     let page = 1;
     const deleting = new Set();
@@ -4986,9 +5711,33 @@ function drawConsole(api, root, selection) {
       feedback.hidden = !text;
     };
 
-    const confirmDelete = (row, trigger) => new Promise((resolve) => {
-      const dialog = el("dialog", { className: "dxk-session-confirm", "aria-label": "确认删除对话" }, [
-        el("h3", { text: "删除这条对话？" }),
+    const ask = (title, trigger, elements, acceptText) => new Promise(resolve => {
+      if (disposed || closeConfirmation.cancel) return resolve(false);
+      let pending = true;
+      const dialog = el("dialog",{className:"dxk-session-confirm","aria-label":title},[
+        el("h3",{text:title}), ...elements,
+        el("div",{className:"dxk-session-confirm-controls"},[
+          el("button",{type:"button",autofocus:true,text:"取消",style:C.btn,onClick:()=>finish(false)}),
+          el("button",{type:"button",text:acceptText,style:C.btnDanger,onClick:()=>finish(true)}),
+        ]),
+      ]);
+      function finish(accepted) {
+        if (!pending) return;
+        pending = false;
+        closeConfirmation.cancel = null;
+        if (dialog.open) dialog.close();
+        dialog.remove();
+        if (!disposed && trigger?.isConnected && !trigger.disabled) trigger.focus({preventScroll:true});
+        resolve(accepted && !disposed);
+      }
+      dialog.addEventListener("cancel",event=>{event.preventDefault();finish(false);});
+      dialog.addEventListener("close",()=>finish(false));
+      closeConfirmation.cancel = ()=>finish(false);
+      pane.appendChild(dialog);
+      try { dialog.showModal(); }
+      catch { finish(false);showError(T("无法打开确认窗口，本次操作已取消。")); }
+    });
+    const confirmDelete = (row,trigger) => ask("删除这条对话？",trigger,[
         el("dl", {}, [
           el("dt", { text: "工作区" }), el("dd", { text: row.workspace || "未分组" }),
           el("dt", { text: "会话 ID" }), el("dd", { text: row.sessionId }),
@@ -4996,62 +5745,72 @@ function drawConsole(api, root, selection) {
           el("dt", { text: "大小" }), el("dd", { text: row.sizeText || "—" }),
         ]),
         el("p", { text: "对话会移入 Windows 回收站。还原文件后，可在 DSH 的已归档列表中取消归档。" }),
-        el("div", { className: "dxk-session-confirm-controls" }, [
-          el("button", { type: "button", autofocus: true, text: "取消", style: C.btn, onclick: () => finish(false) }),
-          el("button", { type: "button", text: "移入回收站", style: C.btnDanger, onclick: () => finish(true) }),
-        ]),
-      ]);
-      function finish(accepted) {
-        closeConfirmation.cancel = null;
-        dialog.close();
-        dialog.remove();
-        if (trigger?.isConnected) trigger.focus();
-        resolve(accepted);
-      }
-      dialog.addEventListener("cancel", event => { event.preventDefault(); finish(false); });
-      closeConfirmation.cancel = () => finish(false);
-      pane.appendChild(dialog);
-      dialog.showModal();
-    });
+    ],"移入回收站");
 
     const deleteRow = async (row, trigger) => {
-      if (disposed || closeConfirmation.cancel || deleting.has(row.sessionId) || !await confirmDelete(row, trigger)) return;
+      if (disposed || stale || closeConfirmation.cancel || deleting.has(row.sessionId)) return;
+      const version = listRequest;
+      if (!await confirmDelete(row,trigger) || disposed) return;
+      showFeedback("");
+      const current = () => !stale && !listController && version === listRequest && rows.includes(row);
+      if (!current()) {showFeedback(T("会话列表已变化，请重新选择。"));return;}
       deleting.add(row.sessionId);
+      trigger.disabled = true;trigger.setAttribute("aria-busy","true");
       try {
         await withBusy(async () => {
-          const preview = await callConversations("delete", { sessionId: row.sessionId, dryRun: true });
-          if (!preview.ok || preview.willMove?.sessionId !== row.sessionId) {
-            if (!disposed) showError("不能删除：" + (preview.error || "宿主未确认要删除的会话。"));
+          const preview = await callConversations("delete",{sessionId:row.sessionId,dryRun:true,expectedWorkspace:row.workspace});
+          if (disposed) return;
+          if (!current()) {showFeedback(T("会话列表已变化，请重新选择。"));return;}
+          const target = preview.willMove;
+          if (!preview.ok || preview.dryRun !== true || !preview.previewKey ||
+              target?.sessionId !== row.sessionId || target.workspace !== row.workspace) {
+            showError(T("不能删除：") + (preview.error || T("宿主未确认要删除的会话。")));
+            if (preview.refresh || !preview.ok) await load();
+            return;
+          }
+          if (target.size !== row.size || target.mtime !== row.mtime) {
+            showFeedback(T("会话内容已更新，请核对后重新选择。"));
+            await load();
             return;
           }
           const result = await callConversations("delete", {
             sessionId: row.sessionId,
-            confirmSessionId: row.sessionId,
+            confirmSessionId: row.sessionId, expectedWorkspace: row.workspace, previewKey: preview.previewKey,
             dryRun: false,
           });
           // 让宿主侧栏同步消失/刷新。这个函数只在单文件客户端 client.js 里有（独立文件里没有，跳过）。
           if (typeof dxkUpdateSidebarAfterDelete === "function") dxkUpdateSidebarAfterDelete(row.sessionId, result);
           if (disposed) return;
           if (!result.ok) {
-            showError("删除失败：" + result.error);
+            showError(T("删除失败：") + result.error);
+            if (result.refresh) await load();
             return;
           }
           showError("");
-          showFeedback("对话已移入 Windows 回收站。");
+          showFeedback(T("对话已移入 Windows 回收站。"));
           rows = rows.filter(item => item.sessionId !== row.sessionId);
-          drawSummary();
-          drawRows();
+          drawSummary();drawRows();
+          if (rows.length) search.focus?.({preventScroll:true});
+          else toolbar.querySelector?.("button")?.focus?.({preventScroll:true});
           await load();
         });
       } finally {
         deleting.delete(row.sessionId);
-        if (!disposed) drawRows();
+        if (!disposed) {
+          trigger.disabled = false;trigger.removeAttribute?.("aria-busy");
+          drawRows();
+          if (document.activeElement === document.body) {
+            if (trigger.isConnected && !trigger.disabled) trigger.focus?.({preventScroll:true});
+            else if (stale) toolbar.querySelector?.("button")?.focus?.({preventScroll:true});
+            else if (rows.length) search.focus?.({preventScroll:true});
+          }
+        }
       }
     };
 
     const drawSummary = () => {
       const bytes = rows.reduce((sum, row) => sum + (Number(row.size) || 0), 0);
-      const size = bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
+      const size = bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : (bytes ? Math.max(1,Math.round(bytes / 1024)) : 0) + " KB";
       cards.replaceChildren(card("对话总数", String(rows.length)), card("占用空间", size));
     };
     const dateFormat = new Intl.DateTimeFormat();
@@ -5071,8 +5830,10 @@ function drawConsole(api, root, selection) {
       oldest: (a, b) => (a.mtime || 0) - (b.mtime || 0),
       largest: (a, b) => (b.size || 0) - (a.size || 0),
     };
-    let sourceRows, sortKey, sorted, lastQuery, visible;
+    let sourceRows, sortKey, sorted, lastQuery, visible, lastPage, lastPending, emptyMessage;
     const drawRows = () => {
+      if (disposed) return;
+      if (searchFrame) {window.cancelAnimationFrame?.(searchFrame);searchFrame = 0;}
       const query = String(search.value || "").trim().toLowerCase();
       if (sourceRows !== rows || sortKey !== sort.value) {
         sourceRows = rows;
@@ -5081,8 +5842,8 @@ function drawConsole(api, root, selection) {
         lastQuery = undefined;
       }
       if (query !== lastQuery) {
-        visible = query ? sorted.filter(row => row.sessionId.toLowerCase().includes(query)
-          || String(row.workspace || "").toLowerCase().includes(query)) : sorted;
+        const candidates = lastQuery && query.startsWith(lastQuery) ? visible : sorted;
+        visible = query ? candidates.filter(row => searchable(row).includes(query)) : sorted;
         lastQuery = query;
       }
       filterBar.hidden = rows.length === 0;
@@ -5093,18 +5854,31 @@ function drawConsole(api, root, selection) {
       pageLabel.textContent = pages > 1 ? T("第 ") + page + " / " + pages + T(" 页") : "";
       previous.disabled = page === 1;
       next.disabled = page === pages;
-      count.textContent = query ? T("显示 ") + visible.length + " / " + rows.length + T(" 条") : T("共 ") + rows.length + T(" 条");
-      if (!visible.length) {
-        if (query && rows.length) list.replaceChildren(el("p", { text: "没有匹配的会话。", className: "dxk-session-message" }));
+      if (typeof uiLang === "function" && uiLang() === "en") {
+        count.textContent = (query ? visible.length + " of " : "") + rows.length + (rows.length === 1 ? " conversation" : " conversations");
+      } else count.textContent = query ? "显示 " + visible.length + " / " + rows.length + " 条" : "共 " + rows.length + " 条";
+      const pageRows = visible.slice((page - 1) * pageSize, page * pageSize);
+      const pending = pageRows.map(row => stale || deleting.has(row.sessionId));
+      const empty = !pageRows.length && !!query && !!rows.length;
+      if (lastPage && empty === emptyMessage && lastPage.length === pageRows.length &&
+          pageRows.every((row,i) => row === lastPage[i] && pending[i] === lastPending[i])) return;
+      lastPage = pageRows; lastPending = pending; emptyMessage = empty;
+      if (!pageRows.length) {
+        if (empty) list.replaceChildren(el("div",{className:"dxk-session-empty"},[
+          el("p",{text:"没有匹配的会话。",className:"dxk-session-message"}),
+          el("button",{type:"button",style:C.btn,text:"清除筛选",onClick:()=>{
+            search.value="";resetPage();search.focus?.({preventScroll:true});
+          }}),
+        ]));
         else list.replaceChildren();
         return;
       }
       const listTable = table(
-        ["会话 / 工作区", "更新时间", "大小", "操作"],
-        visible.slice((page - 1) * pageSize, page * pageSize),
+        ["会话 / 工作区","更新时间","大小","操作"],
+        pageRows,
         (row) => {
           const deleteButton = el("button", { type: "button", text: "删除", style: C.btnDanger,
-            disabled: deleting.has(row.sessionId), "aria-label": "删除会话 " + row.sessionId });
+            disabled: stale || deleting.has(row.sessionId), "aria-label": T("删除会话 ") + row.sessionId });
           deleteButton.addEventListener("click", () => { void deleteRow(row, deleteButton); });
           return [
             el("td", {}, [
@@ -5129,29 +5903,86 @@ function drawConsole(api, root, selection) {
       }
       list.replaceChildren(listTable);
     };
-    const resetPage = () => { page = 1; drawRows(); };
-    search.addEventListener("input", event => { if (!event?.isComposing) resetPage(); });
-    search.addEventListener("compositionend", resetPage);
-    sort.addEventListener("change", resetPage);
-    previous.addEventListener("click", () => { page--; drawRows(); });
-    next.addEventListener("click", () => { page++; drawRows(); });
+    const resetPage = () => {page = 1;drawRows();};
+    const searchChanged = () => {
+      if (searchFrame || disposed) return;
+      if (typeof window.requestAnimationFrame !== "function") return resetPage();
+      searchFrame = window.requestAnimationFrame(()=>{searchFrame = 0;resetPage();});
+    };
+    search.addEventListener("input",event=>{if (!event?.isComposing) searchChanged();});
+    search.addEventListener("compositionend",searchChanged);
+    sort.addEventListener("change",resetPage);
+    previous.addEventListener("click",()=>{page--;drawRows();if(previous.disabled)next.focus?.();});
+    next.addEventListener("click",()=>{page++;drawRows();if(next.disabled)previous.focus?.();});
 
     const load = () => withBusy(async () => {
+      if (disposed) return;
       const request = ++listRequest;
-      const result = await callConversations("list");
+      listController?.abort();
+      listController = typeof AbortController === "function" ? new AbortController() : null;
+      list.setAttribute("aria-busy","true");
+      const result = await callConversations("list",{compact:true},listController?.signal);
       if (disposed || request !== listRequest) return;
-      if (!result.ok || !Array.isArray(result.sessions)) {
-        message.textContent = T("读取会话失败。 ") + (result.error || T("会话列表格式无效。"));
+      listController = null;
+      list.removeAttribute?.("aria-busy");
+      if (!result.ok || !Array.isArray(result.sessions) ||
+          result.sessions.some(row => typeof row?.sessionId !== "string" || !row.sessionId ||
+            typeof row.workspace !== "string" || !Number.isFinite(row.mtime) || !Number.isFinite(row.size))) {
+        stale = true;
+        message.textContent = T("读取会话失败。 ") + (result.error || T("会话列表格式无效。")) +
+          (rows.length ? " " + T("当前显示上次结果，刷新成功后才能删除。") : "");
         message.hidden = false;
+        drawRows();
         return;
       }
-      rows = result.sessions.filter(row => typeof row?.sessionId === "string" && row.sessionId);
+      stale = false;
+      const before = new Map(rows.map(item => [item.sessionId,item]));
+      rows = result.sessions.filter(row => typeof row?.sessionId === "string" && row.sessionId).map(row => {
+        const old = before.get(row.sessionId);
+        return old && old.workspace === row.workspace && old.mtime === row.mtime && old.size === row.size &&
+          old.sizeText === row.sizeText && old.timeText === row.timeText ? old : row;
+      });
       drawSummary();
       drawRows();
       message.textContent = rows.length ? "" : T("当前没有会话。");
       message.hidden = rows.length > 0;
     });
-    let cleanupArmed = false; // v0.6.2：清理回退备份的两段式确认状态
+    const cleanup = async event => {
+      if (disposed || cleaning || closeConfirmation.cancel) return;
+      cleaning = true;
+      showFeedback("");
+      const trigger = event?.currentTarget;
+      trigger?.setAttribute?.("aria-busy","true");
+      try { await withBusy(async () => {
+        const preview = await callConversations("cleanupBackups",{dryRun:true});
+        if (disposed) return;
+        if (!preview.ok || preview.dryRun !== true || !Number.isSafeInteger(preview.willRemove) || preview.willRemove < 0) {
+          showError(T("检查失败：") + (preview.error || T("会话服务返回了无效响应。")));return;
+        }
+        showError("");
+        if (!preview.willRemove) {showFeedback(T("回退备份已是精简状态，无需清理。"));return;}
+        if (!preview.previewKey || !Number.isSafeInteger(preview.keep) || preview.keep < 1 || !preview.freedText) {
+          showError(T("请更新并重启宿主插件后再清理备份。"));return;
+        }
+        const en = typeof uiLang === "function" && uiLang() === "en";
+        const summary = en ? "Keep the latest " + preview.keep + " copies of each log. Permanently remove " + preview.willRemove + " older copies (" + preview.freedText + ")?"
+          : "每份日志保留最新 " + preview.keep + " 份备份。本次将永久删除 " + preview.willRemove + " 份旧备份，预计释放 " + preview.freedText + "。";
+        if (!await ask("清理回退备份",trigger,[el("p",{text:summary})],"确认清理") || disposed) return;
+        const result = await callConversations("cleanupBackups",{confirm:true,keep:preview.keep,previewKey:preview.previewKey});
+        if (disposed) return;
+        if (!result.ok || result.dryRun || result.removed !== preview.willRemove || !result.freedText)
+          showError(T("清理失败：") + (result.error || T("尚未收到操作确认，请先刷新列表核对结果。")));
+        else {
+          showError("");
+          showFeedback(en ? "Removed " + result.removed + " backups. Freed " + result.freedText + "." :
+            "已清理 " + result.removed + " 份回退备份，释放 " + result.freedText + "。");
+        }
+        if (result.removed || result.refresh || result.ok) await load();
+      }); } finally {
+        cleaning = false;trigger?.removeAttribute?.("aria-busy");
+      }
+      if (!disposed && trigger?.isConnected) setTimeout(()=>{if (trigger.isConnected && document.activeElement===document.body) trigger.focus();},0);
+    };
     const toolbar = el("div", { className: "dxk-session-toolbar" }, [
       el("h3", { text: "对话管理" }),
       el("div", { className: "dxk-session-actions" }, [
@@ -5159,37 +5990,22 @@ function drawConsole(api, root, selection) {
         el("button", { text: "检查未分组会话", style: C.btn, onclick: () => withBusy(async () => {
           const result = await callConversations("cleanup", { dryRun: true });
           if (disposed) return;
-          if (!result.ok) showError("检查失败：" + result.error);
+          if (!result.ok) showError(T("检查失败：") + result.error);
           else {
             showError("");
-            showFeedback(result.note || "检查完成。");
+            showFeedback(result.note || T("检查完成。"));
           }
         }) }),
-        // v0.6.2：回退备份清理——两段式（先预览后确认），防误删。
-        el("button", { text: "清理回退备份", style: C.btn, onclick: () => withBusy(async () => {
-          const result = await callConversations("cleanupBackups", cleanupArmed ? { confirm: true } : {});
-          if (disposed) return;
-          if (!result.ok) { showError("清理失败：" + (result.error || "未知")); cleanupArmed = false; }
-          else if (result.dryRun) {
-            cleanupArmed = true;
-            showError("");
-            showFeedback(result.willRemove > 0
-              ? `发现 ${result.backups} 份回退备份（每份日志保留最新 ${result.keep} 份）——将清理 ${result.willRemove} 份，释放 ${result.freedText}。再点一次确认执行。`
-              : "回退备份已是精简状态，无需清理。");
-          } else {
-            cleanupArmed = false;
-            showError("");
-            showFeedback(`已清理 ${result.removed} 份回退备份，释放 ${result.freedText}。`);
-            load();
-          }
-        }) }),
+        el("button",{type:"button",text:"清理回退备份",style:C.btn,onclick:cleanup}),
       ]),
     ]);
     const pane = el("div", { className: "dxk-conversations" }, [toolbar, cards,
       el("p", { className: "dxk-session-note", text: "删除的对话可在 Windows 回收站中还原。" }),
       message, feedback, filterBar, list, pagination]);
     pane.__dxkDispose = () => {
-      disposed = true;
+      disposed = true;listRequest++;
+      listController?.abort();
+      if (searchFrame) window.cancelAnimationFrame?.(searchFrame);
       closeConfirmation.cancel?.();
     };
     load();
@@ -5329,48 +6145,94 @@ function drawConsole(api, root, selection) {
   // ── 附属：界面（宿主「新版本」按钮 / 输入条「回退」按钮） ──
   // 两个开关都存服务端 tuning.json，改完当场生效，不用重启。
   const paneUiPrefs = () => {
-    const cards = el("div", { style: C.row });
-    const status = el("div", { role: "status", style: C.muted + ";margin-top:4px" });
-    // 手动挂 click：要自带防连点（props.onclick 那条通道只在创建时绑定，这里按钮文案会变）
-    const actionButton = (run) => {
-      const b = el("button", { type: "button", style: C.btn });
-      b.addEventListener("click", async () => {
-        if (b.disabled) return;
-        b.disabled = true;
-        try { await run(); } catch (error) { status.textContent = T("操作失败：") + (error?.message || String(error)); }
-        finally { b.disabled = false; }
-      });
+    let disposed = false, saving = false, reloadNeeded = false, reading = false, action = 0;
+    const status = el("p",{role:"status",className:"dxk-pref-status"});
+    const reload = el("button",{type:"button",hidden:true,style:C.btn,text:"重新读取",onClick:()=>read(true)});
+    const notify = (text, failed = false) => {
+      if (disposed) return;
+      status.textContent = text;
+      if (failed) status.setAttribute("data-error","");
+      else status.removeAttribute?.("data-error");
+    };
+    const read = async retry => {
+      if (disposed || reading || saving) return;
+      const request = ++action;
+      reading = true;
+      const focused = retry && document.activeElement === reload;
+      if (retry) notify(T("正在读取设置…"));
+      draw();
+      await loadUiPrefs(api);
+      if (disposed || request !== action) return;
+      reading = false;
+      reloadNeeded = uiPrefsReadFailed;
+      notify(reloadNeeded ? T("未能读取界面设置，请重新读取。") : retry ? T("设置已更新。") : "", reloadNeeded);
+      draw();
+      if (focused && document.activeElement === document.body) (reloadNeeded ? reload : updateBtn).focus?.({preventScroll:true});
+    };
+    const setPref = async key => {
+      if (saving || disposed || reloadNeeded) return;
+      action++;reading = false;
+      saving = true;
+      const trigger = key === "rewind" ? rewindBtn : updateBtn;
+      const focused = document.activeElement === trigger;
+      const patch = { [key]:!uiPrefsSnapshot()[key] };
+      notify(T("正在保存…"));
+      draw();
+      try {
+        await withBusy(async () => {
+          const result = await requestUiPrefs(api,["set",patch]);
+          if (!isUiSnapshot(result) || result[key] !== patch[key]) {
+            reloadNeeded = true;
+            notify(result?.unconfirmed ? T("保存失败，请重新读取设置后核对。") :
+              T("保存失败：") + (result?.error || T("宿主没有确认此设置。")),true);
+            return;
+          }
+          applyUiPrefs(result);
+          if (typeof CustomEvent === "function") window.dispatchEvent?.(new CustomEvent("dxk:ui-prefs",{detail:uiPrefsSnapshot()}));
+          if (!disposed) { showError("");notify(T("已保存，立即生效。")); }
+        });
+      } finally {
+        saving = false;
+        if (!disposed) {
+          draw();
+          if (focused && document.activeElement === document.body) (reloadNeeded ? reload : trigger).focus?.({preventScroll:true});
+        }
+      }
+    };
+    const toggle = key => {
+      const b = el("button",{type:"button",className:"dxk-pref-switch",role:"switch",style:C.btn});
+      b.addEventListener("click",()=>setPref(key));
       return b;
     };
-    const setPref = (patch, doneText) => withBusy(async () => {
-      const r = await callApi(api, "uiPrefs", ["set", patch]);
-      if (!r || r.ok === false) { status.textContent = T("保存失败：") + ((r && r.error) || T("未知错误")); return; }
-      applyUiPrefs(r);
-      showError("");
-      status.textContent = doneText;
-      draw();
-    });
-    const updateBtn = actionButton(() => setPref({ hideHostUpdate: !uiPrefsSnapshot().hideHostUpdate }, "已保存，立即生效。"));
-    const rewindBtn = actionButton(() => setPref({ rewind: !uiPrefsSnapshot().rewind }, "已保存，立即生效。"));
-    const draw = () => {
+    const updateBtn = toggle("hideHostUpdate"), rewindBtn = toggle("rewind");
+    const updateState = el("div",{className:"dxk-pref-state"}), rewindState = el("div",{className:"dxk-pref-state"});
+    function draw() {
+      if (disposed) return;
       const s = uiPrefsSnapshot();
-      cards.replaceChildren(
-        card("宿主「新版本」按钮", s.hideHostUpdate ? "已屏蔽" : "显示中", "左下角升级入口"),
-        card("输入条「回退」按钮", s.rewind ? "显示中" : "已隐藏", "模型选择器旁边"),
-      );
+      reload.hidden = !reloadNeeded;
+      reload.disabled = reading || saving;
+      updateState.textContent = T(reloadNeeded ? "待核对" : s.hideHostUpdate ? "已隐藏" : "显示中");
+      rewindState.textContent = T(reloadNeeded ? "待核对" : s.rewind ? "显示中" : "已隐藏");
       updateBtn.textContent = s.hideHostUpdate ? T("恢复显示「新版本」按钮") : T("屏蔽「新版本」按钮");
       rewindBtn.textContent = s.rewind ? T("隐藏「回退」按钮") : T("恢复显示「回退」按钮");
-    };
+      for (const [btn,visible,label] of [[updateBtn,!s.hideHostUpdate,"宿主「新版本」按钮"],[rewindBtn,s.rewind,"输入条「回退」按钮"]]) {
+        btn.setAttribute("aria-checked",String(visible));btn.setAttribute("aria-label",T(label));
+        btn.setAttribute("aria-busy",String(saving || reading));btn.disabled = saving || reloadNeeded;
+      }
+    }
+    const row = (title,caption,control) => el("section",{className:"dxk-pref-row"},[
+      el("div",{},[el("div",{className:"dxk-pref-name"},[el("h4",{text:title}),control===updateBtn ? updateState : rewindState]),el("p",{text:caption})]),control,
+    ]);
+    const pane = el("div",{className:"dxk-pref-pane"},[
+      el("h3",{text:"界面"}),
+      row("宿主「新版本」按钮","隐藏左下角的升级入口和侧栏提示点。DSH 仍会检查更新。",updateBtn),
+      row("输入条「回退」按钮","在输入框旁显示撤回上一轮对话的快捷按钮。",rewindBtn),
+      status,reload,
+    ]);
     draw();
     const unsubscribe = subscribeUiPrefs(draw);
-    const pane = el("div", {}, [
-      el("div", { style: C.row + ";align-items:center" }, [updateBtn, rewindBtn]),
-      cards, status,
-      el("p", { text: "「新版本」只隐藏左下角的宿主升级入口（侧栏收起时的小蓝点一并隐藏），不影响宿主自身的更新检查；本插件的更新走页眉「检查更新」。", style: C.muted }),
-      el("p", { text: "「回退」是输入条上撤回最近一轮的按钮；隐藏只是不显示，功能与服务都在。", style: C.muted }),
-    ]);
-    pane.__dxkDispose = unsubscribe;
-    void loadUiPrefs(api).then(draw);
+    pane.__dxkDispose = () => {disposed = true;unsubscribe();};
+    void read(false);
     return pane;
   };
 

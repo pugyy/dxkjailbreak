@@ -19,7 +19,7 @@ const fixtures = {
   agentsFile: { ok: true, rows: [], text: "placeholder", revision: "fixture" },
   conversations: {
     ok: true,
-    sessions: [{ sessionId: "session-00000000-0000-0000-0000-000000000000", workspace: "演示工作区", timeText: "2026-11-21T10:00:00Z", size: 2048, sizeText: "2 KB" }],
+    sessions: [{ sessionId: "session-00000000-0000-0000-0000-000000000000", workspace: "演示工作区", timeText: "2026-11-21T10:00:00Z", mtime: 1763728800000, size: 2048, sizeText: "2 KB" }],
     trash: [],
   },
   profilePlugins: {

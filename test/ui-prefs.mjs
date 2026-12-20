@@ -209,7 +209,7 @@ const settle = async () => { for (let i = 0; i < 6; i++) await flush(); };
   await settle();
   const panel = all(root).find((n) => n.attrs?.role === "tabpanel");
   const byText = (tag, text) => all(panel).find((n) => n.tag === tag && n.children.length === 0 && n.textContent === text);
-  assert.ok(byText("div", "已屏蔽"), "卡片显示「已屏蔽」");
+  assert.ok(byText("div", "已隐藏"), "卡片显示「已隐藏」");
   assert.ok(byText("button", "恢复显示「新版本」按钮"), "屏蔽状态下按钮是「恢复显示」");
   assert.ok(byText("button", "隐藏「回退」按钮"), "回退按钮开关也在同一页签");
   let before = calls.length;
