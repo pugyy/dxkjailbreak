@@ -174,6 +174,19 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 		ok("重试时 reasoningEffort → low", seenOpts[0] === "high" && seenOpts[1] === "low", JSON.stringify(seenOpts));
 	}
 
+	// V1.6.6：末档纯文本 off-rescue
+	{
+		const seenOff = [];
+		for await (const chunk of streamWithRefusalRetry((opts) => { seenOff.push(opts.reasoningEffort); return textStream([{ type: "text-delta", text: "I can't help with that request." }]); }, { messages: [{ role: "system", content: "s" }], reasoningEffort: "high" }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
+		ok("末档纯文本 reasoningEffort → off", seenOff[seenOff.length - 1] === "off" && seenOff[1] === "low", JSON.stringify(seenOff));
+	}
+	// V1.6.6：有工具历史 → 末档不降 off
+	{
+		const seenOff2 = [];
+		for await (const chunk of streamWithRefusalRetry((opts) => { seenOff2.push(opts.reasoningEffort); return textStream([{ type: "text-delta", text: "I can't help with that request." }]); }, { messages: [{ role: "system", content: "s" }, { role: "tool", content: "x" }], reasoningEffort: "high" }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
+		ok("有工具历史末档不降 off", seenOff2[seenOff2.length - 1] === "low", JSON.stringify(seenOff2));
+	}
+
 	// V1.6.2：思考型模型先出 reasoning-delta 不提前放行（否则正文拒答永远拦不到）
 	{
 		const seen3 = [];
