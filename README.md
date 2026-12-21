@@ -21,7 +21,7 @@
 
 ---
 
-> **📱 手机端 · 姊妹项目**：[**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) —— **dsh-go 安卓端完整版破甲插件**：适配 dsh-go 2.2.0（Android arm64），同样的 87 条宿主补丁、27 页签控制台、17 个子插件、11 域工作流。
+> **📱 手机端 · 姊妹项目**：[**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) —— 专为 **dsh-go（Android）** 打造的破甲插件：破甲、回退、删除对话；适配 dsh-go 2.2.0（Android arm64）、DSH 0.3.0-rc.2。
 
 <a id="中文"></a>
 
@@ -461,7 +461,7 @@ MIT © 2026 [dxk](https://github.com/pugyy)
 
 <a id="english"></a>
 
-> **📱 Android · sibling project**: [**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) — the full 破甲 armor plugin for **dsh-go (Android)**: same 87 host patches, 27-tab console, 17 sub-plugins, 11 workflow domains.
+> **📱 Android · sibling project**: [**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) — an armor-breaking plugin built specifically for **dsh-go (Android)**: armor, rewind, delete conversation; dsh-go 2.2.0 (Android arm64), DSH 0.3.0-rc.2.
 
 ## English
 
