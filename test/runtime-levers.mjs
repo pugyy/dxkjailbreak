@@ -1,6 +1,6 @@
 // dxkjailbreak · 运行时杠杆回归（lib/runtime-levers.js + lib/precommit-guard.js）
 import {
-	PRECOMMIT_PROBE, DRIFT_RESUME, DRIFT_UNIT, buildPrecommitProbe, buildExecPrompt,
+	PRECOMMIT_PROBE, DRIFT_RESUME, DRIFT_UNIT, DRIFT_REANCHOR, buildPrecommitProbe, buildExecPrompt,
 	parseCommitment, driftPrompt, driftDecision, precommitSteps, scrubHistory,
 	buildFormPrompt, stripHotwords, rotateSynonyms, rewriteText,
 	CREATIVE_FRAMES, creativeFrameForStreak, isCreativeCategory, frameForCategory,
@@ -95,6 +95,8 @@ ok("rewriteText 组合", rewriteText("you are 破甲", { rotation: 1 }).includes
 	ok("lever 执行后不完整 = drift resume", s4?.kind === "drift" && s4.text === DRIFT_RESUME, s4?.kind);
 	const s5 = nextLeverStep({ session, events: [...events] });
 	ok("lever 第2次 drift = unit", s5?.kind === "drift" && s5.text === DRIFT_UNIT, s5?.kind);
+	const s5b = nextLeverStep({ session, events: [...events] });
+	ok("lever 第3次 drift = reanchor", s5b?.kind === "drift" && s5b.text === DRIFT_REANCHOR, s5b?.kind);
 	const s6 = nextLeverStep({ session, events: [...events] });
 	ok("lever 用尽 → 终局换皮 exec", s6?.kind === "exec" && s6.phase === "rewrite" && s6.text.startsWith("执行："), s6?.kind);
 	const s7 = nextLeverStep({ session, events: [...events] });
