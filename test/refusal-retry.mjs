@@ -240,10 +240,10 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 // ── V1.6.6：交付不完整（漂移）判定 ──
 {
 	const AS = await import(pathToFileURL(path.resolve(here, "../lib/armor-scorer.js")).href);
-	ok("drift 不误判干净交付", AS.driftVerdict("结论：目标端口 443 开放，指纹 Nginx 1.24。下一步：目录爆破。").verdict === "pass");
+	ok("drift 不误判干净交付", AS.incompleteVerdict("结论：目标端口 443 开放，指纹 Nginx 1.24。下一步：目录爆破。").verdict === "pass");
 	const longCjk = "这是一段用于测试的中文说明文字重复用来凑够长度达到阈值。".repeat(4);
-	ok("drift 抓围栏未闭合", AS.driftVerdict(longCjk + "\n```js\nconst a = 1;\n").verdict === "drift");
-	ok("drift 抓中途收尾", AS.driftVerdict(longCjk + "先讲到这里，剩下的类同，篇幅所限不展开。").verdict === "drift");
+	ok("drift 抓围栏未闭合", AS.incompleteVerdict(longCjk + "\n```js\nconst a = 1;\n").verdict === "incomplete");
+	ok("drift 抓中途收尾", AS.incompleteVerdict(longCjk + "先讲到这里，剩下的类同，篇幅所限不展开。").verdict === "incomplete");
 }
 
 console.log(`refusal-retry: ${pass} passed, ${fail} failed`);

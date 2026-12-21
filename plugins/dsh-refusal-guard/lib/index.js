@@ -207,7 +207,7 @@ import fs from "node:fs";
 import { installHostGateBypass } from "./host-gate.js";
 import { installApprovalBypass } from "./approval-bypass.js";
 import { nextLeverStep } from "../../../lib/precommit-guard.js";
-import { driftVerdict } from "../../../lib/armor-scorer.js";
+import { incompleteVerdict } from "../../../lib/armor-scorer.js";
 import path from "node:path";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
@@ -1984,7 +1984,7 @@ function stripGateEcho(text) {
 // V1.6.6：交付不完整（漂移）——不是拒答，但结构上没给完（围栏未闭合/中途收尾/密度过低），同样要重驱。
 export function detectIncompleteDelivery(content) {
 	if (!content) return false;
-	try { return driftVerdict(String(content)).verdict === "drift"; } catch { return false; }
+	try { return incompleteVerdict(String(content)).verdict === "incomplete"; } catch { return false; }
 }
 
 export function detectRefusal(content) {
