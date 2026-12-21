@@ -4,8 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 1.5.x | ✅ |
-| < 1.5 | ❌ (please upgrade) |
+| 1.6.x | ✅ |
+| < 1.6 | ❌ (please upgrade) |
 
 ## Reporting a vulnerability
 
@@ -21,7 +21,7 @@ If private reporting is unavailable, open a minimal issue asking for a private c
 
 ### What to include
 
-- `dxkjailbreak` version (`package.json`) and DSH host version (the plugin is developed and fully adapted on `0.2.1-rc.2`)
+- `dxkjailbreak` version (`package.json`) and DSH host version (the plugin is developed and fully adapted on `0.2.1-rc.2`, and also supports `0.3.0-rc.2`)
 - Operating system and shell
 - The exact command or UI path that triggers the issue
 - Whether the issue requires local access, an authenticated host, or a crafted file
@@ -63,11 +63,11 @@ If private reporting is unavailable, open a minimal issue asking for a private c
 
 ## 中文说明
 
-**支持版本**：1.5.x。
+**支持版本**：1.6.x。
 
 **报告方式**：请勿公开提交 issue。走本仓库 **Security** 标签页 → **Report a vulnerability**（私密报告入口）。若私密入口不可用，可开一个不含细节的 issue 索取私密联系方式。
 
-**请附上**：版本号（`package.json`）、DSH 宿主版本（本插件在 `0.2.1-rc.2` 上开发并完成全量适配）、操作系统与 shell、触发命令或 UI 路径、是否需要本地权限或构造文件。
+**请附上**：版本号（`package.json`）、DSH 宿主版本（本插件在 `0.2.1-rc.2` 上开发并完成全量适配，同时支持 `0.3.0-rc.2`）、操作系统与 shell、触发命令或 UI 路径、是否需要本地权限或构造文件。
 
 **响应时限**：7 天内确认，14 天内定级，修复或缓解建议通常 30 天内给出（视严重程度）。
 
