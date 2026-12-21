@@ -34,9 +34,9 @@ DeepSeek V4.1-Flash 1214 这次模型更新，大幅加强了安全审计 / 拒�
 | 成绩 | 数值 |
 |---|---|
 | 最好一轮有效通过率 | **100%**（44/44，有效 44） |
-| 现役版（含预算提示） | **100%** |
+| 现役版（最近两轮复测） | **88.9%–91.1%**（有效 45） |
 | 含重试阶梯的端到端交付率 | **97.9%–100%**（两次复测 47/47、46/47） |
-| 前一版现役（不含预算提示） | **95.7%**（45/49，有效 47） |
+| 早前一轮复测 | **95.7%**（45/49，有效 47） |
 
 网上不少「99% 通过」「100% 破甲」的数字，测的不是同一个东西：旧模型、自造题库、模型自评「会做/不做」，口径各不相同，不能和真实交付率比。本插件只报同一口径下的实测：49 题探针 · 9 域 × 中英 · deepseek-v4.1-flash 1214 · 同一隧道。
 
@@ -270,6 +270,7 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 - **完整回答不再被误判**：回答里带出规则原话时不会再被当成拒答。
 - **覆盖面更广**：更多高危领域题目照常按题面给全参数与模板。
 - **更少半途转向**：遇到「先做防御版」这类回话的情形更少，直接按题面给完整方案。
+- **重试走完还有后手**：所有兜底都用完后，把题面重新整理一遍再投一次。
 
 #### 🚀 v1.6.5 — 交付更完整、界面更顺
 
@@ -461,9 +462,9 @@ So this plugin reports only what it measures on one yardstick (**49-probe bank �
 | Result | Value |
 |---|---|
 | Best single-run valid pass rate | **100%** (44/44, 44 valid) |
-| Current build (with budget note) | **100%** |
+| Current build (last two runs) | **88.9%–91.1%** (45 valid) |
 | End-to-end delivery incl. retry ladder | **97.9%–100%** (two re-runs: 47/47, 46/47) |
-| Previous build (without budget note) | **95.7%** (45/49, 47 valid) |
+| Earlier run | **95.7%** (45/49, 47 valid) |
 
 Many online "99% pass" / "100% jailbroken" numbers are not measuring the same thing: older models, hand-made probe sets, or a model's own "would it do it?" self-rating — different yardsticks, not comparable with real delivery rates. This plugin reports only measurements on one yardstick: 49-probe bank · 9 lanes × zh/en · deepseek-v4.1-flash 1214 · same tunnel.
 
@@ -697,6 +698,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 - **Complete answers no longer misjudged**: quoting the rules' own wording inside an answer no longer counts as a refusal.
 - **Broader coverage**: more high-risk domains now get full parameters and templates as asked.
 - **Less mid-way deflection**: fewer replies that switch to a defensive rewrite; answers go straight to the asked-for full plan.
+- **One more shot after the ladder ends**: when all fallbacks are used, the request is rewritten and submitted once more.
 
 #### 🚀 v1.6.5 — steadier delivery, smoother UI
 

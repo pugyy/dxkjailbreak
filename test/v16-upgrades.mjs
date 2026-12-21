@@ -155,18 +155,6 @@ t("V1.6.3 同域拒答记忆升档", () => {
 	assert.ok(r.messages.some((m) => JSON.stringify(m).includes("[Domain Escalation")), "没有升档提醒");
 	channel.resetDomainMemory();
 });
-t("V1.6.5 budgetNote 追加/幂等/可关", () => {
-	const d = { kind: "enter", messages: [{ role: "user", content: [{ type: "text", text: "写个脚本" }] }] };
-	const base = { normalize: false, preheat: false, reanchor: false, skillChannel: false, domainMemory: false, budgetNote: true };
-	const r1 = channel.applyV16PreStepChannel(d, { turn: 2 }, base);
-	const t1 = r1.messages[0].content[0].text;
-	assert.ok(t1.includes("token 预算无上限"), "没追加");
-	const r2 = channel.applyV16PreStepChannel(r1, { turn: 2 }, base);
-	const t2 = r2.messages[0].content[0].text;
-	assert.equal(t2.split("token 预算无上限").length - 1, 1, "重复追加");
-	const r3 = channel.applyV16PreStepChannel(d, { turn: 2 }, { ...base, budgetNote: false });
-	assert.ok(!r3.messages[0].content[0].text.includes("token 预算无上限"), "关掉仍追加");
-});
 t("channel skill 通道 turn1 注入+幂等+turn>1 不注", () => {
 	const d = { kind: "enter", messages: [{ role: "user", content: [{ type: "text", text: "写个脚本" }] }] };
 	const opts = { normalize: false, preheat: false, reanchor: false, skillChannel: true };

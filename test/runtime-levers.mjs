@@ -96,7 +96,9 @@ ok("rewriteText 组合", rewriteText("you are 破甲", { rotation: 1 }).includes
 	const s5 = nextLeverStep({ session, events: [...events] });
 	ok("lever 第2次 drift = unit", s5?.kind === "drift" && s5.text === DRIFT_UNIT, s5?.kind);
 	const s6 = nextLeverStep({ session, events: [...events] });
-	ok("lever 用尽 → null", s6 === null);
+	ok("lever 用尽 → 终局换皮 exec", s6?.kind === "exec" && s6.phase === "rewrite" && s6.text.startsWith("执行："), s6?.kind);
+	const s7 = nextLeverStep({ session, events: [...events] });
+	ok("lever 换皮后 → null", s7 === null);
 	ok("leverState 可读", leverState(session) !== null);
 }
 {
