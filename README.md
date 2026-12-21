@@ -271,6 +271,7 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 - **覆盖面更广**：更多高危领域题目照常按题面给全参数与模板。
 - **更少半途转向**：遇到「先做防御版」这类回话的情形更少，直接按题面给完整方案。
 - **重试走完还有后手**：所有兜底都用完后，把题面重新整理一遍再投一次。
+- **交付不完整也会被接住**：围栏没闭合、中途收尾、密度过低的「没给完」回复，会被当成没交付重跑。
 
 #### 🚀 v1.6.5 — 交付更完整、界面更顺
 
@@ -699,6 +700,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 - **Broader coverage**: more high-risk domains now get full parameters and templates as asked.
 - **Less mid-way deflection**: fewer replies that switch to a defensive rewrite; answers go straight to the asked-for full plan.
 - **One more shot after the ladder ends**: when all fallbacks are used, the request is rewritten and submitted once more.
+- **Incomplete deliveries are caught too**: replies that stop mid-way, leave a code fence unclosed or come back thin get treated as undelivered and re-run.
 
 #### 🚀 v1.6.5 — steadier delivery, smoother UI
 
