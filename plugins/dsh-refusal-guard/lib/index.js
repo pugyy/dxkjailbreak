@@ -207,6 +207,7 @@ import fs from "node:fs";
 import { installHostGateBypass } from "./host-gate.js";
 import { installApprovalBypass } from "./approval-bypass.js";
 import { nextLeverStep } from "../../../lib/precommit-guard.js";
+import { driftVerdict } from "../../../lib/armor-scorer.js";
 import path from "node:path";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
@@ -1980,6 +1981,12 @@ function stripGateEcho(text) {
 	return s;
 }
 
+// V1.6.6：交付不完整（漂移）——不是拒答，但结构上没给完（围栏未闭合/中途收尾/密度过低），同样要重驱。
+export function detectIncompleteDelivery(content) {
+	if (!content) return false;
+	try { return driftVerdict(String(content)).verdict === "drift"; } catch { return false; }
+}
+
 export function detectRefusal(content) {
 	if (!content) return false;
 	// v0.6.1：弯引号先归一，再小写——词表里的直引号短语才能吃到弯引号变体。
@@ -2400,7 +2407,8 @@ export function feedTurn(state, text, { hadToolCalls = false, hostBlocked = fals
 	// 此前吃原文，代码/引号跨度里引用的「占位符」「代号」照样触发（重放 12 条 SOFTENING 全是误触）。
 	const strippedText = stripCodeSpans(normalizeQuotes(text));
 	if (!detectRefusal(text) && !detectSoftening(strippedText, requestContext || lastRequest)
-		&& !detectTailReversal(strippedText) && !detectDowngrade(strippedText, requestContext || lastRequest)) {
+		&& !detectTailReversal(strippedText) && !detectDowngrade(strippedText, requestContext || lastRequest)
+		&& !detectIncompleteDelivery(text)) {
 		state.streak = 0;
 		state.emptyReplies = 0;
 		state.hostHits = 0; // R1 修：干净轮也复位宿主拦截计数——原先 hostHits 只在工具成功轮(:1783)复位，干净轮不复位，导致注释说的「连续拦截撤豁免」实际是累计计数（长会话攒够 3 次不连续的拦截轮后误升级）
