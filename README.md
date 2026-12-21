@@ -271,6 +271,7 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 - **DSH 0.3.0-rc.2 适配**：同一份插件同时支持 0.2.1-rc.2 与 0.3.0-rc.2——宿主补丁两套锚点并存（桌面 66/87、0.3.0 64/87，均 0 待清洗），0.3.0 上补齐 complete 预设保留注入、每步系统提示替换、messages system 字段、跑码/工具审批文案中性化、steer 恢复。
 - **0.3.0-rc.2 子插件兼容**：mcp-studio 的 peerDeps 扩到 0.3.0；scanner-tools、semgrep-audit 补 `dsh.bundle` 声明——0.3.0 上 20 个 bundle 全部加载、零 skip。
 - **0.3.0-rc.2 安装**：安装器 profile 自动探测（desktop / web）；兼容声明放宽到 `>=0.2.1-rc.2 <0.4.0`。
+- **发图不再被吞**：带图消息在 pre-step 归一化时不再被重建成纯文本——保留 `image` 附件块，文本照常归一化。
 
 #### 🚀 v1.6.6 — 被拒后多一次兜底
 
@@ -708,6 +709,7 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 - **DSH 0.3.0-rc.2 support**: the same package runs on both 0.2.1-rc.2 and 0.3.0-rc.2 — two sets of host-patch anchors coexist (desktop 66/87; 0.3.0 64/87, zero pending); 0.3.0 gains complete-preset injection keep, per-step system prompt replacement, messages system field, run-code/tool approval wording neutralization and steering restore.
 - **0.3.0-rc.2 subplugins**: mcp-studio peerDeps extended to 0.3.0; scanner-tools and semgrep-audit got a `dsh.bundle` declaration — 20 bundles load on 0.3.0 with zero skips.
 - **0.3.0-rc.2 install**: the installer auto-detects the profile (desktop / web); compatibility range widened to `>=0.2.1-rc.2 <0.4.0`.
+- **Images are no longer swallowed**: a message with an image is no longer rebuilt as text-only during pre-step normalization — the `image` attachment block is kept while the text is normalized as before.
 
 #### 🚀 v1.6.6 — one more fallback after a refusal
 
