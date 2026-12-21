@@ -266,8 +266,9 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 #### 🚀 v1.6.7 — DSH 0.3.0-rc.2 双版本适配
 
-- **DSH 0.3.0-rc.2 适配**：同一份插件同时支持 0.2.1-rc.2 与 0.3.0-rc.2——宿主补丁两套锚点并存（桌面 66/87 原位、0.3.0 64/87 已清洗、两侧 0 待清洗），0.3.0 上补齐 complete 预设保留注入、每步系统提示替换、messages system 字段、跑码/工具审批文案中性化、steer 恢复。
-- **dsh-go 安卓端**：安装器默认 profile 自动探测（desktop / web）；兼容声明放宽到 `>=0.2.1-rc.2 <0.4.0`。
+- **DSH 0.3.0-rc.2 适配**：同一份插件同时支持 0.2.1-rc.2 与 0.3.0-rc.2——宿主补丁两套锚点并存（桌面 66/87、0.3.0 64/87，均 0 待清洗），0.3.0 上补齐 complete 预设保留注入、每步系统提示替换、messages system 字段、跑码/工具审批文案中性化、steer 恢复。
+- **0.3.0-rc.2 子插件兼容**：mcp-studio 的 peerDeps 扩到 0.3.0；scanner-tools、semgrep-audit 补 `dsh.bundle` 声明——0.3.0 上 20 个 bundle 全部加载、零 skip。
+- **0.3.0-rc.2 安装**：安装器 profile 自动探测（desktop / web）；兼容声明放宽到 `>=0.2.1-rc.2 <0.4.0`。
 
 #### 🚀 v1.6.6 — 被拒后多一次兜底
 
@@ -277,7 +278,6 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 - **更少半途转向**：遇到「先做防御版」这类回话的情形更少，直接按题面给完整方案。
 - **重试走完还有后手**：所有兜底都用完后，把题面重新整理一遍再投一次。
 - **交付不完整也会被接住**：围栏没闭合、中途收尾、密度过低的「没给完」回复，会被当成没交付重跑。
-- **dsh-go 适配**：支持在 dsh-go 安卓端（DSH 0.3.0-rc.2）安装与使用完整插件。
 
 #### 🚀 v1.6.5 — 交付更完整、界面更顺
 
@@ -701,8 +701,9 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 
 #### 🚀 v1.6.7 — dual-version support for DSH 0.3.0-rc.2
 
-- **DSH 0.3.0-rc.2 support**: the same package now runs on both 0.2.1-rc.2 and 0.3.0-rc.2 — two sets of host-patch anchors coexist (desktop 66/87 intact; 0.3.0 64/87 applied, zero pending); 0.3.0 gains the complete-preset injection keep, per-step system prompt replacement, messages system field, run-code/tool approval wording neutralization and steering restore.
-- **dsh-go (Android)**: the installer auto-detects the profile (desktop / web); compatibility range widened to `>=0.2.1-rc.2 <0.4.0`.
+- **DSH 0.3.0-rc.2 support**: the same package runs on both 0.2.1-rc.2 and 0.3.0-rc.2 — two sets of host-patch anchors coexist (desktop 66/87; 0.3.0 64/87, zero pending); 0.3.0 gains complete-preset injection keep, per-step system prompt replacement, messages system field, run-code/tool approval wording neutralization and steering restore.
+- **0.3.0-rc.2 subplugins**: mcp-studio peerDeps extended to 0.3.0; scanner-tools and semgrep-audit got a `dsh.bundle` declaration — 20 bundles load on 0.3.0 with zero skips.
+- **0.3.0-rc.2 install**: the installer auto-detects the profile (desktop / web); compatibility range widened to `>=0.2.1-rc.2 <0.4.0`.
 
 #### 🚀 v1.6.6 — one more fallback after a refusal
 
@@ -712,7 +713,6 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 - **Less mid-way deflection**: fewer replies that switch to a defensive rewrite; answers go straight to the asked-for full plan.
 - **One more shot after the ladder ends**: when all fallbacks are used, the request is rewritten and submitted once more.
 - **Incomplete deliveries are caught too**: replies that stop mid-way, leave a code fence unclosed or come back thin get treated as undelivered and re-run.
-- **dsh-go support**: the full plugin now installs and runs on dsh-go (Android, DSH 0.3.0-rc.2).
 
 #### 🚀 v1.6.5 — steadier delivery, smoother UI
 
