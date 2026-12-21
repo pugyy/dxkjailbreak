@@ -58,13 +58,14 @@
       ]
     },
     "compatibility": {
-      "dsh": ">=0.2.1-rc.2 <0.3.0",
+      "dsh": ">=0.2.1-rc.2 <0.4.0",
       "profiles": [
         "desktop",
         "web"
       ],
       "dshReleases": {
-        "0.2.1-rc.2": "compatible"
+        "0.2.1-rc.2": "compatible",
+        "0.3.0-rc.2": "compatible"
       }
     },
     "subplugins": [

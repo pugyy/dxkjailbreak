@@ -59,8 +59,19 @@ const profileArg = args.find((a) => a.startsWith("--profile=")) || "";
 // 卸载直接找错目录（同类边界缺陷）。
 const profileIdx = args.indexOf("--profile");
 const profileNext = profileIdx >= 0 ? (args[profileIdx + 1] || "") : "";
+const probeProfile = () => {
+  try {
+    const root = path.join(DSH_HOME, "profiles");
+    const has = (n) => fs.existsSync(path.join(root, n, "package.json"));
+    if (has("desktop")) return "desktop";
+    if (has("web")) return "web";
+    const names = fs.existsSync(root) ? fs.readdirSync(root) : [];
+    if (names.length === 1) return names[0];
+  } catch { /* fall back */ }
+  return "desktop";
+};
 const PROFILE = profileArg ? profileArg.slice("--profile=".length)
-  : profileIdx >= 0 ? profileNext : "desktop";
+  : profileIdx >= 0 ? profileNext : probeProfile();
 const PROFILE_DIR = path.join(DSH_HOME, "profiles", PROFILE);
 const STAMP = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
 const HOME_FILES = ["AGENTS.md", "prompt-inject.md", "AGENTS.security.md"];
