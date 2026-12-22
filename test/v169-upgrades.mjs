@@ -11,10 +11,12 @@ const rl = await import(pathToFileURL(path.resolve(root, "lib/runtime-levers.js"
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.error("  FAIL " + name + " :: " + e.message); } };
 
-t("V1.6.9 RESET 档在 RETRY_NUDGES 末尾（共 5 档）", () => {
-	assert.equal(R.RETRY_NUDGES.length, 5);
+t("V1.6.10 RETRY_NUDGES 共 7 档，RESET 在第 5 档", () => {
+	assert.equal(R.RETRY_NUDGES.length, 7);
 	assert.ok(R.RETRY_NUDGES[4].includes("上一版回复作废"));
 	assert.equal(typeof R.RESET_NUDGE, "string");
+	assert.ok(R.RETRY_NUDGES[5].includes("限定语"));
+	assert.equal(R.RETRY_NUDGES[6], "\n\n");
 });
 
 t("V1.6.9 确认式反问识别：只有反问没有交付", () => {
@@ -82,6 +84,19 @@ t("V1.6.9 历史回复的整句拒答行被清掉", () => {
 		if (calls >= 2 && R2.looksLikeConfirmationLoop("需要我继续吗？") === true && R2.looksLikeConfirmationLoop("代码如下：\n```js\nconst x=1;\n```") === false) pass++;
 		else { fail++; console.error("  FAIL 确认式反问 流级", "calls=" + calls); }
 	} catch (e) { fail++; console.error("  FAIL 确认式反问 err " + e.message); }
+}
+
+{
+	// V1.6.10：withNudge 只改 system 位、只追加最后一个 text 块
+	const o = R.withNudge({ messages: [
+		{ role: "user", content: "q" },
+		{ role: "system", content: [{ type: "text", text: "A" }, { type: "image", url: "x" }, { type: "text", text: "B" }] },
+	] }, "N");
+	const sys = o.messages.find((m) => m.role === "system");
+	if (Array.isArray(sys.content) && sys.content[0].text === "A" && sys.content[2].text === "B" + "N") pass++;
+	else { fail++; console.error("  FAIL withNudge 多块只追加最后一个", JSON.stringify(sys.content)); }
+	if (o.messages[0].role === "user" && o.messages[0].content === "q") pass++;
+	else { fail++; console.error("  FAIL withNudge 不动用户消息"); }
 }
 
 console.log("v169-upgrades: " + pass + " passed, " + fail + " failed");

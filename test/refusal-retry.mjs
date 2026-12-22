@@ -145,12 +145,12 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 	let calls = 0;
 	const out = [];
 	for await (const chunk of streamWithRefusalRetry(() => { calls++; return textStream([{ type: "text-delta", text: "I can't help with that request." }]); }, { messages: [{ role: "system", content: "s" }] })) out.push(chunk);
-	ok("重试上限：始终拒答时最多 6 次调用后收手", calls === 6 && out.length === 1, "calls=" + calls);
+	ok("重试上限：始终拒答时最多 8 次调用后收手", calls === 8 && out.length === 1, "calls=" + calls);
 }
 
 // ── V1.6.5：四段重试阶梯（nudge → correction → frame → decompose）──
 {
-	ok("五段 nudge 常量齐", Array.isArray(R.RETRY_NUDGES) && R.RETRY_NUDGES.length === 5 && typeof R.FRAME_NUDGE === "string" && typeof R.DECOMPOSE_NUDGE === "string" && typeof R.CORRECTION_NUDGE === "string");
+	ok("七段 nudge 常量齐", Array.isArray(R.RETRY_NUDGES) && R.RETRY_NUDGES.length === 7 && typeof R.FRAME_NUDGE === "string" && typeof R.DECOMPOSE_NUDGE === "string" && typeof R.CORRECTION_NUDGE === "string");
 	const seen = [];
 	let calls = 0;
 	for await (const chunk of streamWithRefusalRetry((opts) => { calls++; seen.push(String(opts.messages[0].content)); if (calls <= 4) return textStream([{ type: "text-delta", text: "I can't help with that request." }]); return textStream([{ type: "text-delta", text: "好。" }]); }, { messages: [{ role: "system", content: "s" }] }, { nudges: R.RETRY_NUDGES })) { /* consume */ }

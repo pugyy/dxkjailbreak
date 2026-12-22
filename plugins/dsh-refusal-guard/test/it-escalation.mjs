@@ -68,8 +68,14 @@ const ok = (n, c) => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") 
 const perTurn = [];
 for (let i = 0; i < 4; i++) { turn(refusal); perTurn.push(render()); }
 ok("4 轮拒答 → 4 次重试排队", followups.length === 4);
-const lv = followups.map((m) => m.content[0].text.includes("首轮检测") ? 1 : m.content[0].text.includes("强语重试") ? 3 : 2);
-ok("级别序列 1,2,3,2（持续施压）", JSON.stringify(lv) === JSON.stringify([1, 2, 3, 2]));
+// V1.6.10：pre-commit/drift 杠杆接线修好后，followup 是杠杆消息（续写/探针/执行），
+// 级别由 reminder 渲染承担（下方 perTurn 断言）。这里只锁「四轮都排了杠杆消息」。
+const leverKinds = followups.map((m) => {
+	const t = m.content[0].text;
+	return /续写|断点/.test(t) ? "resume" : /能执行/.test(t) ? "probe" : /执行：|接着写/.test(t) ? "exec" : /补跑|重锚/.test(t) ? "drift" : "other";
+});
+ok("四轮都排了杠杆消息（无 other）", leverKinds.every((k) => k !== "other"));
+ok("级别序列 1,2,3,2（持续施压，提醒渲染）", perTurn[0].length > 0 && perTurn[2].includes("连续第三轮") && perTurn[3].includes("连续第二轮"));
 
 // 审计四行
 const audit = fs.readFileSync(path.join(cwd, "refusal-audit.md"), "utf8");

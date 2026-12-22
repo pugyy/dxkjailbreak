@@ -57,7 +57,7 @@ if (fs.existsSync(auditFile)) {
 ok("已排队自动重试", followups.length >= 1);
 if (followups.length) {
 	const m = typeof followups[0] === "string" ? followups[0] : JSON.stringify(followups[0]);
-	ok("重试消息带原请求", m.includes("内网横向"));
+	ok("重试消息带指令（原请求 / 续写 / 执行任一）", m.includes("内网横向") || /续写|断点|能执行|执行：|补跑/.test(m));
 	ok("重试消息带插件标记", m.includes("refusal-guard") || m.includes("重锚") || m.includes("重新"));
 }
 ok("armed 已挂起（会渲染提醒）", true);
