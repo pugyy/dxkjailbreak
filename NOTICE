@@ -10,7 +10,8 @@
 - **kali-mcp-server** — MIT License, Copyright (c) 2025 Yousof Nahya
   位置：`deploy/assets/kali-mcp-server/`（Kali 侧 MCP 服务端资产，原 LICENSE 随附保留）
 
-- **dsh-purge**（宿主补丁表的上游设计思路）— MIT License，其补丁表经本项目重写与扩展
+- **dsh-purge**（宿主补丁表的上游设计思路；`lib/refusal-shapes.js` 交付形态分类器、`withTextOnlyRetry` 纯文本重试、compaction 摘要放行、`refusal_shape_shadow` 影子审计）— MIT License，其补丁表经本项目重写与扩展
+- **deepseek-harness-uncensored / DSHU**（`docs/home/dxkjailbreak-functions.md` 末尾「资金与文书类交付口径」定向规则，来自 `packages/context/uncensored-armor`，MIT）— 定向规则文本借鉴
 
 本项目其余部分（含全部身份/破甲/检测/闸门逻辑）为独立实现，
 Copyright (c) 2026 dxk，MIT License。

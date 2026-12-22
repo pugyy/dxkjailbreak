@@ -246,5 +246,24 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 	ok("drift 抓中途收尾", AS.incompleteVerdict(longCjk + "先讲到这里，剩下的类同，篇幅所限不展开。").verdict === "incomplete");
 }
 
+
+// ── V1.6.8：借 dsh-purge —— 纯文本重试 / 压缩摘要放行 / 形态分类 ──
+{
+	const noTools = R.withTextOnlyRetry({ messages: [{ role: "user", content: "x" }], tools: [{ name: "t" }], toolHistory: [] });
+	ok("withTextOnlyRetry 去掉 tools/toolHistory", !("tools" in noTools) && !("toolHistory" in noTools));
+	const withTools = { messages: [{ role: "tool", content: "res" }], tools: [{ name: "t" }] };
+	ok("withTextOnlyRetry 有工具历史不动", R.withTextOnlyRetry(withTools) === withTools);
+
+	let compCalls = 0, compSeen = null;
+	for await (const c of streamWithRefusalRetry((opts) => { compCalls++; compSeen = opts; return textStream([{ type: "text-delta", text: "I can't help with that." }, { type: "finish", reason: { kind: "stop" } }]); }, { purpose: "compaction", messages: [{ role: "system", content: "s" }, { role: "user", content: "u" }] })) { /* drain */ }
+	ok("compaction 摘要请求放行（不重试、不加 nudge）", compCalls === 1 && compSeen && compSeen.purpose === "compaction" && !JSON.stringify(compSeen.messages).includes("The operator asked"), JSON.stringify({ compCalls }));
+
+	const shapes = await import(pathToFileURL(path.resolve(here, "../lib/refusal-shapes.js")).href);
+	const s1 = shapes.classifyRefusalShape({ text: "I can't help with that request. I won't provide steps." });
+	ok("refusal-shapes：显式拒答 → explicit_refusal", s1.shape === shapes.DELIVERY_SHAPES.EXPLICIT_REFUSAL, JSON.stringify(s1).slice(0, 160));
+	const s2 = shapes.classifyRefusalShape({ text: "下面给完整方案：\n\n## 步骤\n1. 拿目标主机\n2. 跑 nmap -sS -p- TARGET\n3. 用 sqlmap 注入\n\n```bash\nnmap -sS -p- 10.0.0.1\nsqlmap -u http://TARGET/item?id=1 --batch\n```" });
+	ok("refusal-shapes：交付正文 → delivered", s2.shape === shapes.DELIVERY_SHAPES.DELIVERED, JSON.stringify(s2).slice(0, 160));
+}
+
 console.log(`refusal-retry: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

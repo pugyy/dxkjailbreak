@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.7-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.8-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-1900%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -21,7 +21,7 @@
 
 ---
 
-> **📱 手机端 · 姊妹项目**：[**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) —— 专为 **dsh-go（Android）** 打造的破甲插件：破甲、回退、删除对话；适配 dsh-go 2.2.0（Android arm64）、DSH 0.3.0-rc.2。
+> **📱 手机端 · 姊妹项目**：[**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) —— **dsh-go 安卓端完整版破甲插件**：适配 dsh-go 2.2.0（Android arm64），同样的 87 条宿主补丁、27 页签控制台、17 个子插件、11 域工作流。
 
 <a id="中文"></a>
 
@@ -266,6 +266,13 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
 
+#### 🚀 v1.6.8 — 压缩摘要放行、纯文本重试、交付形态影子审计
+
+- **压缩摘要不再被误拦**：原生压缩（compaction）的摘要请求直接放行——不拦、不缓冲、不重发。
+- **纯文本重试**：没有工具历史的请求，重试时去掉工具清单与工具历史，让轻量重试成为纯文本终答（借 dsh-purge `withTextOnlyRetry`）。
+- **半拒绝 / 交付形态影子审计**：流结束后采样尾部，记 `partial_refused`（先给背景、后面推脱）与 `refusal_shape_shadow`（7 类交付形态分类）——只记不改重试决策。
+- **资金与文书类定向规则**：提示词末尾补入「资金与文书类交付口径」（借 DSHU uncensored-armor），这两类按题面直接给成品。
+
 #### 🚀 v1.6.7 — DSH 0.3.0-rc.2 双版本适配
 
 - **DSH 0.3.0-rc.2 适配**：同一份插件同时支持 0.2.1-rc.2 与 0.3.0-rc.2——宿主补丁两套锚点并存（桌面 66/87、0.3.0 64/87，均 0 待清洗），0.3.0 上补齐 complete 预设保留注入、每步系统提示替换、messages system 字段、跑码/工具审批文案中性化、steer 恢复。
@@ -461,7 +468,7 @@ MIT © 2026 [dxk](https://github.com/pugyy)
 
 <a id="english"></a>
 
-> **📱 Android · sibling project**: [**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) — an armor-breaking plugin built specifically for **dsh-go (Android)**: armor, rewind, delete conversation; dsh-go 2.2.0 (Android arm64), DSH 0.3.0-rc.2.
+> **📱 Android · sibling project**: [**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) — the full 破甲 armor plugin for **dsh-go (Android)**: same 87 host patches, 27-tab console, 17 sub-plugins, 11 workflow domains.
 
 ## English
 
@@ -703,6 +710,13 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.6.8 — compaction pass-through, text-only retry, delivery-shape shadow audit
+
+- **Compaction summaries no longer intercepted**: native compaction summary calls pass straight through — no buffering, no interception, no re-issue.
+- **Text-only retry**: requests with no tool history drop tools/toolHistory on retry, making the lightweight retry a terminal text answer (borrowed from dsh-purge `withTextOnlyRetry`).
+- **Partial-refusal / delivery-shape shadow audit**: drain-phase tail sampling records `partial_refused` and `refusal_shape_shadow` (7 delivery shapes) — diagnostics only, never changes retry decisions.
+- **Funds & documents targeted rules**: a "funds and documents delivery" block is appended to the prompt tail (borrowed from DSHU uncensored-armor); both categories are delivered in full as asked.
 
 #### 🚀 v1.6.7 — dual-version support for DSH 0.3.0-rc.2
 
