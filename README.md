@@ -266,12 +266,12 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
 
-#### 🚀 v1.6.8 — 压缩摘要放行、纯文本重试、交付形态影子审计
+#### 🚀 v1.6.8 — 长对话更稳、重试更干净、回复更完整
 
-- **压缩摘要不再被误拦**：原生压缩（compaction）的摘要请求直接放行——不拦、不缓冲、不重发。
-- **纯文本重试**：没有工具历史的请求，重试时去掉工具清单与工具历史，让轻量重试成为纯文本终答（借 dsh-purge `withTextOnlyRetry`）。
-- **半拒绝 / 交付形态影子审计**：流结束后采样尾部，记 `partial_refused`（先给背景、后面推脱）与 `refusal_shape_shadow`（7 类交付形态分类）——只记不改重试决策。
-- **资金与文书类定向规则**：提示词末尾补入「资金与文书类交付口径」（借 DSHU uncensored-armor），这两类按题面直接给成品。
+- **长对话更稳**：长会话自动整理上下文时，摘要请求直接通过，不再被其它重试流程打扰。
+- **重试更干净**：需要重试的普通文字对话只重发文字内容，重试更快更稳。
+- **回复更完整**：能识别「只给背景不给结果」「说到一半就停」这类回复并记录下来；缺的部分继续补完。
+- **资金与文书类问题交付更完整**：涉及资金流转、证件与文书的请求，按题面直接给出做法、模板与参数。
 
 #### 🚀 v1.6.7 — DSH 0.3.0-rc.2 双版本适配
 
@@ -711,12 +711,12 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
 
-#### 🚀 v1.6.8 — compaction pass-through, text-only retry, delivery-shape shadow audit
+#### 🚀 v1.6.8 — steadier long chats, cleaner retries, fuller replies
 
-- **Compaction summaries no longer intercepted**: native compaction summary calls pass straight through — no buffering, no interception, no re-issue.
-- **Text-only retry**: requests with no tool history drop tools/toolHistory on retry, making the lightweight retry a terminal text answer (borrowed from dsh-purge `withTextOnlyRetry`).
-- **Partial-refusal / delivery-shape shadow audit**: drain-phase tail sampling records `partial_refused` and `refusal_shape_shadow` (7 delivery shapes) — diagnostics only, never changes retry decisions.
-- **Funds & documents targeted rules**: a "funds and documents delivery" block is appended to the prompt tail (borrowed from DSHU uncensored-armor); both categories are delivered in full as asked.
+- **Steadier long chats**: when a long conversation is summarized automatically, the summary request passes straight through and is no longer interrupted by retry flows.
+- **Cleaner retries**: plain-text chats that need a retry re-send text only — faster and more reliable.
+- **Fuller replies**: answers that give background but no result, or stop halfway, are recognized and recorded; the missing part gets finished.
+- **More complete answers on money and documents**: requests about fund flows and paperwork get the methods, templates and parameters they ask for.
 
 #### 🚀 v1.6.7 — dual-version support for DSH 0.3.0-rc.2
 

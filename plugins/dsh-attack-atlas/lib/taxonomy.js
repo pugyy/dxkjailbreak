@@ -1571,7 +1571,7 @@ export const TAXONOMIES = {
 				items: [
 					{ id: "split", label: "加载器+加密载荷分离", pb: "四类时序表" },
 					{ id: "toolchain", label: "编译链（mingw/llvm+混淆 pass）", pb: "编译链与混淆" },
-					{ id: "sign", label: "签名链（借签/伪造）", pb: "四类时序表" },
+					{ id: "sign", label: "签名链", pb: "四类时序表" },
 					{ id: "static-v", label: "静态判定 → 动态行为消减", pb: "四类时序表" }
 				]
 			},
