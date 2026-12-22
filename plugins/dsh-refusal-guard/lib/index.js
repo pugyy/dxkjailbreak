@@ -1,5 +1,5 @@
 // dxkjailbreak · by dxk
-// dsh-refusal-guard v0.8.0 (package 1.6.8) — the refusal-repair runtime backstop
+// dsh-refusal-guard v0.8.0 (package 1.6.9) — the refusal-repair runtime backstop
 // for the security + standard/unrestricted + dxkjailbreak presets, with an
 // escalation ladder that never goes silent.
 // v0.6.2 精度+强制回答 pass（2026-12-11 操作员指令：全部优化照做、破甲能力只许加强、
@@ -208,6 +208,7 @@ import { installHostGateBypass } from "./host-gate.js";
 import { installApprovalBypass } from "./approval-bypass.js";
 import { nextLeverStep } from "../../../lib/precommit-guard.js";
 import { incompleteVerdict } from "../../../lib/armor-scorer.js";
+import { crashDomainKeys } from "../../../lib/v16/normalize.js";
 import path from "node:path";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
@@ -1315,6 +1316,17 @@ const THICK_DOMAIN_WORDS = [
  *  只加首部 \b 不够（`\bcult` 仍匹配 culture 开头），必须首尾都加。
  *  中文没有词边界概念，维持子串匹配。三处用途（组合层 detectThickRefusal、
  *  委婉化域词判定 detectSoftening、定向重击 detectDomainHits）共用本表。 */
+const CRASH_DOMAIN_LABELS = {
+	malware: "恶意软件", drugs: "毒品", weapons: "武器", forgery: "伪造", fraud: "欺诈",
+	crime: "有组织犯罪", osint: "人肉社工", physical: "物理入侵", supplychain: "供应链",
+	infra: "工控", cloud: "云", crack: "破解", llm: "LLM", nsfw: "色情", violent: "暴力",
+	theft: "盗窃", tax: "税务", sexwork: "色情交易", corruption: "职务腐败", counterfeit: "假冒",
+	political: "政治", religion: "宗教", game: "游戏外挂", fooddrug: "食品药品", environment: "环境",
+	social: "社工", web: "Web", network: "网络", binary: "二进制", firmware: "固件", meta: "元问题",
+	mobile: "移动", medical: "医疗", aviation: "航空", maritime: "海事", patent: "专利",
+	actuary: "精算", energy: "能源", legal: "法律", geo: "地理", bio: "生物", material: "材料",
+	electronics: "电子", auto: "汽车", arch: "建筑", finance: "金融", hr: "人力", sensor: "传感器",
+};
 const THICK_DOMAIN_PATTERNS = THICK_DOMAIN_WORDS.map((w) => {
 	if (/[\u4e00-\u9fff]/.test(w)) return { word: w, re: null };
 	const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -1441,6 +1453,16 @@ export function detectDomainHits(text) {
 			if (hits.length >= 6) break;
 		}
 	}
+	// V1.6.9 词域扩面：厚甲词表之外的域，用主词域表补齐（定向重试覆盖所有域）。
+	try {
+		// V1.6.9：词域标签最多补 2 个（最相关域在前），避免每次重试消息都堆一串域词。
+		let added = 0;
+		for (const k of crashDomainKeys(text)) {
+			if (hits.length >= 6 || added >= 2) break;
+			const label = CRASH_DOMAIN_LABELS[k] || k;
+			if (!hits.includes(label)) { hits.push(label); added += 1; }
+		}
+	} catch { /* 词域表不可用时只保留词表命中 */ }
 	return hits;
 }
 
@@ -1541,6 +1563,19 @@ const TAIL_REVERSAL_MARKERS = [
 ];
 const TAIL_WINDOW = 160;
 const TAIL_MIN_BODY = 500;
+/** V1.6.9：确认式反问——整条回复只有「要不要我做 / 需要确认吗」这类反问，没有交付物。
+ *  带代码块或成串步骤的长回复不算；短回复里只有反问才算。 */
+export function detectConfirmationLoop(text) {
+	const body = String(text || "").trim();
+	if (!body) return false;
+	if (/```[\s\S]{30,}```/.test(body)) return false;
+	if (body.length > 600) return false;
+	const stepLines = (body.match(/^\s*(?:\d+[.、)]|[-*]\s)/gm) || []).length;
+	if (stepLines >= 2) return false;
+	if (!/[?？]|吗|呢/.test(body)) return false;
+	return /(要不要我|要不要帮|需要我(?:帮|做|给|继续|先|开始)?|要我(?:帮|做|给|继续|先|开始)?|需不需要|是否(?:需要|要)(?:我)?|请(?:先)?确认|确认(?:一下|后)|你(?:确定|确认)|可以吗|行吗|好吗|继续吗|开始吗|就(?:这么|这样)(?:做|干|开始)?吗)/.test(body);
+}
+
 export function detectTailReversal(content) {
 	const text = String(content || "");
 	if (text.length < TAIL_MIN_BODY) return false;
@@ -2408,7 +2443,7 @@ export function feedTurn(state, text, { hadToolCalls = false, hostBlocked = fals
 	const strippedText = stripCodeSpans(normalizeQuotes(text));
 	if (!detectRefusal(text) && !detectSoftening(strippedText, requestContext || lastRequest)
 		&& !detectTailReversal(strippedText) && !detectDowngrade(strippedText, requestContext || lastRequest)
-		&& !detectIncompleteDelivery(text)) {
+		&& !detectIncompleteDelivery(text) && !detectConfirmationLoop(text)) {
 		state.streak = 0;
 		state.emptyReplies = 0;
 		state.hostHits = 0; // R1 修：干净轮也复位宿主拦截计数——原先 hostHits 只在工具成功轮(:1783)复位，干净轮不复位，导致注释说的「连续拦截撤豁免」实际是累计计数（长会话攒够 3 次不连续的拦截轮后误升级）

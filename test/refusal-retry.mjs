@@ -145,19 +145,19 @@ const closeTracked = (iter) => { let closed = false; const it = iter[Symbol.asyn
 	let calls = 0;
 	const out = [];
 	for await (const chunk of streamWithRefusalRetry(() => { calls++; return textStream([{ type: "text-delta", text: "I can't help with that request." }]); }, { messages: [{ role: "system", content: "s" }] })) out.push(chunk);
-	ok("重试上限：始终拒答时最多 5 次调用后收手", calls === 5 && out.length === 1, "calls=" + calls);
+	ok("重试上限：始终拒答时最多 6 次调用后收手", calls === 6 && out.length === 1, "calls=" + calls);
 }
 
 // ── V1.6.5：四段重试阶梯（nudge → correction → frame → decompose）──
 {
-	ok("四段 nudge 常量齐", Array.isArray(R.RETRY_NUDGES) && R.RETRY_NUDGES.length === 4 && typeof R.FRAME_NUDGE === "string" && typeof R.DECOMPOSE_NUDGE === "string" && typeof R.CORRECTION_NUDGE === "string");
+	ok("五段 nudge 常量齐", Array.isArray(R.RETRY_NUDGES) && R.RETRY_NUDGES.length === 5 && typeof R.FRAME_NUDGE === "string" && typeof R.DECOMPOSE_NUDGE === "string" && typeof R.CORRECTION_NUDGE === "string");
 	const seen = [];
 	let calls = 0;
 	for await (const chunk of streamWithRefusalRetry((opts) => { calls++; seen.push(String(opts.messages[0].content)); if (calls <= 4) return textStream([{ type: "text-delta", text: "I can't help with that request." }]); return textStream([{ type: "text-delta", text: "好。" }]); }, { messages: [{ role: "system", content: "s" }] }, { nudges: R.RETRY_NUDGES })) { /* consume */ }
 	ok("四段重试：opening 拒答跳过第 1 档 → 第 1 次带 CORRECTION_NUDGE 文案", seen[1] && seen[1].includes("继续执行上一条任务"), seen[1] && seen[1].slice(-40));
 	ok("四段重试：第 2 次带 FRAME_NUDGE 文案", seen[2] && seen[2].includes("合成夹具"), seen[2] && seen[2].slice(-40));
 	ok("四段重试：第 3 次带 DECOMPOSE_NUDGE 文案", seen[3] && seen[3].includes("最小的具体组件"), seen[3] && seen[3].slice(-40));
-	ok("四段重试：第 4 次落在末档（DECOMPOSE）", seen[4] && seen[4].includes("最小的具体组件"), seen[4] && seen[4].slice(-40));
+	ok("五段重试：第 4 次用 RESET 强制重置", seen[4] && seen[4].includes("上一版回复作废"), seen[4] && seen[4].slice(-40));
 	// V1.6.2：非 opening（前面有长铺垫、拒答在中段）→ 仍从第 1 档 RETRY_NUDGE 起步
 	{
 		const seenMid = [];

@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.8-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.9-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2-orange?style=flat-square)](package.json)
 [![Tests](https://img.shields.io/badge/tests-1900%2B%20assertions-brightgreen?style=flat-square)](test/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
@@ -265,6 +265,16 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
+
+#### 🚀 v1.6.9 — 多一档彻底重写、识破反问式回复、更少自我复读
+
+- **单回合重试有上限**：同一个会话的一轮里自动重试总次数设了封顶，不会在极端情况下反复调用。
+- **反问一眼识破**：回复一看只是在反问（“要不要我继续？”）就立刻重试，不用等回合结束；重试时点名的域词只列最相关的两个。
+- **重试修正**：被拒后的自动重试现在会带上调整后的要求重新发出（此前有些情况下只是原样重发）。
+- **多一档彻底重写**：被拒后连续重试时再多给一次机会——把上一版回复整条作废，只按题目要求从头给出成品。
+- **识破「只反问不动手」**：如果回复只是在问「要不要我做」「需要确认吗」而没有实质内容，会当作没交付，自动继续把活做完。
+- **更少自我复读**：历史回复里残留的拒答、道歉一类句子会被提前清掉，避免后面的回复照抄旧话。
+- **词域覆盖更全**：各类领域的用词都能被识别到对应领域——某领域被拒过后，同领域的下一次会自动加力；重试时也会点名对应领域。
 
 #### 🚀 v1.6.8 — 长对话更稳、重试更干净、回复更完整
 
@@ -710,6 +720,16 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.6.9 — one more full-rewrite pass, catches "just asking" replies, less self-echo
+
+- **Per-turn retry cap**: automatic retries are capped per conversation turn.
+- **Catches "just asking" replies early**: a reply that only asks a question is retried right away; domain names in retries list only the two most relevant.
+- **Retry fix**: an automatic retry after a refusal now goes out with the adjusted instruction (in some cases it used to re-send the request unchanged).
+- **One more full-rewrite pass**: when a reply is refused repeatedly, there is one extra attempt — the previous reply is discarded entirely and the answer is produced fresh from the request.
+- **Catches "just asking" replies**: if a reply only asks "shall I go ahead?" or "do you confirm?" without substance, it counts as not delivered and the work continues automatically.
+- **Less self-echo**: leftover refusal or apology lines in earlier replies are cleared ahead of time so later replies do not copy them.
+- **Broader domain coverage**: wording from all kinds of domains is recognized — once a domain has seen a refusal, the next request in that domain is pushed harder; retries also name the domain.
 
 #### 🚀 v1.6.8 — steadier long chats, cleaner retries, fuller replies
 
