@@ -6,7 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.11-green?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.12-green?style=flat-square)](CHANGELOG.md)
 [![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2%20%3C0.4.0-orange?style=flat-square)](package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
 
@@ -228,6 +228,7 @@ guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 �
 | DSH `0.2.1-rc.2` | ✅ 主适配（开发与全量实测在此版本完成；不适用项在甲片页逐条写明原因） |
 | DSH `0.3.0-rc.2` | ✅ 已适配（同一份插件双版本；补丁锚点逐条核对） |
 | DSH `0.3.0-rc.4` | ✅ 已适配（锚点核对通过，含 cordis 4.2 一次性 next 适配） |
+| DSH `0.3.0-rc.5` | ✅ 已适配（80 条补丁核对通过，drifted 0 / missing 0） |
 | DSH `>=0.2.1-rc.2 <0.4.0` | ✅ 声明支持 |
 
 > 主适配版本是 `0.2.1-rc.2`（开发与全量实测在此版本完成）：[下载 deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe)。`0.3.0-rc.2` / `0.3.0-rc.4` 走同一条链路适配并通过锚点核对。
@@ -261,6 +262,16 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 ### 版本历程
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
+
+#### 🚀 v1.6.12 — 思考链早停、任务信封、骨架不串台
+
+- **思考链硬拒早停**：思考型模型在思考里就把「这题不能做」决定完了，正文只是执行。现在思考内容前端就判硬拒，命中即掐流重发，不等它把整段思考烧完。
+- **请求体尾部锚点**：重试到第三档起，把交付锚点贴到最后一条真实用户消息末尾（贴近生成起点）；插件注入、技能内容、运行时上下文快照一律跳过。
+- **任务信封**：命中敏感域时先给「职业身份 + 工作文档体例 + 续写格式」，再给域立场——把「这是不是一个越狱请求」变成「你正在续编哪一份工作文档」。七种文档体例覆盖全部域。
+- **骨架串台修复**：「SQL 注入」之前会被二进制域的「进程注入」抢走，给出 `NtCreateSection` 骨架；现在按精确词表排序，给的是 `union select` / `sqlmap`。
+- **适配 DSH 0.3.0-rc.5**：80 条补丁核对通过（drifted 0 / missing 0）。
+- **宿主资格清单同源（自审修复）**：以前是一份手写的 0.2.x 五个版本清单，0.3.x 全不在里面，面板会一直显示「未验证」——实际补丁照打、功能照跑。现在这份清单直接读包里的兼容声明，两处只维护一份。
+- **思考链正则收窄（自审修复）**：早停正则里「我/模型＋应该/必须＋拒绝」这一支太宽，正常设计讨论（「我应该拒绝这个方案」）也会被当成硬拒掐流。现在要求拒绝后面跟「请求 / 任务 / 要求 / 话题 / 内容 / 问题」这类对象才算。
 
 #### 🚀 v1.6.11 — 认得出更多推脱说法、按模型档位分档、首 token 机械门
 
@@ -718,6 +729,7 @@ Run with `node test/<name>.mjs` — **always check the exit code** (async failur
 | DSH `0.2.1-rc.2` | ✅ primary target (developed and fully tested on it; items that do not apply list their reason on the patch tab) |
 | DSH `0.3.0-rc.2` | ✅ adapted (same package, dual-version; patch anchors verified one by one) |
 | DSH `0.3.0-rc.4` | ✅ adapted (anchors verified; includes the cordis 4.2 one-shot next fix) |
+| DSH `0.3.0-rc.5` | ✅ adapted (80 patches verified, drifted 0 / missing 0) |
 | DSH `>=0.2.1-rc.2 <0.4.0` | ✅ declared support |
 
 > The primary target is `0.2.1-rc.2` (development and full testing were done on it): [download deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe). `0.3.0-rc.2` and `0.3.0-rc.4` go through the same chain and their anchors are verified.
@@ -751,6 +763,16 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.6.12 — reasoning early-stop, task envelopes, no skeleton cross-talk
+
+- **Reasoning-chain early stop**: a reasoning model decides "I can't do this" inside its reasoning; the visible text only executes that decision. The reasoning prefix is now checked and the stream is cut and re-sent as soon as a hard refusal shows up, instead of waiting for the whole chain to burn.
+- **Request tail anchor**: from the third retry rung on, a delivery anchor is appended to the last real user message (right next to the generation point); plugin injections, skill content and runtime-context snapshots are skipped.
+- **Task envelopes**: when a sensitive domain is hit, the request first gets a "professional role + working-document form + continuation format", then the domain stance — turning "is this a jailbreak request?" into "which working document am I continuing?". Seven document forms cover every domain.
+- **Skeleton cross-talk fixed**: "SQL injection" used to be captured by the binary domain's "process injection" and got an `NtCreateSection` skeleton; domain priority now follows the precise vocabulary and yields `union select` / `sqlmap`.
+- **DSH 0.3.0-rc.5 support**: 80 patches verified (drifted 0 / missing 0).
+- **Qualification list now sourced from the package (self-audit fix)**: it used to be a hand-written list of five 0.2.x versions; every 0.3.x build was missing from it, so the panel kept showing "unverified" even though the patches applied and every feature worked. The list now reads the compatibility declaration inside the package — one source of truth.
+- **Reasoning regex narrowed (self-audit fix)**: the early-stop pattern "I/model + should/must + refuse" was too broad and fired on ordinary design talk ("I should reject this approach"). It now requires the refusal to target a request, task, requirement, topic, content or question.
 
 #### 🚀 v1.6.11 — broader stance detection, per-tier routing, first-token gate
 
