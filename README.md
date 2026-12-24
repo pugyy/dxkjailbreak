@@ -16,6 +16,7 @@
 ---
 
 > **📱 手机端 · 姊妹项目**：[**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) —— **dsh-go（Android）破甲插件（精简版）**：适配 dsh-go（Android arm64），破甲注入、会话回退与删除对话，自带原生设置面板。
+
 > **📱 iOS · 姊妹项目**：[**dxkjailbreak-iOS**](https://github.com/pugyy/dxkjailbreak-iOS) —— **dsh-go（iOS）破甲插件（精简版）**：适配 dsh-go（iOS 15+），破甲注入、会话回退与删除对话，自带原生设置面板。
 
 <a id="中文"></a>
@@ -520,6 +521,7 @@ MIT © 2026 [dxk](https://github.com/pugyy)
 <a id="english"></a>
 
 > **📱 Android · sibling project**: [**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) — the streamlined **armor plugin for dsh-go (Android)**: built for dsh-go (Android arm64) — armor injection, rewind and delete conversation, with a native settings panel.
+
 > **📱 iOS · sibling project**: [**dxkjailbreak-iOS**](https://github.com/pugyy/dxkjailbreak-iOS) — the streamlined **armor plugin for dsh-go (iOS)**: built for dsh-go (iOS 15+) — armor injection, rewind and delete conversation, with a native settings panel.
 
 ## English
