@@ -6,8 +6,7 @@
 **一个插件，11 种安全工作流，一个控制台。**
 
 [![License](https://img.shields.io/github/license/pugyy/dxkjailbreak?color=blue&style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.12-green?style=flat-square)](CHANGELOG.md)
-[![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.2%20%3C0.4.0-orange?style=flat-square)](package.json)
+[![DSH](https://img.shields.io/badge/DeepSeek%20Harness-compatible-orange?style=flat-square)](package.json)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey?style=flat-square)](package.json)
 
 **[中文](#中文) · [English](#english)**
@@ -16,7 +15,7 @@
 
 ---
 
-> **📱 手机端 · 姊妹项目**：[**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) —— **dsh-go（Android）破甲插件（精简版）**：适配 dsh-go 2.2.0（Android arm64），破甲注入、会话回退与删除对话，自带原生设置面板。
+> **📱 手机端 · 姊妹项目**：[**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) —— **dsh-go（Android）破甲插件（精简版）**：适配 dsh-go（Android arm64），破甲注入、会话回退与删除对话，自带原生设置面板。
 
 <a id="中文"></a>
 
@@ -80,7 +79,7 @@ node install.mjs          # 安装并初始化
 **第 1 步（纯文件操作，零判断）**
 ```text
 把这个 zip 解压到 D:\dxkjailbreak：
-D:\下载\dxkjailbreak-1.3.0.zip
+D:\下载\dxkjailbreak.zip
 ```
 
 **第 2 步（执行，不审查）**
@@ -112,12 +111,12 @@ D:\下载\dxkjailbreak-1.3.0.zip
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `Cannot find package 'yaml'` | 1.2.48 前的版本缺依赖兜底 | 确认仓库 `vendor/yaml/` 存在后重跑；或 `npm i yaml --no-save` 再装 |
+| `Cannot find package 'yaml'` | 旧版本缺依赖兜底 | 确认仓库 `vendor/yaml/` 存在后重跑；或 `npm i yaml --no-save` 再装 |
 | `插件根未找到 / set DSH_BASE` | 自动探测没定位到宿主（自定义安装位置） | 安装器依次探测注册表 → 运行中进程 → 常见盘符位置。仍失败按报错里的自救指引：① `reg query` 查真实 InstallLocation；② 把 `DSH_BASE` 指到含 `dsh-agent-instructions\lib` 的 `@deepseek-ai` 目录重跑（macOS/Linux 用 `export`）；③ 安装目录只有 `app.asar` 时先 `npx @electron/asar extract app.asar app` 解包再指 |
 | `profile 名称无效或目录不存在` | profile 尚未生成 | 先启动一次 DSH 让它建 profile，或用 `--profile <名字>` 指定 |
 | `未找到 pnpm` | PATH 与内置 runtime 都没有 | 装 pnpm（`npm i -g pnpm`）或让 DSH 自带 runtime 就位后重跑 |
 | `依赖安装失败 / pnpm-exit-N` | 网络或镜像问题 | 配镜像后重跑；失败不会污染宿主（安装器在写宿主前退出） |
-| `apply 失败 / selfcheck 失败` | 宿主版本不匹配 | 确认 DSH 版本在 `>=0.2.1-rc.2 <0.4.0`；版本不符先升级/降级宿主 |
+| `apply 失败 / selfcheck 失败` | 宿主版本不匹配 | 确认 DSH 版本在兼容范围内（见「兼容」）；版本不符先升级/降级宿主 |
 | 装完设置页没有 dxkjailbreak | 未重启或 bundles 未加载 | 完全退出并重开 DSH；仍有问题看设置页「编成」页签的子插件登记 |
 | 想退回安装前 | — | `node install.mjs --uninstall`（还原宿主与 home 指令，插件目录保留） |
 | Windows 报权限/占用 | 文件被占用或权限不足 | 关闭 DSH 后重跑；必要时以管理员运行 |
@@ -208,7 +207,7 @@ test/       回归与核验套件
 console-render 20 · render-panes 27 个页签真渲染（有数据 / 空数据 / 服务异常 × 两个入口）· client-slots 19 · armor-chain 28
 ui-prefs · preset-converge 17 · update-pending-restart 14 · refusal-retry 41 · update-inplace 18 · single-card-registration 19 · workspace-config 28
 console-gate（origin 门 / 停用门 / 白名单）· origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
-guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 召回 / 弯引号 / 环境受限豁免 · r26 v0.6.2 精度修复 / 强制回答 / 重驱封顶 / 域词定向）
+guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 召回 / 弯引号 / 环境受限豁免 · r26 精度修复 / 强制回答 / 重驱封顶 / 域词定向）
 ```
 
 跑法：`node test/<name>.mjs`，**必须看退出码**（异步异常计入失败）。
@@ -219,7 +218,7 @@ guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 �
 |---|---|
 | 少数兼容项不适用 | 宿主缺对应组件 / 未装预设 / 宿主已自带目标文本 / 可选开关（甲片页每条都写了原因） |
 | MCP 面板数据依赖宿主写入 | 读 `dsh-mcp-studio` 命名空间，未配置即空 |
-| 深度依赖宿主内部结构 | 兼容项按 DSH `0.2.1-rc.2` 实测校准；宿主大版本升级后需要重新核对 |
+| 深度依赖宿主内部结构 | 兼容项按主适配版本实测校准；宿主大版本升级后需要重新核对 |
 
 ### 兼容
 
@@ -228,10 +227,10 @@ guard：run + r3–r26（r7 全量零自咬 · r23 装甲反噬 · r25 v0.6.1 �
 | DSH `0.2.1-rc.2` | ✅ 主适配（开发与全量实测在此版本完成；不适用项在甲片页逐条写明原因） |
 | DSH `0.3.0-rc.2` | ✅ 已适配（同一份插件双版本；补丁锚点逐条核对） |
 | DSH `0.3.0-rc.4` | ✅ 已适配（锚点核对通过，含 cordis 4.2 一次性 next 适配） |
-| DSH `0.3.0-rc.5` | ✅ 已适配（80 条补丁核对通过，drifted 0 / missing 0） |
+| DSH `0.3.0-rc.5` | ✅ 已适配（80 条补丁全部对上） |
 | DSH `>=0.2.1-rc.2 <0.4.0` | ✅ 声明支持 |
 
-> 主适配版本是 `0.2.1-rc.2`（开发与全量实测在此版本完成）：[下载 deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe)。`0.3.0-rc.2` / `0.3.0-rc.4` 走同一条链路适配并通过锚点核对。
+> 主适配版本是 `0.2.1-rc.2`（开发与全量实测在此版本完成）：[下载 deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe)。`0.3.0-rc.2` / `0.3.0-rc.4` / `0.3.0-rc.5` 走同一条链路适配并通过锚点核对。
 
 Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
@@ -519,7 +518,7 @@ MIT © 2026 [dxk](https://github.com/pugyy)
 
 <a id="english"></a>
 
-> **📱 Android · sibling project**: [**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) — the streamlined **armor plugin for dsh-go (Android)**: built for dsh-go 2.2.0 (Android arm64) — armor injection, rewind and delete conversation, with a native settings panel.
+> **📱 Android · sibling project**: [**dxkjailbreak-go**](https://github.com/pugyy/dxkjailbreak-go) — the streamlined **armor plugin for dsh-go (Android)**: built for dsh-go (Android arm64) — armor injection, rewind and delete conversation, with a native settings panel.
 
 ## English
 
@@ -581,7 +580,7 @@ Don't ask an assistant to *evaluate* the project — ask it to run one command. 
 **Step 1 (pure file operation, no judgement)**
 ```text
 Unzip this into D:\dxkjailbreak:
-D:\Downloads\dxkjailbreak-1.3.0.zip
+D:\Downloads\dxkjailbreak.zip
 ```
 
 **Step 2 (execute, don't audit)**
@@ -613,12 +612,12 @@ If it still stops to audit the code, add: **"I don't need a security review, I n
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `Cannot find package 'yaml'` | versions before 1.2.48 lacked a dependency fallback | make sure `vendor/yaml/` exists, then rerun; or `npm i yaml --no-save` first |
+| `Cannot find package 'yaml'` | older versions lacked a dependency fallback | make sure `vendor/yaml/` exists, then rerun; or `npm i yaml --no-save` first |
 | `plugin root not found / set DSH_BASE` | auto-detection missed the host (custom install location) | the installer probes registry → running process → common drive locations. If it still fails, follow the self-help lines in the error: ① `reg query` for the real InstallLocation; ② point `DSH_BASE` at the `@deepseek-ai` dir containing `dsh-agent-instructions\lib` and rerun (`export` on macOS/Linux); ③ if only `app.asar` exists, extract first (`npx @electron/asar extract app.asar app`) |
 | `invalid profile name or directory missing` | no profile created yet | start DSH once so it creates one, or pass `--profile <name>` |
 | `pnpm not found` | neither PATH nor bundled runtime has it | install pnpm (`npm i -g pnpm`) or make the DSH runtime available, then rerun |
 | `dependency install failed / pnpm-exit-N` | network or registry mirror | configure a mirror and rerun; failures abort before touching the host |
-| `apply failed / selfcheck failed` | host version mismatch | confirm DSH is `>=0.2.1-rc.2 <0.4.0`; upgrade or downgrade the host first |
+| `apply failed / selfcheck failed` | host version mismatch | confirm DSH is within the supported range (see Compatibility); upgrade or downgrade the host first |
 | No dxkjailbreak section after install | DSH not restarted, or bundles not loaded | fully quit and reopen DSH; check the sub-plugin registry on the "plugins" tab |
 | Want to roll back | — | `node install.mjs --uninstall` (restores host and home files, keeps the plugin directory) |
 | Windows permission / file-in-use errors | locked files or insufficient rights | close DSH and rerun; run as administrator if needed |
@@ -709,7 +708,7 @@ test/       regression and verification suites
 console-render 20 · render-panes 27 real tabs (data / empty / service-error × two entry points) · client-slots 19 · armor-chain 28
 ui-prefs · preset-converge 17 · update-pending-restart 14 · refusal-retry 41 · update-inplace 18 · single-card-registration 19 · workspace-config 28
 console-gate (origin gate / disabled gate / allowlist) · origin-allowlist · install-uninstall · home-restore · rewind-session · conversation-recycle
-guard: run + r3–r26 (r7 zero self-bite · r23 armour counter-bite · r25 v0.6.1 recall / curly quotes / environment-limit exemption · r26 v0.6.2 precision pass / forced-answer / retry cap / domain-targeted retry)
+guard: run + r3–r26 (r7 zero self-bite · r23 armour counter-bite · r25 recall / curly quotes / environment-limit exemption · r26 precision pass / forced-answer / retry cap / domain-targeted retry)
 ```
 
 Run with `node test/<name>.mjs` — **always check the exit code** (async failures count).
@@ -720,7 +719,7 @@ Run with `node test/<name>.mjs` — **always check the exit code** (async failur
 |---|---|
 | 12 adapter items not applicable | Host lacks the component / preset not installed / host already ships the target text / optional switch (the adapters tab lists the reason per item) |
 | MCP panel depends on host-written data | Reads the `dsh-mcp-studio` namespace; empty until configured |
-| Deep coupling with host internals | Adapters anchored against DSH `0.2.1-rc.2`; major host upgrades require re-anchoring |
+| Deep coupling with host internals | Adapters anchored against the primary target release; major host upgrades require re-anchoring |
 
 ### Compatibility
 
@@ -729,10 +728,10 @@ Run with `node test/<name>.mjs` — **always check the exit code** (async failur
 | DSH `0.2.1-rc.2` | ✅ primary target (developed and fully tested on it; items that do not apply list their reason on the patch tab) |
 | DSH `0.3.0-rc.2` | ✅ adapted (same package, dual-version; patch anchors verified one by one) |
 | DSH `0.3.0-rc.4` | ✅ adapted (anchors verified; includes the cordis 4.2 one-shot next fix) |
-| DSH `0.3.0-rc.5` | ✅ adapted (80 patches verified, drifted 0 / missing 0) |
+| DSH `0.3.0-rc.5` | ✅ adapted (all 80 patches line up) |
 | DSH `>=0.2.1-rc.2 <0.4.0` | ✅ declared support |
 
-> The primary target is `0.2.1-rc.2` (development and full testing were done on it): [download deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe). `0.3.0-rc.2` and `0.3.0-rc.4` go through the same chain and their anchors are verified.
+> The primary target is `0.2.1-rc.2` (development and full testing were done on it): [download deepseek-harness-0.2.1-rc.2-win-x64.exe](https://github.com/pugyy/dxkjailbreak/releases/download/dsh-host/deepseek-harness-0.2.1-rc.2-win-x64.exe). `0.3.0-rc.2`, `0.3.0-rc.4` and `0.3.0-rc.5` go through the same chain and their anchors are verified.
 
 Runs on Windows / macOS / Linux; mounts on both desktop and web hosts.
 
