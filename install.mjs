@@ -752,6 +752,56 @@ function installPreset() {
   return { ok: true, count: n };
 }
 
+
+/** 0.4.0 起宿主移除了 workflow / ralph 工具包——preset 里留着的行会让整份 preset 挂不上。
+ *  按宿主实际提供的包裁掉部署副本里的对应行（只在缺包时做，0.2.x / 0.3.x 原样不动）。 */
+function dropMissingPkgRows(text, pkgs) {
+  const lines = String(text).split(/\r?\n/);
+  for (const pkg of pkgs) {
+    const at = lines.findIndex((l) => l.includes("@deepseek-ai/" + pkg));
+    if (at < 0) continue;
+    let start = at;
+    while (start > 0 && !/^\s*-\s+id:/.test(lines[start])) start -= 1;
+    if (!/^\s*-\s+id:/.test(lines[start])) continue;
+    const indent = (lines[start].match(/^(\s*)/) || ["", ""])[1].length;
+    let end = start + 1;
+    while (end < lines.length) {
+      const l = lines[end];
+      if (l.trim() !== "") {
+        const ind = (l.match(/^(\s*)/) || ["", ""])[1].length;
+        if (ind <= indent) break;
+      }
+      end += 1;
+    }
+    lines.splice(start, end - start);
+  }
+  if (pkgs.includes("dsh-workflow-ptc")) {
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (!/^\s*workflowEngine:\s*true\s*$/.test(lines[i])) continue;
+      let keep = i;
+      if (i > 0 && /^\s*isolate:\s*$/.test(lines[i - 1])) keep = i - 1;
+      lines.splice(keep, i - keep + 1);
+    }
+  }
+  return lines.join("\n");
+}
+
+function stripHostMissingPresetRows() {
+  const ai = String(process.env.DSH_BASE || "").trim();
+  if (!ai) return;
+  const missing = ["dsh-workflow-ptc", "dsh-tool-workflow", "dsh-tool-ralph"].filter((p) => !fs.existsSync(path.join(ai, p)));
+  if (!missing.length) return;
+  for (const file of [path.join(DEPLOY_ROOT, "cordis.patch.yml"), path.join(DEPLOY_ROOT, "modes", "dxkjailbreak", "agent.cordis.yml")]) {
+    if (!fs.existsSync(file)) continue;
+    const before = fs.readFileSync(file, "utf8");
+    const after = dropMissingPkgRows(before, missing);
+    if (after !== before) {
+      fs.writeFileSync(file, after, "utf8");
+      log("已按当前宿主裁掉 preset 里不再提供的工具行：" + missing.join(" / "));
+    }
+  }
+}
+
 function updateProfilePackage(add) {
   const pjPath = path.join(PROFILE_DIR, "package.json");
   const before = fs.readFileSync(pjPath, "utf8");
@@ -924,6 +974,7 @@ async function main() {
   // 打补丁 / 还原 / 部署依赖都需要宿主根：必须先定位 DSH_BASE，再建 @deepseek-ai/* junction。
   // （顺序反了会导致未预置 DSH_BASE 的机器 junction 候选为空、部署副本零 junction）
   ensureHostBase();
+  if (!isUninstall) stripHostMissingPresetRows();
   if (!isUninstall) ensureDeployDeps();
   if (!isUninstall) {
     const parser = ensureDeployYaml();

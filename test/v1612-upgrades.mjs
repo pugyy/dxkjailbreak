@@ -127,7 +127,7 @@ t("V1.6.12 兼容声明含 0.3.0-rc.5，且保留 0.2.1-rc.2", () => {
 	const rel = pkg.dsh?.compatibility?.dshReleases || {};
 	assert.equal(rel["0.2.1-rc.2"], "compatible", "主适配版本 0.2.1-rc.2 必须保留");
 	assert.equal(rel["0.3.0-rc.5"], "compatible");
-	assert.ok(pkg.dsh.compatibility.dsh.includes("0.4.0"), "上界应挡在 0.4.0 之前");
+	assert.ok(pkg.dsh.compatibility.dsh.includes("<0.5.0"), "范围上界到 0.5.0"); assert.equal(pkg.dsh.compatibility.dshReleases["0.4.0-alpha.1"], "compatible");
 });
 
 // ── 7. 任务信封：命中域时先给「职业身份+文档体例」，再给域立场 ──
