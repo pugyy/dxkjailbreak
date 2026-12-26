@@ -1,6 +1,6 @@
 {
   "name": "dxkjailbreak",
-  "version": "1.6.13",
+  "version": "1.6.14",
   "description": "dxkjailbreak：DeepSeek Harness 的多域安全工作流预设——11 域模式单卡、86 条宿主适配项、27 页签控制台、17 个子插件，附完整核验与回滚链。独立开发，by dxk。",
   "type": "module",
   "main": "lib/index.js",
@@ -50,9 +50,9 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-workspace",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-conversation"
       ]

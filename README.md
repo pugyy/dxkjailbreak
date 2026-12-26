@@ -265,6 +265,13 @@ Windows / macOS / Linux 均可运行；桌面版与 Web 版宿主均可挂载。
 
 > 项目自 **2026 年 10 月 21 日** 开工：首版 v1.0.0 是一套 **zcode 插件**，后迁移为 **DSH 插件**；v1.2.48 为首个正式版。**v1.3.0 起支持从设置页 / 破甲控制台一键在线更新。**
 
+#### 🚀 v1.6.14 — 宿主适配与问题修复
+
+- **适配本机 DSH 0.2.1-rc.2 和新版 0.3.0-rc.5**。
+- **修复连续回退、会话释放、模型选择和输入框定位问题**。
+- **完善删除对话、文件占用保护及失败恢复**。
+- **修复新版宿主的界面样式和服务重载兼容问题**。
+
 #### 🚀 v1.6.13 — 跟上 DSH 最新版、思考不再挤掉正文、拒答说法记得住
 
 - **跟上 DSH 最新版**：0.4.0-alpha.1 上照常可用，旧版继续支持，0.2.1-rc.2 仍是主适配。
@@ -777,6 +784,13 @@ Start with the **DeepSeek V4 family** (V4 Pro, or V4.1-Flash at the *low* reason
 ### Release history
 
 > Development started on **October 21, 2026**: v1.0.0 was a **zcode plugin**, later ported to **DSH**; v1.2.48 is the first stable release. **Since v1.3.0 the plugin updates itself online from the settings page / the headquarters panel.**
+
+#### 🚀 v1.6.14 — host support and fixes
+
+- **Supports the local DSH 0.2.1-rc.2 and the newer 0.3.0-rc.5**.
+- **Fixed consecutive rewind, session release, model selection and input-box positioning issues**.
+- **Improved conversation deletion, file-in-use protection and failure recovery**.
+- **Fixed UI styling and service-reload compatibility on the newer host**.
 
 #### 🚀 v1.6.13 — DSH 0.4.0-alpha.1 support, fuller answers, remembered refusals
 

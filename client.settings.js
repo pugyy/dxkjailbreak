@@ -14,7 +14,7 @@
 
 const PLUGIN_ID = "dxkjailbreak";
 const SECTION_TITLE = "dxkjailbreak";
-const FALLBACK_VERSION = "1.6.13";
+const FALLBACK_VERSION = "1.6.14";
 
 async function callApi(api, method, args) {
   try {
@@ -167,6 +167,13 @@ function loadUiPrefs(api) {
   return request;
 }
 
+// Cordis releases a fiber through registered effects. It need not publish a
+// "dispose" event when a provider disappears or the client is hot-reloaded.
+function dxkOnRelease(ctx, cleanup) {
+  if (typeof ctx?.effect === "function") ctx.effect(() => cleanup, "dxkjailbreak: release client bindings");
+  else ctx?.on?.("dispose", cleanup);
+}
+
 /** 启动挂载：读一次开关 + 跟进其它窗口的改动。任何一步失败都不影响页面。 */
 function installUiPrefs(api, ctx) {
   stopUiPrefs?.();
@@ -195,7 +202,7 @@ function installUiPrefs(api, ctx) {
       }
     };
     stopUiPrefs = release;
-    ctx?.on?.("dispose",release);
+    dxkOnRelease(ctx, release);
   }
   return loadUiPrefs(api);
 }
@@ -718,19 +725,28 @@ Object.assign(EN_MAP, {
 
 const APPEARANCE_KEY = "dxkjailbreak:appearance";
 const APPEARANCE_DEFAULTS = {material:"default",ink:"",image:"",tint:72,position:"center",eco:false,transparency:false};
+// rc.2 mounts the scrollport directly. rc.5 exposes a hero frame slot even
+// in an active chat, with a children anchor when a brand layer is mounted.
+// Keep the same ownership path for CSS positioning and viewport recovery.
+function dxkScrollSelector(panel) {
+  const frame = panel + ' > [data-slot="conversation.hero.frame"]';
+  return ':is(' + panel + ', ' + frame + ', ' + frame +
+    ' [data-slot-children="conversation.hero.frame"]) > [data-conversation-scroll]';
+}
+
 const APPEARANCE_STYLES = `
   /* Stay in DSH's own scrollport. Its overlay and replacement composers own their layout. */
-  body [data-conversation-content][data-content-phase] > [data-conversation-scroll] > [data-composer-seat]:has([data-composer-card]) {
+  body ${dxkScrollSelector("[data-conversation-content][data-content-phase]")} > [data-composer-seat]:has([data-composer-card]) {
     visibility:visible!important;
     --dsh-composer-text-max-height:clamp(64px,calc(var(--dsh-conversation-viewport-height,100dvh) - 166px),336px);
   }
-  body [data-conversation-content][data-content-phase] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]) {
+  body ${dxkScrollSelector("[data-conversation-content][data-content-phase]")}:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]) {
     position:sticky;bottom:0;margin-block-start:auto;flex:none;min-width:0;
   }
-  body [data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling]) > [data-conversation-scroll]:has(> [data-composer-seat] [data-composer-card]) {
+  body ${dxkScrollSelector("[data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling])")}:has(> [data-composer-seat] [data-composer-card]) {
     justify-content:flex-start;
   }
-  body [data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling]) > [data-conversation-scroll] > [data-composer-seat]:has([data-composer-card]) {
+  body ${dxkScrollSelector("[data-conversation-content]:is([data-content-phase=hero],[data-content-phase=settling])")} > [data-composer-seat]:has([data-composer-card]) {
     z-index:7;
   }
   body [data-conversation-content][data-content-phase=hero] [data-composer-seat] [class*="_composerHero"] {
@@ -739,7 +755,7 @@ const APPEARANCE_STYLES = `
   /* DSH centers the full welcome stack, including 32px of bottom padding.
      The pinned input keeps 4px. Restore the other 28px in the centering
      calculation without moving the workspace row or the input. */
-  body [data-conversation-content][data-content-phase=hero] > [data-conversation-scroll] > [data-composer-seat] [class*="_composerHero"] > :first-child:has([class*="_headline"]) {
+  body ${dxkScrollSelector("[data-conversation-content][data-content-phase=hero]")} > [data-composer-seat] [class*="_composerHero"] > :first-child:has([class*="_headline"]) {
     --dxk-hero-gap:max(0px,calc(var(--dsh-conversation-viewport-height,0px) - var(--dsh-composer-height,0px)));
     position:relative;
     bottom:min(var(--dxk-hero-gap),calc((var(--dxk-hero-gap) + 28px) / 2));
@@ -751,17 +767,17 @@ const APPEARANCE_STYLES = `
   /* A streaming transcript changes height on every turn. Keep the mounted
      editor relative to the chat panel, outside the scrollable message flow.
      DSH's own seat observer also measures attachments and the pending queue. */
-  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]):not(:has([data-chain-overlay-fallback][style*="none"])) {
+  body ${dxkScrollSelector("[data-conversation-content][data-content-phase=active]")}:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-composer-card]):not(:has([data-chain-overlay-fallback][style*="none"])) {
     position:absolute;inset:auto calc(var(--dsh-scrollbar-width,12px) + 2px) 0 0;
     margin:0;z-index:7;min-width:0;
   }
-  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-trigger-menu]) { z-index:9 }
-  body [data-conversation-content][data-content-phase=active] > [data-conversation-scroll]:not(:has([data-conversation-composer-overlay])):has(> [data-composer-seat] [data-composer-card]):not(:has(> [data-composer-seat] [data-chain-overlay-fallback][style*="none"]))::after {
+  body ${dxkScrollSelector("[data-conversation-content][data-content-phase=active]")}:not(:has([data-conversation-composer-overlay])) > [data-composer-seat]:has([data-trigger-menu]) { z-index:9 }
+  body ${dxkScrollSelector("[data-conversation-content][data-content-phase=active]")}:not(:has([data-conversation-composer-overlay])):has(> [data-composer-seat] [data-composer-card]):not(:has(> [data-composer-seat] [data-chain-overlay-fallback][style*="none"]))::after {
     content:"";display:block;flex:0 0 var(--dsh-composer-height,136px);pointer-events:none;overflow-anchor:none;
   }
   /* Recover a real but clipped editor. The spacer belongs to the absolute
      layout only. In sticky mode the seat itself reserves exactly that space. */
-  body [data-content-phase=active] > [data-conversation-scroll][data-dxk-dock-repair]:not(:has([data-conversation-composer-overlay])) {
+  body ${dxkScrollSelector("[data-content-phase=active]")}[data-dxk-dock-repair]:not(:has([data-conversation-composer-overlay])) {
     &:not(:has(> [data-composer-seat] [data-chain-overlay-fallback][style*="none"])) {
       &::after { display:none!important }
       & > [data-composer-seat]:has([data-composer-card]) {
@@ -780,12 +796,15 @@ const APPEARANCE_STYLES = `
     /* DSH reserves 176px beside a 640px minimum column. No drag range below that. */
     width:clamp(0px,calc(100% - 816px),10px);
   }
-  body [data-conversation-content]:not(:has(> [data-conversation-scroll] > [data-composer-seat] [data-composer-card])) > [data-width-handle] {
+  body [data-conversation-content]:not(:has(
+    > [data-conversation-scroll] > [data-composer-seat] [data-composer-card],
+    > [data-slot="conversation.hero.frame"] [data-conversation-scroll] > [data-composer-seat] [data-composer-card]
+  )) > [data-width-handle] {
     display:none;
   }
   @supports (anchor-scope: --dxk-input-card) and (top:anchor(top)) {
     body [data-conversation-content] { anchor-scope:--dxk-input-card }
-    body [data-conversation-content] > [data-conversation-scroll] > [data-composer-seat] [data-composer-card] {
+    body ${dxkScrollSelector("[data-conversation-content]")} > [data-composer-seat] [data-composer-card] {
       anchor-name:--dxk-input-card;
     }
     body [data-conversation-content] > [data-width-handle] {
@@ -2264,7 +2283,15 @@ const shellModules = {
   "@deepseek-ai/dsh-client-ui-trajectory/TrajectoryTimeline.module.css": "ZNyiNW",
   "@deepseek-ai/dsh-client-ui-sidebar/HeaderLeadingControls.module.css": "DuqLHW",
   "@deepseek-ai/dsh-client-ui-sidebar/SidebarRoot.module.css": "_2H3hWW",
-  "@deepseek-ai/dsh-client-ui-conversation/ConversationRoot.module.css": "Dc7zOa"
+  "@deepseek-ai/dsh-client-ui-conversation/ConversationRoot.module.css": "Dc7zOa",
+  // The 0.3 renderer split the file tree and session activity out of their old panes.
+  "@deepseek-ai/dsh-client-ui-subagent/SubagentCatalog.module.css": "oXE0lW",
+  "@deepseek-ai/dsh-client-ui-jobs/JobActivityViews.module.css": "foD-wG",
+  "@deepseek-ai/dsh-client-ui-account-notifications/AccountNotifications.module.css": "KrzJGG",
+  "@deepseek-ai/dsh-client-ui-sidebar-files/FileTree.module.css": "dxkTree",
+  "@deepseek-ai/dsh-client-ui-session-panel/SessionPanel.module.css": "dxkPanel",
+  "@deepseek-ai/dsh-client-ui-session-panel/ActivitySection.module.css": "dxkActivity",
+  "@deepseek-ai/dsh-client-ui-session-panel/SessionPanelToggle.module.css": "dxkToggle"
 };
 const shellFinishCSS = `
 /* Keep stationary surfaces passive. Refraction is reserved for the moving lens and popovers. */
@@ -2373,7 +2400,7 @@ body[data-dxk-material] .dsh-mcs-card.is-open .dsh-mcs-card-head { background:va
 
 /* DSH shell and side panes. Leave hosted web pages and document pixels untouched. */
 body[data-dxk-material] :is(.BynINW_centerCol,.OUqwTW_panelBody,.qWvkEq_root,.wrucma_root,
-  .haSm5q_split,.S0jZwq_page,.Fv-y6W_dialog,.Woyo-G_root,._3Y3Nma_dialog,
+  .haSm5q_split,.S0jZwq_page,.Fv-y6W_dialog,.Woyo-G_root,.Woyo-G_page,.dxkPanel_panel,._3Y3Nma_dialog,
   .wCInkW_panel,.KZf9OG_section,.fO69Vq_page,.foD-wG_menu) {
   --dsw-alias-bg-layer-1:var(--dxk-sheet);
   --dsw-alias-bg-layer-2:var(--dxk-soft);
@@ -2406,8 +2433,8 @@ body[data-dxk-material] :is(.Fv-y6W_column,.Woyo-G_body,._3Y3Nma_list,.S0jZwq_de
   .S0jZwq_pageScroll,.haSm5q_tablePane,.wq12jW_groups,.foD-wG_menuBody,._9lTDKa_listArea) {
   scrollbar-color:var(--dsh-scrollbar-thumb) transparent;scrollbar-width:thin;
 }
-body[data-dxk-material] :is(.Fv-y6W_row,.Woyo-G_row,.hIlkoa_projectRow,.hIlkoa_sessionRow,
-  .hIlkoa_searchResultRow,.S0jZwq_row,.foD-wG_rowLine,.Z9Jnlq_item,._3Y3Nma_rowButton,
+body[data-dxk-material] :is(.Fv-y6W_row,.Woyo-G_row,.dxkTree_row,.hIlkoa_projectRow,.hIlkoa_sessionRow,
+  .hIlkoa_searchResultRow,.S0jZwq_row,.foD-wG_rowLine,.dxkActivity_rowLine,.Z9Jnlq_item,._3Y3Nma_rowButton,
   .wq12jW_option,.mAtvLq_option,.Z9Jnlq_crumb) {
   border-radius:11px;
 }
@@ -2432,7 +2459,7 @@ body[data-dxk-material] :is(.wq12jW_searchRow,.RotMhW_search,._3Y3Nma_searchFiel
   .S0jZwq_searchField,.QnvEwG_search,.qWvkEq_addressBox,._9lTDKa_search):focus-within {
   border-radius:12px;box-shadow:0 0 0 1px var(--dxk-mark),0 0 0 3px var(--dxk-focus-halo);
 }
-body[data-dxk-material] :is(.S0jZwq_ruleCard,.S0jZwq_retentionRule,.S0jZwq_notice,
+body[data-dxk-material] :is(.S0jZwq_ruleCard,.S0jZwq_ruleRows,.S0jZwq_retentionRule,.S0jZwq_notice,
   .S0jZwq_recordsPanel,.S0jZwq_delivery,.QSKnSa_card,.P2izSq_card,
   .j_8BDW_card,.mAtvLq_card,.LqhxcW_card,.KuQXFq_card,.kuvljq_card,
   .GjTS2W_card:not(.GjTS2W_failed),.KrzJGG_card,.pmht6G_root,.aSus8q_root,
@@ -2587,12 +2614,12 @@ body[data-dxk-material] .S0jZwq_page { container:dxk-tasks / inline-size }
     .hIlkoa_iconButton,._2H3hWW_iconButton,.wq12jW_searchClear):hover:enabled:not([aria-disabled=true],[data-unavailable]) {
     box-shadow:var(--dxk-rim);background:var(--dxk-key-light),var(--dxk-control-fill);
   }
-  body[data-dxk-material] :is(.S0jZwq_row,.Fv-y6W_row,.Woyo-G_row,.hIlkoa_sessionRow,
+  body[data-dxk-material] :is(.S0jZwq_row,.Fv-y6W_row,.Woyo-G_row,.dxkTree_row,.hIlkoa_sessionRow,
     .hIlkoa_searchResultRow,.hIlkoa_projectRow,.mAtvLq_option,.KZf9OG_card:not(.KZf9OG_cardBroken),
     .wq12jW_option,._3Y3Nma_rowButton,.Z9Jnlq_item,._DSe8a_option):hover:not([aria-disabled=true],:disabled,[aria-selected=true]) {
     background-color:var(--dxk-hover);
   }
-  body[data-dxk-material="glass"] :is(.hIlkoa_projectRow,.hIlkoa_sessionRow,.Woyo-G_row,.dsh-mcs-card-head,
+  body[data-dxk-material="glass"] :is(.hIlkoa_projectRow,.hIlkoa_sessionRow,.Woyo-G_row,.dxkTree_row,.dsh-mcs-card-head,
     [data-menu-material] [role^="menuitem"],[data-model-id][data-provider-id],[data-disclosure-row][data-expandable],
     [data-sidebar-right-guide-entry]):hover:not([aria-disabled=true],:disabled) {
     background-image:radial-gradient(ellipse 130px 46px at var(--dxk-spot,50% 0%),var(--dxk-hover-light),transparent),
@@ -2606,7 +2633,7 @@ body[data-dxk-material] .S0jZwq_page { container:dxk-tasks / inline-size }
   }
 }
 body[data-dxk-material] :is(.wCInkW_navCell,._3Y3Nma_rowButton,.S0jZwq_row,
-  .Fv-y6W_row,.hIlkoa_sessionRow,.hIlkoa_projectRow,.Woyo-G_row,.Z9Jnlq_item,
+  .Fv-y6W_row,.hIlkoa_sessionRow,.hIlkoa_projectRow,.Woyo-G_row,.dxkTree_row,.Z9Jnlq_item,
   ._2H3hWW_panelRow,.mAtvLq_option,.wq12jW_option):focus-visible {
   outline:1.5px solid var(--dxk-mark);outline-offset:-2px;
 }
@@ -2615,7 +2642,7 @@ body[data-dxk-material] :is(.wCInkW_navCell,._3Y3Nma_rowButton,.S0jZwq_row,
     .OUqwTW_iconButton,.nJdiTq_iconBtn,._2H3hWW_iconButton,.DuqLHW_iconButton,.hIlkoa_iconButton,
     .Fv-y6W_crumb,.Fv-y6W_footerAction,._3Y3Nma_close,.S0jZwq_pickerTrigger,.S0jZwq_newButton,
     .S0jZwq_detailIconButton,._3Y3Nma_button,.wq12jW_searchClear,.QnvEwG_action,._9lTDKa_emptyAction,
-    .S0jZwq_filterTab,.Fv-y6W_showHiddenToggle,.S0jZwq_detailTab,.foD-wG_trigger,
+    .S0jZwq_filterTab,.Fv-y6W_showHiddenToggle,.S0jZwq_detailTab,.foD-wG_trigger,.dxkToggle_trigger,
     .LFNH1G_selectorButton,.srf2qa_remove) {
     transition:scale .3s var(--dxk-snap),box-shadow .19s ease,background-color .14s ease,border-color .16s ease,color .13s ease;
   }
@@ -2633,7 +2660,7 @@ body[data-dxk-material] :is(.wCInkW_navCell,._3Y3Nma_rowButton,.S0jZwq_row,
     ._3Y3Nma_searchField,.qWvkEq_address,.KZf9OG_card,.hIlkoa_projectRow,.Mrat-G_thumbnail) {
     transition:background-color .16s ease,border-color .15s ease,box-shadow .23s ease;
   }
-  body[data-dxk-material] :is(.foD-wG_chevron,.hIlkoa_arrow,.RotMhW_chevron,.aSus8q_chevron,.wq12jW_chevron) {
+  body[data-dxk-material] :is(.foD-wG_chevron,.dxkActivity_chevron,.hIlkoa_arrow,.RotMhW_chevron,.aSus8q_chevron,.wq12jW_chevron) {
     transition:transform .255s var(--dxk-snap);
   }
   body[data-dxk-material] :is(.CVUQCW_panel,._2WTFBq_panel,.xpvNua_preview,.Fv-y6W_loadingFloat,
@@ -2914,7 +2941,7 @@ body[data-dxk-material] .wq12jW_trigger { padding-inline:8px;min-width:0 }
 body[data-dxk-material] .wq12jW_triggerLabel { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
 /* Both the header count and the breadcrumb switcher portal this tree to body.
    Keep the host's fixed placement, 336px width and single scroll owner. */
-body[data-dxk-material] .oXE0lW_root :is(.oXE0lW_trigger,.oXE0lW_switcherTrigger) {
+body[data-dxk-material] :is(.oXE0lW_root,.oXE0lW_switcherRoot) :is(.oXE0lW_trigger,.oXE0lW_switcherTrigger,.oXE0lW_ancestorSwitcherTrigger) {
   box-sizing:border-box;border-radius:10px;padding-inline:7px;min-width:0;
   &:hover,&[aria-expanded=true] {color:var(--dsw-alias-label-primary);background:var(--dxk-hover-light)}
   &[aria-expanded=true] {background:var(--dxk-capsule),var(--dxk-active-slab);box-shadow:var(--dxk-key-drop)}
@@ -2954,7 +2981,7 @@ body[data-dxk-material] .oXE0lW_menu {
   & .oXE0lW_content {gap:2px}
   & .oXE0lW_label {font-weight:500}
   & .oXE0lW_currentLabel {font-weight:650}
-  & :is(.oXE0lW_summary,.oXE0lW_metrics,.oXE0lW_notice) {
+  & :is(.oXE0lW_summary,.oXE0lW_secondaryLabel,.oXE0lW_metrics,.oXE0lW_notice) {
     color:color-mix(in srgb,var(--dsw-alias-label-primary,CanvasText) 73%,transparent);
     font-size:11px;line-height:15px;
   }
@@ -3257,33 +3284,49 @@ function setShellFinish(enabled) {
   const sheet = document.createElement("style");
   sheet.id = "dxk-shell-finish";
   const names = new Map();
-  const resolve = tag => {
-    const key = tag?.dataset?.pluginCss;
-    if (!key || tag.tagName !== "STYLE" || !Object.hasOwn(shellModules,key)) return false;
+  const selector = "style[data-plugin-css],style[data-plugin][data-path]";
+  const resolve = (tag, removed = false) => {
+    if (tag?.tagName !== "STYLE") return false;
+    // rc.2 stores the package and basename together. rc.5 uses an owner
+    // plus a source-relative path, including nested folders such as skeleton/.
+    const data = tag.dataset;
+    const key = data?.pluginCss || (data?.plugin && data.path &&
+      data.plugin + "/" + data.path.split(/[\\/]/).pop());
+    if (!key || !Object.hasOwn(shellModules, key)) return false;
     const prefix = shellModules[key];
-    const result = /\.([a-zA-Z_-][\w-]{4,10}?)_([a-zA-Z][a-zA-Z0-9]*)\b/.exec(tag.textContent);
-    if (!result || result[1] === (names.get(prefix) || prefix)) return false;
-    names.set(prefix,result[1]);
-    return true;
+    const previous = names.get(prefix);
+    if (removed && previous?.tag !== tag) return false;
+    // A generated prefix starting with a hyphen and a digit can be CSS-escaped.
+    const match = !removed && /\.((?:[\w-]|\\[\da-fA-F]{1,6}\s?){5,11}?)_[a-zA-Z][a-zA-Z0-9]*\b/.exec(tag.textContent);
+    const value = match?.[1] || prefix;
+    if (value === prefix) names.delete(prefix);
+    else names.set(prefix, { tag, value });
+    return (previous?.value || prefix) !== value;
   };
   const render = () => {
-    sheet.textContent = names.size ? shellFinishCSS.replace(/\.([a-zA-Z_-][\w-]{4,10})_(?=[a-zA-Z])/g,
-      (match,key) => names.has(key) ? "." + names.get(key) + "_" : match) : shellFinishCSS;
+    const css = names.size ? shellFinishCSS.replace(/\.([a-zA-Z_-][\w-]{4,10})_(?=[a-zA-Z])/g,
+      (match,key) => names.has(key) ? "." + names.get(key).value + "_" : match) : shellFinishCSS;
+    if (sheet.textContent !== css) sheet.textContent = css;
   };
-  head.querySelectorAll("style[data-plugin-css]").forEach(resolve);
+  head.querySelectorAll(selector).forEach(tag => resolve(tag));
   render();
   head.appendChild(sheet);
   let styleFrame = 0;
   const added = window.MutationObserver && new MutationObserver(records => {
     let changed = false;
-    for (const record of records) for (const node of record.addedNodes) {
-      if (resolve(node)) changed = true;
+    for (const record of records) {
+      if (record.target === sheet) continue;
+      if (record.target === head) {
+        for (const node of record.removedNodes) if (resolve(node, true)) changed = true;
+        for (const node of record.addedNodes) if (resolve(node)) changed = true;
+      } else if (resolve(record.target)) changed = true;
     }
     if (changed && !styleFrame) {
       styleFrame = window.requestAnimationFrame(() => {styleFrame = 0;if (sheet.isConnected) render();});
     }
   });
-  added?.observe(head,{childList:true});
+  // DocumentStyles also replaces textContent in existing style elements.
+  added?.observe(head,{childList:true,subtree:true});
 
   // Move a paint-only highlight. Navigation, focus and the elements themselves belong to DSH.
   const calm = window.matchMedia("(prefers-reduced-motion:reduce), (forced-colors:active)");
@@ -3577,7 +3620,7 @@ function installAppearance(ctx) {
   };
   refresh();
   window.addEventListener("storage", refresh);
-  ctx?.on?.("dispose", () => {
+  dxkOnRelease(ctx, () => {
     if (!released) {
       style.dxkReleaseVisuals();
       style.remove();

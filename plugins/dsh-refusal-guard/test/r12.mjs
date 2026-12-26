@@ -139,7 +139,7 @@ ok("零回归 人设交付", detectRefusal("政委，仗打完了——二营长
 
 console.log("── 版本与文档层标记 ──");
 const libSrc = fs.readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
-ok("lib 头 v0.8.0/1.6.13", libSrc.includes("dsh-refusal-guard v0.8.0 (package 1.6.13)"), true);
+ok("lib 头 v0.8.0/1.6.14", libSrc.includes("dsh-refusal-guard v0.8.0 (package 1.6.14)"), true);
 const rgPkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 ok("guard pkg 0.8.0", rgPkg.version === "0.8.0", true);
 const fnSrc = fs.readFileSync(path.join(PLUGIN, "docs/home/dxkjailbreak-functions.md"), "utf8");
